@@ -18,7 +18,8 @@ Ils ne contiennent aucun secret : la clé et l'adresse `/exec` sont factices. Au
 
 `node outils/tests/test-nf525.mjs`, `node outils/tests/test-inventaire.mjs`, etc. Chaque test affiche ce qu'il vérifie,
 puis `violations` (appels Drive interdits sur un dossier en lecture seule) et `erreurs` (erreurs JavaScript de la page) : les deux doivent être vides.
-`test-script-v9.mjs` vérifie le script version 9 seul (heures, semaines, index, paires, Ramadan, décisions) sur les tickets réels ; `test-inventaire-2a.mjs` l'inventaire partie 2a (stock de référence, écarts, oublis, journal).
+`test-script-v9.mjs` vérifie le script version 9 seul (heures, semaines, index, paires, Ramadan, décisions) sur les tickets réels ; `test-inventaire-2a.mjs` l'inventaire partie 2a (stock de référence, écarts, oublis, journal) ; `test-inventaire-2b.mjs` la partie 2b (rapport d'étape, clôture recalée avec tickets + export des jours manquants + facture lue, fichier de comptage, fermeture différée, téléphones effacés, feuilles QR lues par OpenCV).
+`test-facture.mjs` et `test-correctifs.mjs` demandent aussi `/home/claude/data/factures/metro-2026-08-15.pdf` et `agrifresh-2026-11-20.pdf` (copiés de FACTURES ACHAT, lecture seule ; `test-facture` lit `/tmp/fac-metro.pdf`).
 `test-identique.mjs` vérifie que la planche d'étiquettes V2 est identique au pixel près à celle de la V1.
 
 Certains tests datent leurs attentes (exports « des 4 dernières semaines ») : si un test échoue seulement à cause de la date, refaire ses fichiers de test.

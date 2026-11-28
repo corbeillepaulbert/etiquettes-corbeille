@@ -7,6 +7,8 @@ import { icone } from './icones.js';
 import { ouvrirScanner } from './moteur/scan.js';
 import { appelInv, estInventoriste, infoInventoriste } from './drive.js';
 import { FIN, lignesActives, avancement, nouvelId, aRecompter } from './inv-calcul.js';
+import { zoneDuQr } from './inv-cloture.js';
+import { lireQr } from './qr-lire.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const heure = t => new Date(t).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -85,6 +87,7 @@ export function ecranZones(nav, message = '') {
     <h1 class="titre-1">Où comptes-tu ?</h1>
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
     ${bandeauEnvoi()}
+    ${S.inv ? `<button class="btn btn--secondaire" data-action="inv-qr">${icone('scan')}Scanner le QR de la sous-zone</button>` : ''}
     ${S.inv ? listeARecompter(null) : ''}
     ${S.inv ? meres.map(groupe).join('') : '<div class="carte"><div class="titre-2">Chargement de l\'inventaire…</div><div class="note" style="margin-top:8px">Il faut du réseau la première fois.</div></div>'}
     <div class="note">Une sous-zone finie peut encore être recomptée.</div>
@@ -144,12 +147,24 @@ async function valider(nav, suite) {
   nav.toast(`${nom} : ${q}`, async () => { await ajouterLigne({ e: l.e, q: 0, z: l.z, ann: l.id }); if (document.querySelector('[data-ecran="inv-compter"]')) ecranCompter(nav); });
 }
 
+/** Place la personne dans la sous-zone `z` (QR d'une feuille de sous-zone, ou lien #zone=… ouvert par l'appareil photo). */
+export async function allerZone(z, nav) {
+  if (!S.inv) await synchroniser();
+  const zone = zones().find(x => x.id === z && x.parent);
+  if (!zone) { ecranZones(nav, 'Ce QR n\'est pas une sous-zone de cet inventaire : choisis-la dans la liste.'); return false; }
+  const avant = S.zone; S.zone = z; C = null; await sauver(); ecranCompter(nav);
+  demarrer(() => { if (document.querySelector('[data-ecran="inv-compter"]') && !C) ecranCompter(nav); });
+  if (avant && avant !== z) nav.toast(`Tu comptes maintenant dans ${zone.nom}`, async () => { S.zone = avant; await sauver(); ecranCompter(nav); });
+  return true;
+}
+
 /** Actions des écrans de comptage. */
 export async function actionComptage(a, b, nav) {
   if (!a.startsWith('inv-')) return false;
   if (a === 'inv-zones') { C = null; ecranZones(nav); synchroniser().then(ok => ok && document.querySelector('[data-ecran="inv-zones"]') && ecranZones(nav)); demarrer(() => { if (document.querySelector('[data-ecran="inv-zones"]')) ecranZones(nav); }); return true; }
   if (a === 'inv-zone') { S.zone = b.dataset.z; C = null; await sauver(); ecranCompter(nav); demarrer(() => { if (document.querySelector('[data-ecran="inv-compter"]') && !C) ecranCompter(nav); }); return true; }
   if (a === 'inv-scanner') { scanner(nav); return true; }
+  if (a === 'inv-qr') { lireQr({ onTexte: t => { const z = zoneDuQr(t); if (z) allerZone(z, nav); else ecranZones(nav, 'Ce QR n\'est pas une feuille de sous-zone.'); }, onFermer: () => ecranZones(nav) }); return true; }
   if (a === 'inv-touche' && C) {
     const v = b.dataset.v, etait = C.confirmer; C.confirmer = false;
     if (v === '<') C.saisie = C.saisie.slice(0, -1);

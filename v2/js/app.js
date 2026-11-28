@@ -21,7 +21,9 @@ import { chargerConfig, estRelie, relier, delier, aTraiterEnCache, majATraiter, 
 import { ecranAccueilInvite, ecranDemandeInvite, ecranInviteFini, blocInviter, resteInvite } from './invite.js';
 import { toutEffacer, ventesNF } from './donnees.js';
 import { aRefaire } from './refaire.js';
-import { chargerComptage, actionComptage, ecranZones, dernierEnvoi, oublierCourant, synchroniser as synchroInv, demarrer as demarrerInv } from './comptage.js';
+import { chargerComptage, actionComptage, ecranZones, dernierEnvoi, oublierCourant, synchroniser as synchroInv, demarrer as demarrerInv, allerZone, inventaireCourant } from './comptage.js';
+import { rapportPret } from './inv-fin.js';
+import { zoneDuQr } from './inv-cloture.js';
 import { actionInventaire, ecranEntrer } from './inventaire.js';
 import { estInventoriste, infoInventoriste, siInventaireFini, urlInventaireDuLien } from './drive.js';
 import { chargerNoms, actionNoms, nbNomsARevoir } from './noms.js';
@@ -65,6 +67,7 @@ function resumeDonnees() {
 // ---------- écrans ----------
 let urlInvitation = ''; // adresse /exec venue d'un lien d'invitation, en attente du code
 let urlInventaire = ''; // adresse /exec venue d'un lien d'inventaire, en attente du code du jour
+let zoneVenue = '';     // sous-zone venue d'un QR de feuille (#zone=…), appliquée dès que le téléphone est dans l'inventaire
 let demandeInvite = null; // { demande, minutes, nom }
 async function accueil() {
   courant = null;
@@ -84,10 +87,10 @@ async function accueil() {
       </div></div>`, 'accueil');
     return;
   }
-  const ram = await tuileRamadan(), refaire = aRefaire().length, lundi = new Date().getDay() === 1;
+  const ram = await tuileRamadan(), refaire = aRefaire().length, lundi = new Date().getDay() === 1, invRapport = estAdmin() && await rapportPret().catch(() => false);
   afficher(ecranAccueil({
     extra: `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
-      + (estAdmin() ? `<button class="tuile tuile--inventaire" data-action="mode" data-mode="inventaire">${icone('inventaire')}<div><b>Inventaire</b><span>Compter à plusieurs, en direct</span></div></button>` : '')
+      + (estAdmin() ? `<button class="tuile tuile--inventaire" data-action="mode" data-mode="inventaire">${icone('inventaire')}<div><b>Inventaire</b><span>${invRapport ? 'Rapport d\'étape prêt' : inventaireCourant() && !inventaireCourant().ferme ? 'En cours : suivi, rapport, clôture' : 'Compter à plusieurs, en direct'}</span></div></button>` : '')
       + `<button class="tuile tuile--semaine" data-action="hebdo">${icone('semaine')}<div><b>Point de la semaine</b><span>${lundi ? "C'est lundi : dépose l'export des 7 derniers jours" : 'Ventes, achats et à faire des 7 derniers jours'}</span></div></button>`,
     bonjour: 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: estAdmin() ? carteVentes() : '',
     petites: [['etiquettes', 'imprimer', `Étiquettes${refaire ? ` (${refaire} à refaire)` : ''}`], ['factures', 'facture', 'Travailler une facture'], ['liste', 'achat', `Ma liste d'achat${etat.liste.length ? ` (${etat.liste.length})` : ''}`]],
@@ -295,7 +298,7 @@ function toast(texte, annuler) {
 
 // ---------- actions ----------
 const donneesHebdo = () => ({ elements: vueAT().gardes, aFaire: [['a-traiter', 'Factures à traiter', nouveaux()], ['inconnus', 'Produits inconnus', aIdentifier().length], ['etiq-refaire-voir', 'Étiquettes à refaire', aRefaire().length], ['prix', 'Prix à revoir', nbPrixARevoir()], ['noms', "Noms d'étiquette à revoir", nbNomsARevoir()]] });
-const nav = { afficher: (h, n) => afficher(h, n), toast: (t, f) => toast(t, f), donnees: m => donnees(m), sync: () => syncFond(true), reglages: () => reglages(), accueil: () => accueil() };
+const nav = { afficher: (h, n) => afficher(h, n), toast: (t, f) => toast(t, f), donnees: m => donnees(m), sync: () => syncFond(true), reglages: () => reglages(), accueil: () => accueil(), factures: () => cacheAT.elements || [] };
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
   const a = b.dataset.action;
@@ -306,7 +309,7 @@ app.addEventListener('click', async e => {
   if (interditEnCaisse(a)) { console.warn('[V2/Caisse] action refusée :', a); return accueil(); }
   if (await actionCaisse(a, b, nav)) return;
   if (await actionComptage(a, b, nav)) return;
-  if (await actionInventaire(a, b, nav, { urlLien: urlInventaire, entre: () => { urlInventaire = ''; accueil(); } })) return;
+  if (await actionInventaire(a, b, nav, { urlLien: urlInventaire, factures: nav.factures, entre: async () => { urlInventaire = ''; await accueil(); if (zoneVenue) { const z = zoneVenue; zoneVenue = ''; allerZone(z, nav); } } })) return;
   if (await actionInconnus(a, b, nav)) return;
   if (await actionRamadan(a, b, nav)) return;
   if (await actionConseil(a, b, nav)) return;
@@ -471,7 +474,7 @@ ecouterDouchette(code => { if (!document.querySelector('.scan-plein')) resultat(
 
 // ---------- mode invité : fin de session ----------
 // L'invité ne fait que des étiquettes : tout le reste est refusé (et le serveur ne lui donne que les produits).
-const INTERDIT_INVITE = /^(inventaire|inv-.*|noms|nom-.*|prix|prix-.*|hebdo|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|invite-lien|invite-arreter)$/;
+const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|invite-lien|invite-arreter)$/;
 let minuteurInvite = null;
 function surveillerInvite() {
   clearInterval(minuteurInvite);
@@ -528,6 +531,12 @@ async function syncFond(force = false) {
   }
 }
 window.addEventListener('online', () => syncFond(true));
+// une feuille de sous-zone scannée avec l'appareil photo pendant que l'appli est ouverte (même onglet)
+window.addEventListener('hashchange', () => {
+  const z = zoneDuQr(location.hash); if (!z) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (estInventoriste() || (estAdmin() && inventaireCourant() && !inventaireCourant().ferme)) allerZone(z, nav); else zoneVenue = z;
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncFond(); });
 
 // ---------- démarrage ----------
@@ -540,6 +549,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   else if (!estRelie()) { const u = await lire('inviteUrl', ''); if (urlValide(u)) urlInvitation = u; }
   if (venueInv && !estAdmin() && !estInventoriste()) { urlInventaire = venueInv; urlInvitation = ''; await ecrire('inventaireUrl', venueInv); }
   else if (!estRelie() && !estInventoriste()) { const u = await lire('inventaireUrl', ''); if (urlValide(u)) urlInventaire = u; }
+  zoneVenue = zoneDuQr(location.hash);
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   if (estInvite() && finInvite() <= Date.now()) { await terminerInvite(); return; }
   if (estInvite()) surveillerInvite();
@@ -555,7 +565,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerLectures();
   cacheAT = await aTraiterEnCache();
   nomAppareil = await lire('nomAppareil', '');
-  accueil();
+  await accueil();
+  if (zoneVenue && (estInventoriste() || (estAdmin() && inventaireCourant() && !inventaireCourant().ferme))) { const z = zoneVenue; zoneVenue = ''; allerZone(z, nav); }
   syncFond(true);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { });
 })();

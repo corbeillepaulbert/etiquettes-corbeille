@@ -102,7 +102,7 @@ export function periodeDepuisNom(nom) {
   if (!m) return { jours: 365, du: '', au: '' };
   const du = `${Y(m[3])}-${m[2]}-${m[1]}`, au = `${Y(m[6])}-${m[5]}-${m[4]}`;
   const d = (new Date(au) - new Date(du)) / 864e5 + 1;
-  return { jours: d > 6 && d < 2000 ? Math.round(d) : 365, du, au };
+  return { jours: d >= 1 && d < 2000 ? Math.round(d) : 365, du, au }; // un export de 1 à 6 jours (fin d'inventaire) garde sa vraie durée
 }
 
 /** Importe un export StorePOS (fichier produits ou fichier de ventes). Le type est reconnu tout seul. */
