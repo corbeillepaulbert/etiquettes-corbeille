@@ -6,6 +6,8 @@ import { icone } from './icones.js';
 import { appelInv, estAdmin, lienInventaire, entrerInventaire } from './drive.js';
 import { chargerComptage, synchroniser, inventaireCourant, toutesLignes, zones, demarrer, arreter, enAttente, ecranZones } from './comptage.js';
 import { ZONES_DEFAUT, aCompter, avancement, totaux, lignesActives } from './inv-calcul.js';
+import { barreOnglets, contenuOnglet, actionOnglets, onglet } from './inv-gerant.js';
+import { chargerReference, reference } from './inv-ref.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let PREP = null;           // zones en préparation (avant d'ouvrir, ou en modification)
@@ -39,6 +41,14 @@ function ecranPreparer(nav, message = '') {
 }
 
 // ---------- suivi ----------
+/** Redessine l'écran du gérant sans perdre l'endroit où il lisait (mise à jour toutes les 10 secondes). */
+function redessinerGerant(nav, garder = true) {
+  if (!document.querySelector('[data-ecran="inv-gerant"]')) return;
+  const el = document.querySelector('.scr__corps'), app = document.getElementById('app');
+  const y = el ? el.scrollTop : 0, ya = app ? app.scrollTop : 0;
+  ecranGerant(nav);
+  if (garder) { const e2 = document.querySelector('.scr__corps'); if (e2) e2.scrollTop = y; if (app) app.scrollTop = ya; }
+}
 function ecranGerant(nav, message = '') {
   const inv = inventaireCourant();
   if (!inv || inv.ferme) { PREP = PREP || { nom: nomParDefaut(), zones: ZONES_DEFAUT.map(z => ({ ...z })) }; return ecranPreparer(nav, message || (inv && inv.ferme ? 'Le dernier inventaire est fermé. Tu peux en préparer un nouveau.' : '')); }
@@ -49,10 +59,8 @@ function ecranGerant(nav, message = '') {
   const zoneL = z => { const a = A[z.id]; const t = a.finie ? `Finie · ${esc(a.finie)}` : a.produits.size ? `${[...a.qui].map(esc).join(', ')} · ${a.produits.size} produit${a.produits.size > 1 ? 's' : ''}` : 'À faire';
     return `<div class="info"><span>${esc(z.nom)}</span><b style="font:600 18px/24px var(--font-texte);text-align:right;color:${a.finie ? 'var(--succes)' : a.produits.size ? 'var(--inventaire)' : 'var(--encre-2)'}">${t}</b></div>`; };
   const code = CODE && CODE.exp > Date.now() ? CODE : null;
-  nav.afficher(`<div class="scr cb" data-ecran="inv-gerant">${barreMode('inventaire', 'Suivi', true)}
-  <div class="scr__corps">
-    <h1 class="titre-1">${esc(inv.nom)}</h1>
-    ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
+  const R = reference();
+  const zonesHtml = `
     <div class="carte" style="display:grid;gap:10px;justify-items:center">
       <div class="fort">Code du jour</div>
       ${code ? `<div class="inv-code">${code.code.slice(0, 3)} ${code.code.slice(3)}</div><div class="note">Valable jusqu'à ${new Date(code.exp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} pour entrer. Les sessions durent jusqu'à minuit.</div>
@@ -61,12 +69,20 @@ function ecranGerant(nav, message = '') {
     <button class="btn btn--secondaire" data-action="inv-lien">Partager le lien d'inventaire</button><div data-msg-lien></div>
     <div class="carte" style="display:grid;gap:8px">
       <div style="font:800 32px/1 var(--font-titre);font-variant-numeric:tabular-nums">${comptes.toLocaleString('fr-FR')} <span style="font:600 20px var(--font-texte);color:var(--encre-2)">produit${comptes > 1 ? 's' : ''} compté${comptes > 1 ? 's' : ''} sur ${attendus.toLocaleString('fr-FR')}</span></div>
+      <div class="inv-barre-av"><div style="width:${attendus ? Math.min(100, Math.round(comptes / attendus * 100)) : 0}%"></div></div>
       <div class="note">${finies} sous-zone${finies > 1 ? 's' : ''} finie${finies > 1 ? 's' : ''} sur ${sous.length} · ${qui.size} personne${qui.size > 1 ? 's' : ''}${enAttente() ? ` · ${enAttente()} de mes comptages en attente d'envoi` : ''}</div>
+      ${R ? `<div class="note">Stock de référence prêt : ${Object.keys(R.ref).length.toLocaleString('fr-FR')} produits, ${R.source === 'NF525' ? `tickets de caisse jusqu'au ${esc(R.au.split('-').reverse().join('/'))}` : 'export Vente PLU (tickets pas encore prêts)'}.</div>` : '<div class="note">Stock de référence : calcul en cours…</div>'}
     </div>
     ${Z.filter(z => !z.parent).map(m => `<div class="carte" style="display:grid;gap:4px"><div class="titre-3">${esc(m.nom)}</div>${Z.filter(z => z.parent === m.id).map(zoneL).join('')}</div>`).join('')}
-    <div class="note">Mis à jour toutes les 10 secondes environ. Écarts, oublis, rapport d'étape et clôture arrivent avec la suite du lot 7.</div>
+    <div class="note">Mis à jour toutes les 10 secondes environ. Rapport d'étape et clôture arrivent avec la suite du lot 7.</div>
     <button class="btn btn--secondaire" data-action="inv-preparer">Modifier les zones</button>
-    <button class="btn btn--discret" data-action="inv-fermer">Fermer l'inventaire</button>
+    <button class="btn btn--discret" data-action="inv-fermer">Fermer l'inventaire</button>`;
+  nav.afficher(`<div class="scr cb" data-ecran="inv-gerant">${barreMode('inventaire', 'Suivi', true)}
+  <div class="scr__corps">
+    <h1 class="titre-1">${esc(inv.nom)}</h1>
+    ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
+    ${barreOnglets()}
+    ${onglet() === 'zones' ? zonesHtml : contenuOnglet()}
   </div>
   <div class="scr__bas"><button class="btn btn--principal btn--inventaire" data-action="inv-zones">${icone('scan')}Compter moi aussi</button>
   <button class="btn btn--discret" data-action="accueil">Retour à l'accueil</button></div></div>`, 'inv-gerant');
@@ -101,10 +117,12 @@ export async function actionInventaire(a, b, nav, ctx = {}) {
   if (!estAdmin()) return false;
   if (a === 'inventaire' || a === 'inv-gerant') {
     if (!Object.keys(etat.produits).length) { nav.donnees('Charge d\'abord les produits : c\'est la liste à compter.'); return true; }
-    ecranGerant(nav); await synchroniser(); if (document.querySelector('[data-ecran="inv-gerant"]')) ecranGerant(nav);
-    demarrer(() => { if (document.querySelector('[data-ecran="inv-gerant"]')) ecranGerant(nav); });
+    ecranGerant(nav); await synchroniser(); redessinerGerant(nav);
+    if (inventaireCourant() && !inventaireCourant().ferme) chargerReference(inventaireCourant()).then(() => redessinerGerant(nav)).catch(x => console.warn('[V2/Inventaire]', x.message));
+    demarrer(() => redessinerGerant(nav));
     return true;
   }
+  if (a.startsWith('invg-')) return actionOnglets(a, b, nav, garder => (garder ? redessinerGerant(nav) : ecranGerant(nav)));
   if (a === 'inv-preparer') { const inv = inventaireCourant(); PREP = { nom: inv ? inv.nom : nomParDefaut(), zones: zones().map(z => ({ ...z })) }; ecranPreparer(nav); return true; }
   if (a === 'inv-z-ajouter') {
     const parent = b.dataset.parent, nom = (document.querySelector(`[data-nouvelle="${CSS.escape(parent)}"]`)?.value || '').trim().slice(0, 40);
@@ -130,6 +148,7 @@ export async function actionInventaire(a, b, nav, ctx = {}) {
       const id = new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 6);
       await appelInv('invOuvrir', { inv: { id, nom: PREP.nom, zones: PREP.zones }, produits });
       PREP = null; await synchroniser(); ecranGerant(nav); nav.toast('Inventaire ouvert : affiche le code du jour');
+      chargerReference(inventaireCourant()).then(() => redessinerGerant(nav)).catch(() => { });
     } catch (x) { ecranPreparer(nav, `Pas ouvert : ${x.message}.`); }
     return true;
   }
