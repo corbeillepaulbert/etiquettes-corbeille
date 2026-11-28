@@ -6,7 +6,7 @@ import { barreMode, joli } from './ecrans.js';
 import { icone } from './icones.js';
 import { ouvrirScanner } from './moteur/scan.js';
 import { appelInv, estInventoriste, infoInventoriste } from './drive.js';
-import { FIN, lignesActives, avancement, nouvelId } from './inv-calcul.js';
+import { FIN, lignesActives, avancement, nouvelId, aRecompter } from './inv-calcul.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const heure = t => new Date(t).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -58,6 +58,14 @@ export function demarrer(apres) { surMaj = apres; if (!timer) timer = setInterva
 export function arreter() { clearInterval(timer); timer = null; surMaj = null; }
 
 async function ajouterLigne(l) { const x = { id: nouvelId(), t: new Date().toISOString(), qui: qui(), ...l }; S.mes.push(x); await sauver(); synchroniser(); return x; }
+/** Décision du gérant (partie 2a) : une ligne comme les autres, envoyée par le même paquet. */
+export const ajouterDecision = l => ajouterLigne(l);
+/** « À recompter » dans une sous-zone (z) et « À chercher partout » (z vide), décidés par le gérant. */
+function listeARecompter(z) {
+  const A = aRecompter(toutesLignes()).filter(a => z == null ? true : a.z === z || !a.z);
+  if (!A.length) return '';
+  return `<div class="carte" style="display:grid;gap:4px"><div class="titre-3">${z == null ? 'Demandé par le gérant' : 'À recompter ici'} · ${A.length}</div>${A.slice(0, 30).map(a => `<div class="info"><span style="overflow-wrap:anywhere">${esc(joli(nomDe(a.e)) || a.e)}</span><b class="note">${a.z ? esc(zoneNom(a.z)) : 'à chercher partout'}</b></div>`).join('')}<div class="note">Scanne et compte chaque produit en entier : dans une sous-zone à recompter, ton chiffre remplace les anciens.</div></div>`;
+}
 
 // ---------- écrans ----------
 const barre = droite => barreMode('inventaire', droite, true);
@@ -77,6 +85,7 @@ export function ecranZones(nav, message = '') {
     <h1 class="titre-1">Où comptes-tu ?</h1>
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
     ${bandeauEnvoi()}
+    ${S.inv ? listeARecompter(null) : ''}
     ${S.inv ? meres.map(groupe).join('') : '<div class="carte"><div class="titre-2">Chargement de l\'inventaire…</div><div class="note" style="margin-top:8px">Il faut du réseau la première fois.</div></div>'}
     <div class="note">Une sous-zone finie peut encore être recomptée.</div>
   </div>
@@ -108,6 +117,7 @@ export function ecranCompter(nav, message = '') {
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
     ${bandeauEnvoi()}
     ${corps}
+    ${!C ? listeARecompter(z) : ''}
     ${!C && recents.length ? `<h2 class="titre-3">Mes derniers comptages</h2>${recents.map(l => `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(nomDe(l.e)) || l.e)}</div><div class="ligne__detail">${l.q} · ${heure(l.t)}</div></div><button class="btn btn--secondaire" data-action="inv-corriger" data-id="${esc(l.id)}">Corriger</button></div>`).join('')}` : ''}
     ${!C ? `<button class="btn btn--secondaire" data-action="inv-finie">J'ai fini cette sous-zone</button>` : ''}
   </div>

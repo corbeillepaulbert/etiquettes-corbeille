@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 21/11/2026. Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 28/11/2026 (semaine 49, session 1 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -16,6 +16,8 @@ Mise à jour du 21/11/2026. Chaque lot s'utilise seul ; la V1 reste en productio
 | 6 | Conseil d'achat par fournisseur ; exports datés demandés avec leurs dates exactes | #13 |
 | 9-12 | Étiquettes à refaire, noms d'étiquette, prix à revoir, point de la semaine (Vente PLU des 7 derniers jours à la place d'un export « CA par jour ») | lots 9 à 12 |
 | NF525 | Ventes lues dans les tickets de caisse (script v8) : fiches, Conseil d'achat, Ramadan et point de la semaine sans export Vente PLU ; CA du dernier jour à l'accueil, comparé à l'an dernier | branche v2-nf525 |
+| 9 (script) | Script version 9 : heures, ventes par semaine sur 2 ans avec N-1, index des produits (première et dernière vente), ventes jour par jour (120 jours), paires de produits, Ramadan jour par jour ; correctif des tickets d'avant novembre 2023 | v2-semaine-49 |
+| 7 (2a) | Inventaire : stock de référence (tickets), onglets Zones / Écarts / Oublis / Journal, décisions du gérant (« Garder », « Faire recompter », « Faire chercher ») | v2-semaine-49 |
 | 8 | Mode Ramadan : Ramadan à Ramadan depuis 2023, tendance, dates limites, tuile à J-30 | #15 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
@@ -54,10 +56,24 @@ Mise à jour du 21/11/2026. Chaque lot s'utilise seul ; la V1 reste en productio
 | 3 (fin) | Réception : factures des grossistes en libre-service (Metro, Promocash) reconnues | à faire |
 | 4 | Fichier d'import StorePOS complet (modes 1/2/3 pour toutes les fiches, pas seulement les inconnus) | à faire |
 | — | PILOT dans l'appli : nom, icône, couleur indigo (si validé) | à décider |
-| 7 | **Inventaire connecté en mode invité** (voir plus haut) | partie 1 faite (zones, code du jour, comptage hors ligne, envoi au Drive, suivi simple, script v7) ; reste : écarts et oublis, stock de référence, rapport d'étape, clôture recalée |
+| 7 | **Inventaire connecté en mode invité** (voir plus haut) | parties 1 et 2a faites (zones, code du jour, comptage hors ligne, suivi, stock de référence, écarts, oublis, journal) ; reste (2b, 29/11) : rapport d'étape, clôture recalée, fichier de comptage, QR des sous-zones |
 | — | Bascule : la V2 remplace la V1 à la racine, copie de la V1 gardée quelques semaines | après les tests iPhone |
 
 Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours avant la date limite).
+
+## Semaine 49 (une partie par session)
+
+| Jour | Partie | État |
+| --- | --- | --- |
+| Sam 28/11 | Script version 9 (toutes les données de la semaine) + inventaire 2a | fait |
+| Dim 29/11 | Inventaire 2b : rapport d'étape, clôture recalée, fichier de comptage, QR des sous-zones | à faire |
+| Lun 30/11 | Ramadan 2027 approfondi (ramadanJours) | à faire |
+| Mar 01/12 | Rapport du matin, ruptures probables, nouveaux produits (ventesJours, indexProduits) | à faire |
+| Mer 02/12 | Fiche produit enrichie (ventesSemaines), produits dormants, bilan des nouveaux produits | à faire |
+| Jeu 03/12 | Affluence par heure (heures), suivi de l'objectif, classement A/B/C | à faire |
+| Ven 04/12 | Panier et produits achetés ensemble (statsMois avec paires) | à faire |
+| Sam 05/12 | Pertes sur les fruits et légumes + remarques du gérant | à faire |
+| Dim 06/12 | Fiche de tests de la semaine, derniers correctifs | à faire |
 
 ## Suite NF525 (après validation sur l'iPhone)
 - Fiche produit : courbe par semaine, même période l'an dernier, dernière date de vente.

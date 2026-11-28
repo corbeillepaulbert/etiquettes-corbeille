@@ -259,3 +259,21 @@ html,body{margin:0;background:var(--papier)}
 .ventes-ecart{font:700 20px/1 var(--font-texte);padding:var(--espace-1) var(--espace-2);border-radius:var(--rayon-plein)}
 .ventes-ecart--plus{background:var(--succes-fond);color:var(--succes)}
 .ventes-ecart--moins{background:var(--erreur-fond);color:var(--erreur)}
+/* Inventaire, partie 2a : onglets du gérant, écarts, journal */
+.inv-onglets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--espace-1);background:var(--carte);padding:var(--espace-1);border-radius:var(--rayon-m);box-shadow:var(--ombre-carte)}
+.inv-on{min-height:var(--cible-principale);border:0;border-radius:var(--rayon-s);background:none;font:700 18px/20px var(--font-texte);color:var(--encre-2);padding:var(--espace-1);overflow-wrap:anywhere}
+.inv-on b{font:800 18px/1 var(--font-titre);color:var(--inventaire)}
+.inv-on--actif{background:var(--inventaire);color:var(--carte)}
+.inv-on--actif b{color:var(--carte)}
+.inv-ecart{display:grid;gap:var(--espace-3)}
+.inv-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--espace-2)}
+.inv-puces{display:flex;gap:var(--espace-2);overflow-x:auto;padding-bottom:var(--espace-1);-webkit-overflow-scrolling:touch}
+.inv-puce{flex:none}
+.inv-puce{min-height:var(--cible-min);border-radius:var(--rayon-plein);border:2px solid var(--trait-controle);background:var(--carte);color:var(--encre);font:600 18px/1 var(--font-texte);padding:0 var(--espace-4)}
+.inv-puce--actif{background:var(--inventaire-clair);border-color:var(--inventaire);color:var(--inventaire)}
+.inv-barre{text-decoration:line-through;color:var(--encre-2)}
+.inv-barre-av{height:12px;border-radius:var(--rayon-plein);background:var(--trait);overflow:hidden}
+.inv-barre-av div{height:100%;background:var(--inventaire)}
+.inv-choix .btn--discret{grid-column:1/-1}
+.inv-ligne,.inv-ecart,.inv-onglets,.inv-puces{flex-shrink:0}
+.inv-ligne .btn{flex:none}

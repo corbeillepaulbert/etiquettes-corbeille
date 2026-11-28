@@ -18,6 +18,7 @@ Ils ne contiennent aucun secret : la clé et l'adresse `/exec` sont factices. Au
 
 `node outils/tests/test-nf525.mjs`, `node outils/tests/test-inventaire.mjs`, etc. Chaque test affiche ce qu'il vérifie,
 puis `violations` (appels Drive interdits sur un dossier en lecture seule) et `erreurs` (erreurs JavaScript de la page) : les deux doivent être vides.
+`test-script-v9.mjs` vérifie le script version 9 seul (heures, semaines, index, paires, Ramadan, décisions) sur les tickets réels ; `test-inventaire-2a.mjs` l'inventaire partie 2a (stock de référence, écarts, oublis, journal).
 `test-identique.mjs` vérifie que la planche d'étiquettes V2 est identique au pixel près à celle de la V1.
 
 Certains tests datent leurs attentes (exports « des 4 dernières semaines ») : si un test échoue seulement à cause de la date, refaire ses fichiers de test.
