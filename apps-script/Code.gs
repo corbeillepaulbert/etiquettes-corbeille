@@ -23,6 +23,11 @@
  * par jour et par produit dans APPLI V2 (fichiers jours-AAAAMM.json). Le premier passage prépare tout l'historique en quelques
  * passages du déclencheur de 15 minutes. SAUVEFISCAL (archives légales) n'est jamais ouvert.
  *
+ * DONNÉES DE LA SEMAINE (version 9) : recoller ce fichier, redéployer (Nouvelle version). Aucune nouvelle autorisation.
+ * Le déclencheur de 15 minutes refait une fois chaque mois de tickets pour ranger, en plus, dans APPLI V2 : resume-AAAAMM.json
+ * (heures, tickets, panier, paires de produits achetés ensemble), annee-AAAA.json (ventes par semaine), index-produits.json
+ * (première et dernière vente de chaque code-barres) et ramadan-jours.json. Compter une à deux heures la première fois.
+ *
  * CHANGER LA CLÉ : écrire la nouvelle valeur dans la propriété CLE_NOUVELLE, puis exécuter rotationCle().
  * L'ancienne clé reste acceptée 7 jours, le temps de mettre à jour chaque appareil.
  *
@@ -32,7 +37,7 @@
  *  - Le secret n'apparaît jamais dans un journal ni dans une réponse.
  */
 
-const VERSION = 8;
+const VERSION = 9;
 const NOM_FACTURES = 'FACTURES ACHAT';
 const NOM_EXPORTS = 'EXPORTS STOREPOS';
 const NOM_APPLI = 'APPLI ETIQUETTES CORBEILLE';
@@ -94,7 +99,7 @@ function doPost(e) {
       case 'invFermer': return repondre(invFermer());
       case 'invEtat': return repondre({ ok: true, inv: lireJson('inventaire.json', null) });
       case 'invProduits': return repondre({ ok: true, produits: lireJson('inventaire-produits.json', []) });
-      case 'invEnvoyer': return repondre(invEnvoyer(req.appareil, req.lignes, inventoriste ? inventoriste.prenom : 'Gérant'));
+      case 'invEnvoyer': return repondre(invEnvoyer(req.appareil, req.lignes, inventoriste ? inventoriste.prenom : 'Gérant', !inventoriste));
       case 'invLire': return repondre(invLire(req.depuis));
       case 'inviteArreter': return repondre(arreterInvites());
       case 'aTraiter': return repondre({ ok: true, ...lireATraiter() });
@@ -107,6 +112,12 @@ function doPost(e) {
       case 'cacheLire': return repondre({ ok: true, cache: lireCacheFactures(req.ids) });
       case 'cacheEcrire': return repondre(ecrireCacheFacture(req.id, req.fournisseur, req.montant, req.nb));
       case 'ventes': return repondre(ventes(req.periodes));
+      case 'ventesJours': return repondre(ventesJours(req.du, req.au, req.e));
+      case 'ventesSemaines': return repondre(ventesSemaines(req.e, req.semaines));
+      case 'heures': return repondre(heures(req.du, req.au));
+      case 'statsMois': return repondre(statsMois(req.mois, req.paires));
+      case 'indexProduits': return repondre(indexProduits());
+      case 'ramadanJours': return repondre(ramadanJours(req.annees));
       case 'lire': return repondre({ ok: true, ...lireDoc(req.doc) });
       case 'ecrire': return repondre(ecrireDoc(req.doc, req.valeur, req.version));
       default: return repondre({ ok: false, erreur: 'action inconnue' });
@@ -599,9 +610,10 @@ function sessionInventaire(jeton) {
   const doc = lireJson('inventaire.json', null);
   return doc && !doc.ferme && doc.id === s.inv ? s : null;
 }
+const DECISIONS = new Set(['garder', 'ok', 'recompter']); // version 9 : décisions du gérant (une ligne de plus, rien n'est écrasé)
 const ligneValide = l => l && /^[A-Za-z0-9-]{8,40}$/.test(String(l.id)) && /^\d{4,14}$/.test(String(l.e)) && Number.isInteger(l.q) && l.q >= 0 && l.q <= 99999;
 /** Les comptages d'un téléphone : ajoutés à son propre fichier, sans doublon (un paquet renvoyé deux fois ne compte qu'une fois). */
-function invEnvoyer(appareil, lignes, qui) {
+function invEnvoyer(appareil, lignes, qui, gerant) {
   if (!/^[a-z0-9]{8,40}$/.test(String(appareil || ''))) return { ok: false, erreur: 'appareil inconnu' };
   const doc = lireJson('inventaire.json', null); if (!doc || doc.ferme) return { ok: false, erreur: 'inventaire fermé' };
   const nom = 'inv-' + doc.id + '-' + appareil + '.json';
@@ -613,7 +625,7 @@ function invEnvoyer(appareil, lignes, qui) {
     let n = 0;
     for (const l of (Array.isArray(lignes) ? lignes : []).slice(0, 500)) {
       if (!ligneValide(l) || vus[l.id]) continue;
-      f.lignes.push({ id: String(l.id), e: String(l.e), q: l.q, z: nettoyerTexte(l.z, 20), t: String(l.t || new Date().toISOString()).slice(0, 30), qui, rem: l.rem ? String(l.rem).slice(0, 40) : undefined, ann: l.ann ? String(l.ann).slice(0, 40) : undefined });
+      f.lignes.push({ id: String(l.id), e: String(l.e), q: l.q, z: nettoyerTexte(l.z, 20), t: String(l.t || new Date().toISOString()).slice(0, 30), qui, rem: l.rem ? String(l.rem).slice(0, 40) : undefined, ann: l.ann ? String(l.ann).slice(0, 40) : undefined, dec: gerant && DECISIONS.has(l.dec) ? l.dec : undefined });
       vus[l.id] = 1; n++;
     }
     f.qui = qui;
@@ -666,30 +678,236 @@ function fichiersMois() {
 }
 /** Une ligne de ticket → [jour, ean, quantité, CA TTC], ou null. */
 function ligneTicket(l) {
-  const c = l.split(';'); if (c.length < 24) return null;
+  const c = l.split(';'); if (c.length < 23) return null; // avant novembre 2023 : 23 champs (sans le montant de TVA)
   const e = c[3].trim(), j = c[18].slice(0, 8), q = parseFloat(c[15]), ca = parseFloat(c[14]);
   if (!e || !/^\d{8}$/.test(j) || isNaN(q) || isNaN(ca)) return null;
   return [j, e, q, ca];
 }
 const arrondi = (x, n) => Math.round(x * Math.pow(10, n)) / Math.pow(10, n);
-/** Résume les mois nouveaux ou modifiés, dans la limite de `budgetMs`. Renvoie le nombre de mois encore à préparer. */
+/** Résume les mois nouveaux ou modifiés, dans la limite de `budgetMs`. Renvoie le nombre de mois encore à préparer.
+ *  Un seul passage sur les lignes du mois donne deux fichiers : jours-AAAAMM.json (ventes par jour et par code-barres, format
+ *  de la version 8) et, depuis la version 9, resume-AAAAMM.json (heures, tickets, panier, paires de produits achetés ensemble). */
+const MARQUE_V = '#9';
 function preparerJours(budgetMs) {
   const t0 = Date.now(), etat = lireProp('VENTES_MOIS', {});
   let reste = 0;
+  const annees = lireProp('ANNEES_A_FAIRE', []);
   for (const m of fichiersMois()) {
-    if (etat[m.mois] === m.maj) continue;
+    if (etat[m.mois] === m.maj + MARQUE_V) continue;
     if (Date.now() - t0 > budgetMs) { reste++; continue; }
-    const jours = {};
-    for (const l of m.f.getBlob().getDataAsString('windows-1252').split(/\r?\n/)) {
-      const x = ligneTicket(l); if (!x) continue;
-      const J = jours[x[0]] || (jours[x[0]] = {}), v = J[x[1]] || (J[x[1]] = [0, 0]);
-      v[0] += x[2]; v[1] += x[3];
-    }
-    for (const j of Object.keys(jours)) for (const e of Object.keys(jours[j])) { const v = jours[j][e]; v[0] = arrondi(v[0], 3); v[1] = arrondi(v[1], 2); }
-    ecrireJson('jours-' + m.mois + '.json', { mois: m.mois, maj: m.maj, jours });
-    etat[m.mois] = m.maj; ecrireProp('VENTES_MOIS', etat);
+    const r = resumerMois(m.f.getBlob().getDataAsString('windows-1252').split(/\r?\n/));
+    ecrireJson('jours-' + m.mois + '.json', { mois: m.mois, maj: m.maj, jours: r.jours });
+    ecrireJson('resume-' + m.mois + '.json', { mois: m.mois, maj: m.maj, ...r.resume });
+    etat[m.mois] = m.maj + MARQUE_V; ecrireProp('VENTES_MOIS', etat);
+    const an = m.mois.slice(0, 4); if (annees.indexOf(an) < 0) { annees.push(an); ecrireProp('ANNEES_A_FAIRE', annees); }
   }
   return reste;
+}
+const MAX_PAIRES = 500, MAX_ARTICLES_PAIRES = 40;
+/** Les lignes d'un mois → { jours, resume }. Un ticket = n° de ticket + n° de caisse. */
+function resumerMois(lignes) {
+  const jours = {}, tickets = {}, heuresJ = {}, parJour = {};
+  let lignesN = 0, unites = 0, ca = 0;
+  for (const l of lignes) {
+    const c = l.split(';'); if (c.length < 23) continue;
+    const x = ligneTicket(l); if (!x) continue;
+    const [j, e, q, v] = x;
+    const J = jours[j] || (jours[j] = {}), s = J[e] || (J[e] = [0, 0]);
+    s[0] += q; s[1] += v;
+    const tk = c[1] + '|' + c[19], h = c[18].slice(8, 10);
+    let T = tickets[tk];
+    if (!T) { T = tickets[tk] = { j, h, ca: 0, n: 0, e: {} }; }
+    T.ca += v;
+    if (c[17] !== '2' && q > 0) { T.n++; T.e[e] = 1; lignesN++; if (/^unit/i.test(c[16])) unites += q; }
+    ca += v;
+  }
+  for (const j of Object.keys(jours)) for (const e of Object.keys(jours[j])) { const v = jours[j][e]; v[0] = arrondi(v[0], 3); v[1] = arrondi(v[1], 2); }
+  const paires = {}, eanTickets = {};
+  let nT = 0;
+  for (const k of Object.keys(tickets)) {
+    const T = tickets[k]; if (!T.n && Math.abs(T.ca) < 0.005) continue;
+    nT++;
+    const H = heuresJ[T.j] || (heuresJ[T.j] = {}), hh = H[T.h] || (H[T.h] = [0, 0]);
+    hh[0] += T.ca; hh[1]++;
+    const P = parJour[T.j] || (parJour[T.j] = [0, 0, 0]); P[0]++; P[1] += T.ca; P[2] += T.n;
+    const es = Object.keys(T.e).sort();
+    for (const e of es) eanTickets[e] = (eanTickets[e] || 0) + 1;
+    if (es.length < 2 || es.length > MAX_ARTICLES_PAIRES) continue;
+    for (let i = 0; i < es.length; i++) for (let k2 = i + 1; k2 < es.length; k2++) { const p = es[i] + '|' + es[k2]; paires[p] = (paires[p] || 0) + 1; }
+  }
+  for (const j of Object.keys(heuresJ)) for (const h of Object.keys(heuresJ[j])) heuresJ[j][h][0] = arrondi(heuresJ[j][h][0], 2);
+  for (const j of Object.keys(parJour)) parJour[j][1] = arrondi(parJour[j][1], 2);
+  const top = Object.keys(paires).filter(p => paires[p] >= 2).sort((a, b) => paires[b] - paires[a]).slice(0, MAX_PAIRES).map(p => { const [a, b] = p.split('|'); return [a, b, paires[p]]; });
+  // présence de chaque code-barres dans le mois : [premier jour, dernier jour, nombre de jours de vente]
+  const pres = {};
+  for (const j of Object.keys(jours).sort()) for (const e of Object.keys(jours[j])) {
+    if (!(jours[j][e][0] > 0)) continue;
+    const p = pres[e]; if (!p) pres[e] = [j, j, 1]; else { p[1] = j; p[2]++; }
+  }
+  return { jours, resume: {
+    tickets: nT, ca: arrondi(ca, 2), lignes: lignesN, unites: arrondi(unites, 3),
+    articlesParTicket: nT ? arrondi(lignesN / nT, 2) : null, panier: nT ? arrondi(ca / nT, 2) : null,
+    heures: heuresJ, parJour, eanTickets, paires: top, pres } };
+}
+
+/** Lundi (AAAAMMJJ) de la semaine d'un jour AAAAMMJJ. */
+function lundi(j) {
+  const d = new Date(Date.UTC(+j.slice(0, 4), +j.slice(4, 6) - 1, +j.slice(6, 8)));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10).replace(/-/g, '');
+}
+function decalerJour(j, n) {
+  const d = new Date(Date.UTC(+j.slice(0, 4), +j.slice(4, 6) - 1, +j.slice(6, 8)) + n * 864e5);
+  return d.toISOString().slice(0, 10).replace(/-/g, '');
+}
+/** Une année : ventes par semaine (lundi → [quantité, CA]) et présence de chaque code-barres. Relue depuis les jours-AAAAMM.json. */
+function preparerAnnee(an) {
+  const etat = lireProp('VENTES_MOIS', {}), sem = {}, pres = {}, mois = {};
+  for (let m = 1; m <= 12; m++) {
+    const k = an + String(m).padStart(2, '0'); if (!etat[k]) continue;
+    const M = lireJson('jours-' + k + '.json', null); if (!M) continue;
+    mois[k] = etat[k];
+    for (const j of Object.keys(M.jours).sort()) {
+      const L = lundi(j);
+      for (const e of Object.keys(M.jours[j])) {
+        const v = M.jours[j][e], S = sem[e] || (sem[e] = {}), w = S[L] || (S[L] = [0, 0]);
+        w[0] += v[0]; w[1] += v[1];
+        if (v[0] > 0) { const p = pres[e]; if (!p) pres[e] = [j, j, 1]; else { p[1] = j; p[2]++; } }
+      }
+    }
+  }
+  for (const e of Object.keys(sem)) for (const L of Object.keys(sem[e])) { const w = sem[e][L]; w[0] = arrondi(w[0], 3); w[1] = arrondi(w[1], 2); }
+  ecrireJson('annee-' + an + '.json', { annee: an, mois, sem, pres });
+}
+/** Après les mois : années, index des produits, Ramadan. Chaque étape vérifie le budget de temps. */
+function preparerTout(budgetMs) {
+  const t0 = Date.now();
+  const reste = preparerJours(budgetMs);
+  const annees = lireProp('ANNEES_A_FAIRE', []);
+  let faites = 0;
+  while (annees.length && Date.now() - t0 < budgetMs) {
+    preparerAnnee(annees[0]); annees.shift(); ecrireProp('ANNEES_A_FAIRE', annees); faites++;
+  }
+  if (faites) props().deleteProperty('INDEX_PRET');
+  if (!annees.length && !props().getProperty('INDEX_PRET') && Date.now() - t0 < budgetMs) { preparerIndex(); props().setProperty('INDEX_PRET', '1'); }
+  if (!reste && !annees.length && Date.now() - t0 < budgetMs) preparerRamadan();
+  return { moisAPreparer: reste, anneesAPreparer: annees.length };
+}
+function anneesDisponibles() {
+  const ans = {}; for (const k of Object.keys(lireProp('VENTES_MOIS', {}))) ans[k.slice(0, 4)] = 1;
+  return Object.keys(ans).sort();
+}
+/** index-produits.json : code-barres → [première vente, dernière vente, nombre de jours de vente], sur tout l'historique. */
+function preparerIndex() {
+  const idx = {};
+  for (const an of anneesDisponibles()) {
+    const A = lireJson('annee-' + an + '.json', null); if (!A) continue;
+    for (const e of Object.keys(A.pres)) { const p = A.pres[e], x = idx[e]; if (!x) idx[e] = p.slice(); else { if (p[0] < x[0]) x[0] = p[0]; if (p[1] > x[1]) x[1] = p[1]; x[2] += p[2]; } }
+  }
+  ecrireJson('index-produits.json', { maj: new Date().toISOString(), index: idx });
+}
+// Ramadan : premier jour de jeûne et Aïd (comme v2/donnees/ramadan.json). Le résumé prend aussi les 6 semaines d'avant.
+const RAMADANS = [['2023', '20230323', '20230421'], ['2024', '20240311', '20240410'], ['2025', '20250301', '20250330'], ['2026', '20260218', '20260320']];
+const JOURS_AVANT_RAMADAN = 42;
+/** ramadan-jours.json : pour chaque Ramadan, le CA et les tickets de chaque jour, et les quantités jour par jour des produits vendus au moins 3 jours. */
+function preparerRamadan() {
+  const etat = lireProp('VENTES_MOIS', {}), avant = lireJson('ramadan-jours.json', null);
+  const sig = RAMADANS.map(r => { const du = decalerJour(r[1], -JOURS_AVANT_RAMADAN), au = decalerJour(r[2], 2), ms = {}; for (let j = du; j <= au; j = decalerJour(j, 28)) ms[j.slice(0, 6)] = 1; ms[au.slice(0, 6)] = 1; return Object.keys(ms).map(m => etat[m] || '').join(','); }).join(';');
+  if (avant && avant.sig === sig) return;
+  const ca = {}; for (const x of caJours()) ca[x[0]] = x;
+  const caches = {}, mois = m => (m in caches) ? caches[m] : (caches[m] = etat[m] ? lireJson('jours-' + m + '.json', null) : null);
+  const out = { sig, maj: new Date().toISOString(), avant: JOURS_AVANT_RAMADAN, ramadans: {} };
+  for (const [an, debut, aid] of RAMADANS) {
+    const du = decalerJour(debut, -JOURS_AVANT_RAMADAN), au = decalerJour(aid, 2), dates = [];
+    for (let j = du; j <= au; j = decalerJour(j, 1)) dates.push(j);
+    const prod = {}, jours = [];
+    dates.forEach((j, i) => {
+      const c = ca[j]; jours.push([j, c ? c[1] : 0, c ? c[5] : 0]);
+      const M = mois(j.slice(0, 6)), J = M && M.jours[j]; if (!J) return;
+      for (const e of Object.keys(J)) { const a = prod[e] || (prod[e] = new Array(dates.length).fill(0)); a[i] = J[e][0]; }
+    });
+    for (const e of Object.keys(prod)) if (prod[e].filter(q => q > 0).length < 3) delete prod[e];
+    out.ramadans[an] = { debut: jourIso(debut), aid: jourIso(aid), du: jourIso(du), au: jourIso(au), jours, produits: prod };
+  }
+  ecrireJson('ramadan-jours.json', out);
+}
+
+/** Codes-barres demandés par l'appli (texte, 4 à 14 chiffres), au plus `n`. */
+function eansDemandes(e, n) { return (Array.isArray(e) ? e : e ? [e] : []).map(x => String(x).replace(/\D/g, '')).filter(x => x.length >= 4 && x.length <= 14).slice(0, n); }
+const dateValide = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
+const MAX_JOURS_DETAIL = 120;
+/** Ventes jour par jour, par code-barres (tous, ou ceux demandés), sur au plus 120 jours. */
+function ventesJours(du, au, e) {
+  if (!dateValide(du) || !dateValide(au) || au < du) return { ok: false, erreur: 'période invalide' };
+  const d = jourCompact(du), a = jourCompact(au);
+  if ((Date.parse(au) - Date.parse(du)) / 864e5 + 1 > MAX_JOURS_DETAIL) return { ok: false, erreur: 'au plus ' + MAX_JOURS_DETAIL + ' jours' };
+  const etat = lireProp('VENTES_MOIS', {}), voulus = eansDemandes(e, 500), filtre = voulus.length ? new Set(voulus) : null;
+  const ca = caJours(), dernier = ca.length ? jourIso(ca[ca.length - 1][0]) : null, jours = {}, enAttente = [];
+  for (let m = d.slice(0, 6); m <= a.slice(0, 6); m = decalerJour(m + '01', 32).slice(0, 6)) {
+    if (!etat[m]) { enAttente.push(m); continue; }
+    const M = lireJson('jours-' + m + '.json', null); if (!M) { enAttente.push(m); continue; }
+    for (const j of Object.keys(M.jours)) {
+      if (j < d || j > a) continue;
+      if (!filtre) { jours[j] = M.jours[j]; continue; }
+      const J = {}; for (const x of Object.keys(M.jours[j])) if (filtre.has(x)) J[x] = M.jours[j][x];
+      jours[j] = J;
+    }
+  }
+  return { ok: true, du, au, dernier, enAttente, jours, caJours: ca.filter(x => x[0] >= d && x[0] <= a) };
+}
+/** Ventes par semaine (lundi) de quelques codes-barres sur 2 ans, avec la même semaine l'an dernier (52 semaines avant). */
+function ventesSemaines(e, nb) {
+  const voulus = eansDemandes(e, 30); if (!voulus.length) return { ok: false, erreur: 'aucun code-barres' };
+  const n = Math.min(Math.max(Number(nb) || 104, 4), 156);
+  const ca = caJours(); if (!ca.length) return { ok: false, erreur: 'pas de tickets' };
+  const dernier = ca[ca.length - 1][0], fin = lundi(dernier), lundis = [];
+  for (let i = n - 1; i >= 0; i--) lundis.push(decalerJour(fin, -7 * i));
+  const premier = decalerJour(lundis[0], -364), sem = {};
+  for (const an of anneesDisponibles()) {
+    if (an < premier.slice(0, 4) || an > dernier.slice(0, 4)) continue;
+    const A = lireJson('annee-' + an + '.json', null); if (!A) return { ok: true, pret: false, enAttente: [an] };
+    for (const x of voulus) { const S = A.sem[x]; if (!S) continue; const o = sem[x] || (sem[x] = {}); for (const L of Object.keys(S)) { const w = o[L] || (o[L] = [0, 0]); w[0] += S[L][0]; w[1] += S[L][1]; } }
+  }
+  const out = {};
+  for (const x of voulus) {
+    const o = sem[x] || {};
+    out[x] = lundis.map(L => { const w = o[L] || [0, 0], p = o[decalerJour(L, -364)] || [0, 0]; return [arrondi(w[0], 3), arrondi(w[1], 2), arrondi(p[0], 3)]; });
+  }
+  return { ok: true, pret: true, dernier: jourIso(dernier), lundis: lundis.map(jourIso), semaines: out };
+}
+/** Affluence : pour chaque jour, CA TTC et nombre de tickets par heure (« 09 » → [CA, tickets]), sur au plus 400 jours. */
+function heures(du, au) {
+  if (!dateValide(du) || !dateValide(au) || au < du || (Date.parse(au) - Date.parse(du)) / 864e5 > 400) return { ok: false, erreur: 'période invalide (400 jours au plus)' };
+  const d = jourCompact(du), a = jourCompact(au), etat = lireProp('VENTES_MOIS', {}), out = {}, enAttente = [];
+  for (let m = d.slice(0, 6); m <= a.slice(0, 6); m = decalerJour(m + '01', 32).slice(0, 6)) {
+    const R = String(etat[m] || '').indexOf(MARQUE_V) > 0 ? lireJson('resume-' + m + '.json', null) : null;
+    if (!R) { enAttente.push(m); continue; }
+    for (const j of Object.keys(R.heures)) if (j >= d && j <= a) out[j] = R.heures[j];
+  }
+  return { ok: true, du, au, enAttente, heures: out };
+}
+/** Chiffres de chaque mois (tickets, CA, articles par ticket, panier moyen, tickets par jour) ; les paires seulement pour 3 mois au plus. */
+function statsMois(mois, paires) {
+  const etat = lireProp('VENTES_MOIS', {}), tous = Object.keys(etat).sort();
+  const voulus = Array.isArray(mois) && mois.length ? mois.map(String).filter(m => /^\d{6}$/.test(m)) : tous;
+  const out = {}, enAttente = [];
+  voulus.slice(-60).forEach((m, i, L) => {
+    const R = String(etat[m] || '').indexOf(MARQUE_V) > 0 ? lireJson('resume-' + m + '.json', null) : null;
+    if (!R) { enAttente.push(m); return; }
+    out[m] = { tickets: R.tickets, ca: R.ca, lignes: R.lignes, unites: R.unites, articlesParTicket: R.articlesParTicket, panier: R.panier, parJour: R.parJour };
+    if (paires && i >= L.length - 3) { out[m].paires = R.paires; out[m].eanTickets = R.eanTickets; }
+  });
+  return { ok: true, enAttente, mois: out };
+}
+function indexProduits() {
+  const I = lireJson('index-produits.json', null);
+  return I ? { ok: true, pret: true, maj: I.maj, index: I.index } : { ok: true, pret: false, index: {} };
+}
+function ramadanJours(annees) {
+  const R = lireJson('ramadan-jours.json', null); if (!R) return { ok: true, pret: false, ramadans: {} };
+  const voulus = Array.isArray(annees) && annees.length ? annees.map(String) : Object.keys(R.ramadans), out = {};
+  for (const a of voulus) if (R.ramadans[a]) out[a] = R.ramadans[a];
+  return { ok: true, pret: true, maj: R.maj, avant: R.avant, ramadans: out };
 }
 /** CA officiel par jour : CA_JOUR_REGLEMENTS, complété par CA_JOUR_MENSUELLES pour les jours absents (une seule ligne par date). */
 function caJours() {
@@ -745,7 +963,7 @@ function passage15min() {
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(1000)) return;
   try { chercherFactures(); } finally { verrou.releaseLock(); }
-  try { preparerJours(120000); } catch (x) { console.error('ventes NF525 : ' + x.message); }
+  try { preparerTout(240000); } catch (x) { console.error('ventes NF525 : ' + x.message); }
 }
 
 function installer() {
