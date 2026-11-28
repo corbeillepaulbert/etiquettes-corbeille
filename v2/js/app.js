@@ -30,6 +30,7 @@ import { chargerNoms, actionNoms, nbNomsARevoir } from './noms.js';
 import { actionPrix, nbPrixARevoir } from './prix.js';
 import { actionHebdo } from './hebdo.js';
 import { chargerVentes, synchroniserVentes, carteVentes, ligneVentes } from './ventes.js';
+import { chargerRapport, majRapport, ligneRapport, actionRapport } from './rapport.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -92,7 +93,7 @@ async function accueil() {
     extra: `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
       + (estAdmin() ? `<button class="tuile tuile--inventaire" data-action="mode" data-mode="inventaire">${icone('inventaire')}<div><b>Inventaire</b><span>${invRapport ? 'Rapport d\'étape prêt' : inventaireCourant() && !inventaireCourant().ferme ? 'En cours : suivi, rapport, clôture' : 'Compter à plusieurs, en direct'}</span></div></button>` : '')
       + `<button class="tuile tuile--semaine" data-action="hebdo">${icone('semaine')}<div><b>Point de la semaine</b><span>${lundi ? "C'est lundi : dépose l'export des 7 derniers jours" : 'Ventes, achats et à faire des 7 derniers jours'}</span></div></button>`,
-    bonjour: 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: estAdmin() ? carteVentes() : '',
+    bonjour: 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: estAdmin() ? carteVentes() + ligneRapport() : '',
     petites: [['etiquettes', 'imprimer', `Étiquettes${refaire ? ` (${refaire} à refaire)` : ''}`], ['factures', 'facture', 'Travailler une facture'], ['liste', 'achat', `Ma liste d'achat${etat.liste.length ? ` (${etat.liste.length})` : ''}`]],
     liens: [['inconnus', `Produits inconnus${aIdentifier().length ? ` (${aIdentifier().length})` : ''}`], ['donnees', ventesNF() ? 'Mettre à jour les produits' : 'Mettre à jour les ventes'], ['reglages', 'Réglages']]
   }), 'accueil');
@@ -319,6 +320,7 @@ app.addEventListener('click', async e => {
   if (await actionNoms(a, b, nav)) return;
   if (await actionPrix(a, b, nav)) return;
   if (await actionHebdo(a, b, nav, donneesHebdo)) return;
+  if (await actionRapport(a, b, nav)) return;
   if (a === 'accueil') return accueil();
   if (a === 'invite-ouvrir') { afficher(ecranDemandeInvite({ etape: 1, nom: await lire('inviteNom', '') }), 'invite'); return; }
   if (a === 'invite-demander' || a === 'invite-renvoyer') {
@@ -474,7 +476,7 @@ ecouterDouchette(code => { if (!document.querySelector('.scan-plein')) resultat(
 
 // ---------- mode invité : fin de session ----------
 // L'invité ne fait que des étiquettes : tout le reste est refusé (et le serveur ne lui donne que les produits).
-const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|invite-lien|invite-arreter)$/;
+const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|invite-lien|invite-arreter)$/;
 let minuteurInvite = null;
 function surveillerInvite() {
   clearInterval(minuteurInvite);
@@ -520,7 +522,7 @@ async function syncFond(force = false) {
       const faits = await prendreExports();
       if (faits.length) toast(`Mis à jour depuis le Drive : ${faits.map(r => nomImport(r).toLowerCase()).join(' et ')}`);
     } catch (x) { }
-    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } }
+    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } try { await majRapport(); } catch (x) { console.warn('[V2/Rapport]', x.message); } }
     try { if (await lire('listeAEnvoyer', false) || force || ecranCourant === 'liste') await synchroniserListe(); } catch (x) { }
     if (!estInvite()) { try { if (await lire('inconnusAEnvoyer', false) || force) await synchroniserInconnus(); } catch (x) { } }
   } finally {
@@ -556,7 +558,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerEtiquettes();
   await chargerNoms();
   await chargerComptage();
-  await chargerVentes();
+  await chargerVentes(); await chargerRapport();
   await chargerFacture();
   await chargerAffiches();
   await chargerConseil();

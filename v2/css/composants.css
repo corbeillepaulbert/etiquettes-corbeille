@@ -317,3 +317,20 @@ html,body{margin:0;background:var(--papier)}
 .inv-etapes ol{margin:var(--espace-2) 0 0;padding-left:var(--espace-5);display:grid;gap:var(--espace-2);font:500 18px/26px var(--font-texte)}
 .scan-plein[data-qr] .scan-cadre{width:260px;height:260px}
 .scan-plein[data-qr] .scan-aide{top:calc(42% + 150px)}
+/* Rapport du matin (semaine 49, partie 4) */
+.rap-alertes{display:grid;gap:var(--espace-2)}
+.rap-alerte{display:flex;gap:var(--espace-2);align-items:flex-start;padding:var(--espace-2) var(--espace-3);border-radius:var(--rayon-m);font:600 18px/24px var(--font-texte)}
+.rap-alerte .cb-ico{flex:none;margin-top:1px}
+.rap-alerte--erreur{background:var(--erreur-fond);color:var(--erreur)}
+.rap-alerte--alerte{background:var(--alerte-fond);color:var(--alerte)}
+.rap-alerte--succes{background:var(--succes-fond);color:var(--succes)}
+.rap-carte{display:grid;gap:var(--espace-1)}
+.rap-ca{font:800 40px/1.1 var(--font-titre);font-variant-numeric:tabular-nums}
+.rap-carte .info span{font:400 18px/24px var(--font-texte);color:var(--encre-2)}
+.rap-carte .info b{font:700 20px/26px var(--font-titre);text-align:right;font-variant-numeric:tabular-nums}
+.rap-ecart{font:700 18px/1 var(--font-texte);white-space:nowrap}
+.rap-ecart--plus{color:var(--succes)}
+.rap-ecart--moins{color:var(--erreur)}
+.rap-ligne{min-height:var(--cible-min)}
+.rap-euros{font:700 20px/1 var(--font-titre);flex:none;font-variant-numeric:tabular-nums}
+.rap-ico--alerte{background:var(--erreur-fond);color:var(--erreur)}

@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 30/11/2026 (semaine 49, session 3 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 01/12/2026 (semaine 49, session 4 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -20,6 +20,7 @@ Mise à jour du 30/11/2026 (semaine 49, session 3 sur 9). Chaque lot s'utilise s
 | 7 (2a) | Inventaire : stock de référence (tickets), onglets Zones / Écarts / Oublis / Journal, décisions du gérant (« Garder », « Faire recompter », « Faire chercher ») | #22 |
 | 7 (2b) | Inventaire : rapport d'étape (soir ou matin), clôture recalée (ventes après le comptage, factures lues), fichier de comptage pour StorePOS, fermeture différée, QR des sous-zones | v2-semaine-49 |
 | 8 | Mode Ramadan : Ramadan à Ramadan depuis 2023, tendance, dates limites, tuile à J-30 | #15 |
+| NF525 (suite) | Rapport du matin : CA du dernier jour complet et des 7 jours comparés à l'an dernier et aux 4 semaines d'avant, clients et panier, ruptures probables (« Ajouter à ma liste d'achat »), ce qui monte / baisse, nouveaux produits, 3 alertes au plus ; résumé d'une ligne à l'accueil ; calculé une fois par jour, lisible hors ligne | v2-semaine-49 |
 | 8 (suite) | Ramadan 2027 approfondi : magasin jour par jour (démarrage des achats, premiers jours, week-ends, 10 derniers jours, veille de l'Aïd, détail par année), fiche Ramadan d'un produit (petite courbe par année, parts début / milieu / fin), calendrier de commande par fournisseur (première commande, réassorts selon la date limite, budget au prix d'achat du catalogue), aide de vente Excel par fournisseur, nouveaux produits à tester, tuile dès J-90 | v2-semaine-49 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
@@ -72,12 +73,14 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | Sam 28/11 | Script version 9 (toutes les données de la semaine) + inventaire 2a | fait |
 | Dim 29/11 | Inventaire 2b : rapport d'étape, clôture recalée, fichier de comptage, QR des sous-zones | fait |
 | Lun 30/11 | Ramadan 2027 approfondi (ramadanJours) | fait |
-| Mar 01/12 | Rapport du matin, ruptures probables, nouveaux produits (ventesJours, indexProduits) | à faire |
+| Mar 01/12 | Rapport du matin, ruptures probables, nouveaux produits (ventesJours, indexProduits) | fait |
 | Mer 02/12 | Fiche produit enrichie (ventesSemaines), produits dormants, bilan des nouveaux produits | à faire |
 | Jeu 03/12 | Affluence par heure (heures), suivi de l'objectif, classement A/B/C | à faire |
 | Ven 04/12 | Panier et produits achetés ensemble (statsMois avec paires) | à faire |
 | Sam 05/12 | Pertes sur les fruits et légumes + remarques du gérant | à faire |
 | Dim 06/12 | Fiche de tests de la semaine, derniers correctifs | à faire |
+
+Rapport du matin, choix à confirmer par le gérant : rupture probable = vendu au moins 8 jours d'ouverture sur 10 pendant les 28 derniers jours, puis plus rien depuis 3 jours d'ouverture (un jour sans clôture = magasin fermé) ; quantité proposée pour la liste = une semaine de ventes habituelles ; « ça monte / ça baisse » = au moins 6 ventes par semaine et un écart d'au moins 50 % ; les touches génériques (EPICERIE TAUX REDUIT, FRUITS DIVERS…) ne sont jamais analysées ; deux libellés proches dont l'un s'effondre et l'autre monte sont signalés comme « sans doute un nouveau code-barres ».
 
 ## Suite NF525 (après validation sur l'iPhone)
 - Fiche produit : courbe par semaine, même période l'an dernier, dernière date de vente.
