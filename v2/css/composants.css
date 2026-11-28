@@ -362,3 +362,47 @@ html,body{margin:0;background:var(--papier)}
 .suivi-btn{min-height:var(--cible-min);font-size:18px}
 .suivi-decides summary{min-height:var(--cible-min);display:flex;align-items:center;font:700 18px var(--font-texte)}
 .suivi-decide{display:flex;justify-content:space-between;align-items:center;gap:var(--espace-2);padding:var(--espace-2) 0;border-top:1px solid var(--trait);font:400 18px/24px var(--font-texte)}
+/* Classement A/B/C/D, affluence par heure, objectif (semaine 49, partie 6) */
+.abc{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 var(--espace-1);border-radius:var(--rayon-s);font:800 18px/1 var(--font-titre);vertical-align:middle;flex:none}
+.abc--A{background:var(--corbeille);color:var(--carte)}
+.abc--B{background:var(--succes-fond);color:var(--succes)}
+.abc--C{background:var(--papier);color:var(--encre-2);box-shadow:inset 0 0 0 2px var(--trait-controle)}
+.abc--D{background:var(--erreur-fond);color:var(--erreur)}
+.abc-legende{display:grid;gap:var(--espace-3)}
+.abc-leg{display:grid;grid-template-columns:auto 1fr;gap:var(--espace-3);align-items:start;font:400 18px/24px var(--font-texte)}
+.abc-top{display:grid;gap:var(--espace-2)}
+.aff-phrases{display:grid;gap:var(--espace-2);font:400 18px/26px var(--font-texte)}
+.aff-grille{display:grid;gap:2px}
+.aff-ligne{display:grid;grid-template-columns:40px repeat(7,1fr);gap:2px;width:100%;min-height:var(--cible-min);padding:0;border:0;background:none;font:inherit;color:var(--encre);border-radius:var(--rayon-s);cursor:pointer}
+.aff-ligne--tete{min-height:32px;cursor:default}
+.aff-ligne--choisie{box-shadow:0 0 0 3px var(--achat)}
+.aff-c{display:flex;align-items:center;justify-content:center;min-width:0;border-radius:6px;font:600 18px/1 var(--font-texte);font-variant-numeric:tabular-nums;color:var(--encre)}
+.aff-c--h{justify-content:flex-start;font-weight:700;color:var(--encre-2)}
+.aff-c--ferme{color:var(--trait-controle)}
+.aff-n0{background:var(--carte)}
+.aff-n1{background:var(--corbeille-clair)}
+.aff-n2{background:var(--succes-vif)}
+.aff-n3{background:var(--corbeille);color:var(--carte)}
+.aff-legende{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.aff-legende .aff-c{min-height:32px;font-weight:400}
+.aff-detail{display:grid;gap:var(--espace-1)}
+.obj-carte{display:grid;gap:var(--espace-2)}
+.obj-projection{display:grid;gap:var(--espace-1);box-shadow:inset 4px 0 0 var(--abricot)}
+.obj-graph{display:block;width:100%;height:120px;border-bottom:2px solid var(--trait)}
+.obj-b{fill:var(--corbeille)}
+.obj-b--impair{fill:var(--succes-vif)}
+.obj-b--partiel{fill:var(--trait-controle)}
+.obj-table-zone{overflow-x:auto}
+.obj-table{width:100%;border-collapse:collapse;font:400 18px/24px var(--font-texte);font-variant-numeric:tabular-nums}
+.obj-table th,.obj-table td{padding:var(--espace-1) var(--espace-1);text-align:right;border-bottom:1px solid var(--trait)}
+.obj-table th:first-child{text-align:left;font-weight:600;color:var(--encre-2)}
+.obj-table thead th{font-weight:700;color:var(--encre)}
+.obj-table .obj-total td,.obj-table .obj-total th{font-weight:800;border-bottom:0}
+.obj-partiel{color:var(--encre-2)}
+@media print{
+  html,body,#app{background:var(--carte)!important;height:auto!important;overflow:visible!important}
+  .chiffres{height:auto!important;overflow:visible!important;background:var(--carte)}
+  .chiffres .scr__corps{overflow:visible!important;padding:0}
+  .chiffres .mode,.chiffres .scr__bas,.toast-zone{display:none!important}
+  .chiffres .carte{box-shadow:none;border:1px solid var(--trait);break-inside:avoid}
+}

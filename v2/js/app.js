@@ -32,6 +32,8 @@ import { actionHebdo } from './hebdo.js';
 import { chargerVentes, synchroniserVentes, carteVentes, ligneVentes } from './ventes.js';
 import { chargerRapport, majRapport, ligneRapport, actionRapport } from './rapport.js';
 import { chargerSuivi, actionSuivi, lignesSuivi } from './suivi.js';
+import { chargerABC, majABC, actionABC, ligneABC } from './abc.js';
+import { chargerPilotage, actionPilotage, lignesPilotage } from './pilotage.js';
 import { chargerDecisions } from './decisions.js';
 import { chargerFiches, blocFicheVentes, completerFiche } from './fiche-ventes.js';
 
@@ -119,7 +121,7 @@ async function ouvrirMode(m) {
     ${m === 'achat' ? `<button class="ligne" data-action="conseil" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('courbe')}</div><div class="ligne__txt"><div class="ligne__titre">Conseil d'achat</div><div class="ligne__detail">Ce qu'il faut prendre chez chaque fournisseur</div></div></button>
       <button class="ligne" data-action="ramadan" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('agenda')}</div><div class="ligne__txt"><div class="ligne__titre">Préparer le Ramadan</div><div class="ligne__detail">Ramadan à Ramadan, avec les dates limites</div></div></button>` : ''}
  ${m === 'magasin' ? (n => `<button class="ligne" data-action="prix" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('euro')}</div><div class="ligne__txt"><div class="ligne__titre">Prix à revoir${n ? ` (${n})` : ''}</div><div class="ligne__detail">Hausses d'achat et marges sous 25 %</div></div></button>
-      <button class="ligne" data-action="hebdo" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('semaine')}</div><div class="ligne__txt"><div class="ligne__titre">Point de la semaine</div><div class="ligne__detail">Les 7 derniers jours</div></div></button>${lignesSuivi()}`)(nbPrixARevoir()) : ''}
+      <button class="ligne" data-action="hebdo" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('semaine')}</div><div class="ligne__txt"><div class="ligne__titre">Point de la semaine</div><div class="ligne__detail">Les 7 derniers jours</div></div></button>${lignesPilotage()}${ligneABC()}${lignesSuivi()}`)(nbPrixARevoir()) : ''}
     ${m === 'achat' ? `<button class="ligne" data-action="liste" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('achat')}</div><div class="ligne__txt"><div class="ligne__titre">Ma liste d'achat</div><div class="ligne__detail">${etat.liste.length ? etat.liste.length + ' produit(s)' : 'Vide pour l\'instant'}</div></div></button>` : ''}
     </div>
   </div>
@@ -327,6 +329,8 @@ app.addEventListener('click', async e => {
   if (await actionHebdo(a, b, nav, donneesHebdo)) return;
   if (await actionRapport(a, b, nav)) return;
   if (await actionSuivi(a, b, nav)) return;
+  if (await actionABC(a, b, nav)) return;
+  if (await actionPilotage(a, b, nav)) return;
   if (a === 'accueil') return accueil();
   if (a === 'invite-ouvrir') { afficher(ecranDemandeInvite({ etape: 1, nom: await lire('inviteNom', '') }), 'invite'); return; }
   if (a === 'invite-demander' || a === 'invite-renvoyer') {
@@ -528,7 +532,7 @@ async function syncFond(force = false) {
       const faits = await prendreExports();
       if (faits.length) toast(`Mis à jour depuis le Drive : ${faits.map(r => nomImport(r).toLowerCase()).join(' et ')}`);
     } catch (x) { }
-    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } try { await majRapport(); } catch (x) { console.warn('[V2/Rapport]', x.message); } }
+    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } try { await majRapport(); } catch (x) { console.warn('[V2/Rapport]', x.message); } try { await majABC(); } catch (x) { console.warn('[V2/ABC]', x.message); } }
     try { if (await lire('listeAEnvoyer', false) || force || ecranCourant === 'liste') await synchroniserListe(); } catch (x) { }
     if (!estInvite()) { try { if (await lire('inconnusAEnvoyer', false) || force) await synchroniserInconnus(); } catch (x) { } }
   } finally {
@@ -564,7 +568,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerEtiquettes();
   await chargerNoms();
   await chargerComptage();
-  await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches();
+  await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches(); await chargerABC(); await chargerPilotage();
   await chargerFacture();
   await chargerAffiches();
   await chargerConseil();

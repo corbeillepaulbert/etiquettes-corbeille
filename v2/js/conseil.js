@@ -9,6 +9,7 @@ import { fournisseursCaisse } from './fournisseurs.js';
 import { besoinsAchat, carteExports, brancherBesoins, actionBesoins } from './besoins.js';
 import { ouvrirScanner } from './moteur/scan.js';
 import { nePlusRacheter, decision } from './decisions.js';
+import { classeDe, pastilleABC, classementABC } from './abc.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SN = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]/g, '');
@@ -26,7 +27,7 @@ export const categorie = o => { const d = `${o.dep || ''} ${o.fam || ''}`.toUppe
 const DUREES = [[7, '1 semaine'], [15, '15 jours'], [30, '1 mois'], [60, '2 mois'], [90, '3 mois'], [180, '6 mois'], [365, '1 an'], [730, '2 ans']];
 const duree = j => (DUREES.find(([d]) => d === j) || [j, `${j} jours`])[1];
 
-let DLUO = {}, choix = '', ajoutes = new Set();
+let DLUO = {}, choix = '', ajoutes = new Set(), filtreABC = ''; // '' = tout, 'A' = indispensables, 'AB' = A et B
 export async function chargerConseil() { DLUO = await lire('dluo', {}); }
 
 const duFournisseur = (o, four) => four === SANS ? !String(o.four || '').trim() : (SN(o.four) === SN(four));
@@ -62,10 +63,11 @@ async function ecranConseil(nav, message = '') {
   const besoins = await besoinsAchat(), P4 = besoins[0].periode, P8 = besoins[1].periode;
   const nomF = choix === SANS ? 'Sans fournisseur' : choix;
   const tous = Object.values(etat.produits).filter(o => duFournisseur(o, choix)).map(o => conseiller(o, P4, P8)).filter(Boolean);
-  const pas = tous.filter(x => x.pasPrendre), prendre = tous.filter(x => !x.pasPrendre && x.qte > 0).sort((a, b) => b.v4 - a.v4);
+  const garde = x => !filtreABC || filtreABC.includes(classeDe(x.o.e) || '-');
+  const pas = tous.filter(x => x.pasPrendre), tousPrendre = tous.filter(x => !x.pasPrendre && x.qte > 0).sort((a, b) => b.v4 - a.v4), prendre = tousPrendre.filter(garde);
   dernier = { prendre, pas };
   const ligne = x => `<div class="cons-ligne${ajoutes.has(x.o.e) ? ' cons-ligne--ok' : ''}">
-      <button class="cons-txt" data-action="cons-dluo" data-e="${esc(x.o.e)}"><div class="ligne__titre">${esc(joli(x.o.lib))}</div>
+      <button class="cons-txt" data-action="cons-dluo" data-e="${esc(x.o.e)}"><div class="ligne__titre">${pastilleABC(x.o.e)} ${esc(joli(x.o.lib))}</div>
       <div class="ligne__detail">${x.v4} vendus en 4 sem. · ${x.c.nom.toLowerCase()} ${x.c.couv} j${x.rupture != null ? ` · rupture vers ${x.rupture} j (stock théorique)` : ''}</div>
       ${x.limite ? `<div class="cons-dluo">Date limite ${duree(x.dluo)} : ne prends que ${x.max}</div>` : ''}</button>
       <div class="cons-qte"><b>${x.qte}</b>${ajoutes.has(x.o.e) ? `<span class="exp-ok">${icone('check', 'cb-ico cb-ico--24')}</span>` : `<button class="btn btn--achat cons-ajout" data-action="cons-ajouter" data-e="${esc(x.o.e)}" aria-label="Ajouter à ma liste">+</button>`}</div></div>`;
@@ -74,8 +76,9 @@ async function ecranConseil(nav, message = '') {
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${message}</span></div>` : ''}
     ${carteExports(besoins, 'Pour calculer le conseil d\'achat')}
     ${P4 ? `<div class="bandeau bandeau--alerte">${icone('alerte', 'cb-ico cb-ico--24')}<span>Stock pas fiable avant l'inventaire : les quantités viennent des ventes des 4 dernières semaines (${P4.du.split('-').reverse().join('/')} → ${P4.au.split('-').reverse().join('/')}).</span></div>
-      <h2 class="titre-2">À prendre cette fois <span class="note">(${prendre.length})</span></h2>
-      ${prendre.length ? prendre.map(ligne).join('') : '<div class="carte"><div class="note">Rien à prendre chez ce fournisseur pour l\'instant.</div></div>'}
+      ${classementABC() ? `<div class="inv-puces">${[['', `Tout (${tousPrendre.length})`], ['A', 'A seulement'], ['AB', 'A et B']].map(([k, t]) => `<button class="inv-puce${filtreABC === k ? ' inv-puce--actif' : ''}" data-action="cons-abc" data-k="${k}">${t}</button>`).join('')}</div>` : ''}
+      <h2 class="titre-2">À prendre cette fois <span class="note">(${prendre.length}${filtreABC ? ` sur ${tousPrendre.length}` : ''})</span></h2>
+      ${prendre.length ? prendre.map(ligne).join('') : `<div class="carte"><div class="note">${filtreABC && tousPrendre.length ? 'Aucun produit de cette classe à prendre : touche « Tout » pour voir le reste.' : 'Rien à prendre chez ce fournisseur pour l\'instant.'}</div></div>`}
       ${P8 && pas.length ? `<details class="carte"><summary style="min-height:48px;display:flex;align-items:center;font:700 18px var(--font-texte)">À ne pas prendre (${pas.length})</summary>
         <div class="note" style="margin:8px 0">${choix === SANS ? 'Produits sans fournisseur dans StorePOS (souvent créés en caisse) : ne les rachète pas tant qu\'ils ne repartent pas.' : `Ne les reprends pas chez ${esc(nomF)} cette fois : l'argent reste dans la caisse.`}</div>
         ${pas.map(x => `<div class="cons-pas"><b>${esc(joli(x.o.lib))}</b><span class="note">${esc(x.pasPrendre)}</span></div>`).join('')}</details>` : ''}`
@@ -138,6 +141,7 @@ export async function actionConseil(a, b, nav) {
   if (a === 'conseil') { ecranFournisseurs(nav); return true; }
   if (a === 'cons-four') { choix = b.dataset.f; ajoutes = new Set(etat.liste.map(l => l.e)); await ecranConseil(nav); return true; }
   if (a === 'cons-dluo') { feuilleDluo(nav, b.dataset.e); return true; }
+  if (a === 'cons-abc') { filtreABC = b.dataset.k; await ecranConseil(nav); return true; }
   if (a === 'cons-ajouter' || a === 'cons-tout') {
     const L = a === 'cons-tout' ? dernier.prendre.filter(x => !ajoutes.has(x.o.e)) : dernier.prendre.filter(x => x.o.e === b.dataset.e);
     if (!L.length) return true;
