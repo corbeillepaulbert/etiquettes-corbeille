@@ -8,9 +8,11 @@ import { euros } from './calcul.js';
 import { toutesLignes, zones, ajouterDecision } from './comptage.js';
 import { ecartsRecomptage, loinDeLaReference, aRecompter, oublis, journal, FIN } from './inv-calcul.js';
 import { reference } from './inv-ref.js';
+import { trierParClasse, pastilleABC } from './abc.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nom = e => joli(etat.produits[e]?.lib || '') || e;
+const titre = e => `${pastilleABC(e)} ${esc(nom(e))}`; // A = indispensable : à recompter en premier
 const zoneNom = id => id ? ((zones().find(z => z.id === id) || {}).nom || id) : 'partout';
 const heure = t => new Date(t).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const nb = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
@@ -36,21 +38,22 @@ function contenuEcarts(c) {
   const { ecarts, loin, attente, R } = c;
   const carteRecompte = r => {
     const vals = [...new Set(Object.values(r.parQui))].sort((a, b) => b - a).slice(0, 3);
-    return `<div class="carte inv-ecart"><div><div class="titre-3" style="overflow-wrap:anywhere">${esc(nom(r.e))}</div>
+    return `<div class="carte inv-ecart"><div><div class="titre-3" style="overflow-wrap:anywhere">${titre(r.e)}</div>
       <div class="note">${esc(zoneNom(r.z))} : ${Object.entries(r.parQui).map(([q, v]) => `${esc(q)} ${v}`).join(', ')}</div></div>
       <div class="inv-choix">${vals.map(v => btn(`Garder ${v}`, `data-action="invg-garder" data-e="${esc(r.e)}" data-z="${esc(r.z)}" data-q="${v}"`)).join('')}
       ${btn('Faire recompter', `data-action="invg-recompter" data-e="${esc(r.e)}" data-z="${esc(r.z)}"`, 'btn--discret')}</div></div>`;
   };
-  const carteLoin = x => `<div class="carte inv-ecart"><div><div class="titre-3" style="overflow-wrap:anywhere">${esc(nom(x.e))}</div>
+  const carteLoin = x => `<div class="carte inv-ecart"><div><div class="titre-3" style="overflow-wrap:anywhere">${titre(x.e)}</div>
       <div class="note">Compté ${x.q} · référence ${x.ref}${esc(refTxt(x.e, R))}</div>
       <div class="note">${x.sens === 'peu' ? 'Très en dessous' : 'Très au-dessus'} · ${x.zones.map(z => esc(zoneNom(z))).join(', ')}${x.enCours ? ' · <b>envoyé à recompter</b>' : ''}</div></div>
       <div class="inv-choix">${btn(`Garder ${x.q}`, `data-action="invg-ok" data-e="${esc(x.e)}" data-q="${x.q}"`)}
       ${x.enCours ? '' : btn('Faire recompter', `data-action="invg-recompter" data-e="${esc(x.e)}" data-z="${esc(x.zones.length === 1 ? x.zones[0] : '')}"`, 'btn--discret')}</div></div>`;
-  const loinTries = loin.slice().sort((a, b) => Math.abs(b.ref - b.q) * (etat.produits[b.e]?.pa0 || 1) - Math.abs(a.ref - a.q) * (etat.produits[a.e]?.pa0 || 1));
+  // priorité de recomptage : les indispensables (A) d'abord, puis l'écart en euros au prix d'achat
+  const loinTries = trierParClasse(loin.slice().sort((a, b) => Math.abs(b.ref - b.q) * (etat.produits[b.e]?.pa0 || 1) - Math.abs(a.ref - a.q) * (etat.produits[a.e]?.pa0 || 1)));
   return `<h2 class="titre-3">Recomptages différents · ${ecarts.length}</h2>
-    ${ecarts.map(carteRecompte).join('') || '<div class="note">Aucun : chaque recomptage tombe juste.</div>'}
+    ${trierParClasse(ecarts).map(carteRecompte).join('') || '<div class="note">Aucun : chaque recomptage tombe juste.</div>'}
     <h2 class="titre-3">Loin du stock de référence · ${loin.length}</h2>
-    <div class="note">Référence = ventes des 30 derniers jours ou mois moyen sur 12 mois, le plus haut des deux${R.au ? `, tickets jusqu'au ${esc(R.au.split('-').reverse().join('/'))}` : ''}. Le produit est peut-être aussi dans une sous-zone pas encore finie.</div>
+    <div class="note">Les indispensables (A) d'abord : ce sont eux qu'il ne faut pas laisser faux. Référence = ventes des 30 derniers jours ou mois moyen sur 12 mois, le plus haut des deux${R.au ? `, tickets jusqu'au ${esc(R.au.split('-').reverse().join('/'))}` : ''}. Le produit est peut-être aussi dans une sous-zone pas encore finie.</div>
     ${loinTries.slice(0, 80).map(carteLoin).join('') || '<div class="note">Rien de très loin pour l\'instant.</div>'}
     ${attente.length ? `<h2 class="titre-3">En attente de recomptage · ${attente.length}</h2>${attente.map(a => `<div class="info"><span>${esc(nom(a.e))}</span><b class="note">${esc(zoneNom(a.z))} · ${esc(heure(a.t))}</b></div>`).join('')}` : ''}`;
 }
@@ -59,8 +62,8 @@ function contenuOublis(c) {
   const { oubl, R, attente } = c, cherche = new Set(attente.filter(a => !a.z).map(a => a.e));
   const total = oubl.reduce((s, x) => s + (x.valeur || 0), 0);
   return `<div class="carte" style="display:grid;gap:4px"><div class="titre-2">${nb(oubl.length, 'produit')} jamais scanné${oubl.length > 1 ? 's' : ''}</div>
-      <div class="note">Vendus ces 24 derniers mois${R.source === 'export' ? ' (ici : 12 mois, export Vente PLU, les tickets de caisse ne sont pas encore prêts)' : ''}, à compter, et aucune sous-zone ne les a scannés. Les plus chers d'abord, au prix d'achat${total ? ` : environ ${euros(Math.round(total))} de stock de référence` : ''}.</div></div>
-    ${oubl.slice(0, VOIR.oublis).map(x => `<div class="ligne inv-ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(nom(x.e))}</div><div class="ligne__detail">référence ${x.ref}${x.valeur != null ? ` · ≈ ${euros(x.valeur)}` : ' · prix d\'achat inconnu'}</div></div>
+      <div class="note">Vendus ces 24 derniers mois${R.source === 'export' ? ' (ici : 12 mois, export Vente PLU, les tickets de caisse ne sont pas encore prêts)' : ''}, à compter, et aucune sous-zone ne les a scannés. Les indispensables (A) d'abord, puis les plus chers au prix d'achat${total ? ` : environ ${euros(Math.round(total))} de stock de référence` : ''}.</div></div>
+    ${trierParClasse(oubl).slice(0, VOIR.oublis).map(x => `<div class="ligne inv-ligne"><div class="ligne__txt"><div class="ligne__titre">${titre(x.e)}</div><div class="ligne__detail">référence ${x.ref}${x.valeur != null ? ` · ≈ ${euros(x.valeur)}` : ' · prix d\'achat inconnu'}</div></div>
       ${cherche.has(x.e) ? '<span class="note fort">À chercher</span>' : btn('Faire chercher', `data-action="invg-recompter" data-e="${esc(x.e)}" data-z=""`)}</div>`).join('')}
     ${oubl.length > VOIR.oublis ? btn(`Voir ${Math.min(40, oubl.length - VOIR.oublis)} de plus`, 'data-action="invg-plus" data-k="oublis"', 'btn--discret') : ''}
     <div class="note">« Faire chercher » le met en tête de l'écran des inventoristes, sans son prix.</div>`;

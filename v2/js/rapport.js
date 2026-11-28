@@ -9,6 +9,8 @@ import { icone } from './icones.js';
 import { euros } from './calcul.js';
 import * as C from './rapport-calcul.js';
 import { garderIndex, lignesSuivi } from './suivi.js';
+import { trierParClasse, pastilleABC, classeDe, ligneABC } from './abc.js';
+import { lignesPilotage } from './pilotage.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const date = d => new Date(C.versIso(d) + 'T12:00');
@@ -87,8 +89,8 @@ function carteSemaine(m) {
 }
 const dansListe = e => ajoutes.has(e) || etat.liste.some(l => l.e === e);
 function ligneRupture(x) {
-  return `<div class="ligne rap-ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(x.lib))}</div>
-    <div class="ligne__detail">Plus vendu depuis ${x.silence} jours d'ouverture (dernière vente le ${court(x.depuis)}) · avant : vendu ${x.part} % des jours, ${qte(x, x.parJour, 'par jour')}${x.caJour ? ` · ≈ ${euros(x.caJour)} par jour` : ''}</div></div>
+  return `<div class="ligne rap-ligne"><div class="ligne__txt"><div class="ligne__titre">${pastilleABC(x.e)} ${esc(joli(x.lib))}</div>
+    <div class="ligne__detail">${classeDe(x.e) === 'A' ? '<b>Indispensable</b> · ' : ''}Plus vendu depuis ${x.silence} jours d'ouverture (dernière vente le ${court(x.depuis)}) · avant : vendu ${x.part} % des jours, ${qte(x, x.parJour, 'par jour')}${x.caJour ? ` · ≈ ${euros(x.caJour)} par jour` : ''}</div></div>
     <div class="cons-qte">${dansListe(x.e) ? `<span class="exp-ok">${icone('check', 'cb-ico cb-ico--24')}</span>` : `<button class="btn btn--achat cons-ajout" data-action="rap-ajouter" data-e="${esc(x.e)}" aria-label="Ajouter à ma liste d'achat">+</button>`}</div></div>`;
 }
 function ligneMouvement(x, haut) {
@@ -113,7 +115,7 @@ export function ecranRapport(nav) {
     </div><div class="scr__bas">${navigator.onLine && estAdmin() ? '<button class="btn btn--principal" data-action="rap-recalculer">Calculer maintenant</button>' : ''}<button class="btn btn--secondaire" data-action="accueil">Retour à l'accueil</button></div></div>`, 'rapport');
     return;
   }
-  const A = C.alertes(R, joli), aAjouter = R.ruptures.filter(x => !dansListe(x.e));
+  const A = C.alertes({ ...R, ruptures: trierParClasse(R.ruptures) }, joli), aAjouter = R.ruptures.filter(x => !dansListe(x.e));
   const html = `<div class="scr cb" data-ecran="rapport">${barreMode('magasin', 'Rapport', true)}
   <div class="scr__corps">
     <h1 class="titre-1">Rapport du matin</h1>
@@ -121,8 +123,8 @@ export function ecranRapport(nav) {
     ${A.length ? `<div class="rap-alertes">${A.map(a => `<div class="rap-alerte rap-alerte--${a.ton}">${icone(a.ton === 'succes' ? 'courbe' : 'alerte', 'cb-ico cb-ico--24')}<span>${esc(a.texte)}</span></div>`).join('')}</div>` : ''}
     ${section('Le magasin', '', carteJour(R.magasin) + carteSemaine(R.magasin))}
     ${!R.detail ? `<div class="carte"><div class="note">${esc(R.erreur || 'Le détail par produit n\'est pas encore prêt.')} Les ruptures, les hausses, les baisses et les nouveautés arriveront à la prochaine synchronisation.</div></div>` : `
-    ${section('Ruptures probables', 'Vendus presque tous les jours, plus vendus depuis 3 jours d\'ouverture ou plus. Regarde le rayon et la réserve.',
-      R.ruptures.length ? R.ruptures.map(ligneRupture).join('') : '<div class="carte"><div class="note">Aucune : les produits vendus tous les jours se vendent encore.</div></div>')}
+    ${section('Ruptures probables', 'Vendus presque tous les jours, plus vendus depuis 3 jours d\'ouverture ou plus. Les indispensables (A) d\'abord. Regarde le rayon et la réserve.',
+      R.ruptures.length ? trierParClasse(R.ruptures).map(ligneRupture).join('') : '<div class="carte"><div class="note">Aucune : les produits vendus tous les jours se vendent encore.</div></div>')}
     ${R.remplaces && R.remplaces.length ? `<div class="note">Sans doute un nouveau code, pas une rupture : ${R.remplaces.map(x => `${esc(joli(x.lib))} → ${esc(joli(x.remplacePar))}`).join(' ; ')}.</div>` : ''}
     ${section('Ce qui monte', '7 derniers jours contre les 4 semaines d\'avant (seulement les écarts nets, pas le hasard).',
       R.hausses.length ? R.hausses.map(x => ligneMouvement(x, true)).join('') : '<div class="carte"><div class="note">Aucun produit en nette hausse.</div></div>')}
@@ -130,7 +132,7 @@ export function ecranRapport(nav) {
       R.baisses.length ? R.baisses.map(x => ligneMouvement(x, false)).join('') : '<div class="carte"><div class="note">Aucun produit en nette baisse.</div></div>')}
     ${section('Nouveaux produits à surveiller', 'Première vente il y a moins de 30 jours.',
       R.nouveautes.length ? R.nouveautes.map(ligneNouveau).join('') : '<div class="carte"><div class="note">Aucun nouveau produit vendu ce mois-ci.</div></div>')}`}
-    ${estAdmin() ? section('Pour aller plus loin', '', lignesSuivi()) : ''}
+    ${estAdmin() ? section('Pour aller plus loin', '', lignesPilotage() + ligneABC() + lignesSuivi()) : ''}
     <div class="note">Calculé le ${new Date(R.calcule).toLocaleDateString('fr-FR')} à ${new Date(R.calcule).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}, à partir des tickets de caisse. Un jour sans clôture compte comme un jour fermé.</div>
   </div>
   <div class="scr__bas">

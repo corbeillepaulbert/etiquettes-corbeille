@@ -45,6 +45,14 @@ export async function ajouterEtiquettes(codes) {
   if (nouveaux.length) { E.codes.push(...nouveaux); await sauver(); }
   return nouveaux;
 }
+/** Semaine 49 (classement A/B/C) : étiquette « Top vente » choisie pour ces produits, ajoutés à la planche. Renvoie l'annulation. */
+export const estTopVente = o => { ctx(); return modelOf(o) === 'top'; };
+export async function passerTop(codes) {
+  const avantF = { ...E.force }, avantC = E.codes.slice();
+  for (const e of codes) E.force[e] = 'top';
+  E.pdf = null; await sauver(); await ajouterEtiquettes(codes);
+  return async () => { E.force = avantF; E.codes = avantC; E.pdf = null; await sauver(); };
+}
 export async function retirerEtiquettes(codes) { E.codes = E.codes.filter(e => !codes.includes(e)); await sauver(); }
 function ctx() { configurer({ noms: E.noms, force: E.force, seuil: etat.reglages.seuilTop || 365, jours: joursVentes() }); }
 const liste = () => E.codes.map(e => etat.produits[e]).filter(Boolean);
