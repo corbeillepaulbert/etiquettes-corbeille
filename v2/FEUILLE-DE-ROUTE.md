@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 29/11/2026 (semaine 49, session 2 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 30/11/2026 (semaine 49, session 3 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -20,6 +20,7 @@ Mise à jour du 29/11/2026 (semaine 49, session 2 sur 9). Chaque lot s'utilise s
 | 7 (2a) | Inventaire : stock de référence (tickets), onglets Zones / Écarts / Oublis / Journal, décisions du gérant (« Garder », « Faire recompter », « Faire chercher ») | #22 |
 | 7 (2b) | Inventaire : rapport d'étape (soir ou matin), clôture recalée (ventes après le comptage, factures lues), fichier de comptage pour StorePOS, fermeture différée, QR des sous-zones | v2-semaine-49 |
 | 8 | Mode Ramadan : Ramadan à Ramadan depuis 2023, tendance, dates limites, tuile à J-30 | #15 |
+| 8 (suite) | Ramadan 2027 approfondi : magasin jour par jour (démarrage des achats, premiers jours, week-ends, 10 derniers jours, veille de l'Aïd, détail par année), fiche Ramadan d'un produit (petite courbe par année, parts début / milieu / fin), calendrier de commande par fournisseur (première commande, réassorts selon la date limite, budget au prix d'achat du catalogue), aide de vente Excel par fournisseur, nouveaux produits à tester, tuile dès J-90 | v2-semaine-49 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
 ## À tester sur l'iPhone (avant toute suite)
@@ -60,6 +61,8 @@ Mise à jour du 29/11/2026 (semaine 49, session 2 sur 9). Chaque lot s'utilise s
 | 7 | **Inventaire connecté en mode invité** (voir plus haut) | fait (parties 1, 2a et 2b) ; reste : essai à 5 téléphones, puis l'inventaire de décembre |
 | — | Bascule : la V2 remplace la V1 à la racine, copie de la V1 gardée quelques semaines | après les tests iPhone |
 
+Ramadan, choix à confirmer par le gérant : les 3 semaines d'avant restent au rythme normal (Conseil d'achat), seule la dernière semaine avant entre dans la première commande ; réception « au plus tard » la veille de chaque moment (délai de livraison du fournisseur à ajouter) ; un produit sans vente pendant le dernier Ramadan ou depuis un an n'est plus proposé.
+
 Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours avant la date limite).
 
 ## Semaine 49 (une partie par session)
@@ -68,7 +71,7 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | --- | --- | --- |
 | Sam 28/11 | Script version 9 (toutes les données de la semaine) + inventaire 2a | fait |
 | Dim 29/11 | Inventaire 2b : rapport d'étape, clôture recalée, fichier de comptage, QR des sous-zones | fait |
-| Lun 30/11 | Ramadan 2027 approfondi (ramadanJours) | à faire |
+| Lun 30/11 | Ramadan 2027 approfondi (ramadanJours) | fait |
 | Mar 01/12 | Rapport du matin, ruptures probables, nouveaux produits (ventesJours, indexProduits) | à faire |
 | Mer 02/12 | Fiche produit enrichie (ventesSemaines), produits dormants, bilan des nouveaux produits | à faire |
 | Jeu 03/12 | Affluence par heure (heures), suivi de l'objectif, classement A/B/C | à faire |

@@ -235,7 +235,7 @@ html,body{margin:0;background:var(--papier)}
 .ram-entete{display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,var(--alerte-fond),var(--papier));border-radius:var(--rayon-m);padding:16px}
 .ram-lune{width:56px;height:56px;border-radius:50%;box-shadow:-12px 8px 0 0 var(--abricot);transform:rotate(-20deg);flex:none;margin-left:14px}
 .ram-quand{font:700 18px var(--font-texte);color:var(--inventaire)}
-.ram-histo{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 15px/20px var(--font-texte);color:var(--encre-2);margin-top:4px}
+.ram-histo{display:flex;flex-wrap:wrap;gap:var(--espace-1) var(--espace-3);font:500 18px/24px var(--font-texte);color:var(--encre-2);margin-top:var(--espace-1)}
 .scr__corps:has(+ .fab){padding-bottom:112px}
 .visionneuse__corps{touch-action:pan-x pan-y}
 .visionneuse__feuille{transform-origin:0 0;will-change:transform}
@@ -246,6 +246,34 @@ html,body{margin:0;background:var(--papier)}
 .etiq-nav .note{text-align:center;flex:1}
 .tuile--fl{background:var(--alerte);color:#fff}
 .tuile--semaine{background:var(--encre-2);color:#fff}
+/* Ramadan approfondi (semaine 49, partie 3) */
+.ram-menu{display:grid;gap:var(--espace-2)}
+.ram-carte-graph{display:grid;gap:var(--espace-2)}
+.ram-graph{display:block;width:100%;background:var(--carte)}
+.ram-graph .rg-zone{fill:var(--achat-clair)}
+.ram-graph .rg-avant,.ram-legende .rg-avant{fill:var(--trait-controle);background:var(--trait-controle)}
+.ram-graph .rg-ram,.ram-legende .rg-ram{fill:var(--achat);background:var(--achat)}
+.ram-graph .rg-fin,.ram-legende .rg-fin{fill:var(--abricot);background:var(--abricot)}
+.ram-graph .rg-veille,.ram-legende .rg-veille{fill:var(--inventaire);background:var(--inventaire)}
+.ram-graph .rg-aid{fill:var(--trait)}
+.ram-graph .rg-normal{stroke:var(--encre);stroke-width:2;stroke-dasharray:6 4}
+.ram-axe{display:grid;font:600 18px/24px var(--font-texte);color:var(--encre-2)}
+.ram-axe span:nth-child(2){border-left:2px solid var(--achat);padding-left:var(--espace-1)}
+.ram-axe__fin{grid-column:1/-1;text-align:right}
+.ram-legende{display:flex;flex-wrap:wrap;gap:var(--espace-1) var(--espace-3);font:400 18px/24px var(--font-texte);color:var(--encre-2)}
+.ram-legende span{display:inline-flex;align-items:center;gap:var(--espace-1)}
+.ram-legende i{display:inline-block;width:14px;height:14px;border-radius:var(--rayon-s)}
+.ram-fait{background:var(--carte);border-radius:var(--rayon-m);box-shadow:var(--ombre-carte);padding:var(--espace-3) var(--espace-4)}
+.ram-fait__t{display:flex;justify-content:space-between;align-items:baseline;gap:var(--espace-2);font:600 20px/26px var(--font-titre)}
+.ram-fait__t b{font:800 24px/1 var(--font-titre);color:var(--achat);white-space:nowrap}
+.ram-mini{display:grid;gap:var(--espace-1);background:var(--carte);border-radius:var(--rayon-m);box-shadow:var(--ombre-carte);padding:var(--espace-2) var(--espace-3)}
+.ram-mini__t{display:flex;justify-content:space-between;gap:var(--espace-2);font:400 18px/24px var(--font-texte);color:var(--encre-2)}
+.ram-mini__t b{color:var(--encre)}
+.ram-cmd{display:flex;justify-content:space-between;align-items:center;gap:var(--espace-3);padding:var(--espace-2) 0;border-top:1px solid var(--trait);font:400 18px/24px var(--font-texte)}
+.ram-cmd:first-of-type{border-top:0}
+.ram-cmd__q{font:800 30px/1 var(--font-titre);color:var(--achat)}
+.ram-parts{display:grid;grid-template-columns:1fr 1fr;gap:var(--espace-2);font:400 18px/24px var(--font-texte);color:var(--encre-2)}
+.ram-parts b{display:block;font:800 26px/1.1 var(--font-titre);color:var(--encre)}
 /* Lot 7 : inventaire connecté */
 .inv-pave{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--espace-2)}
 .inv-touche{min-height:var(--cible-geste);background:var(--carte);color:var(--encre);box-shadow:var(--ombre-carte);font:600 26px/1 var(--font-titre)}
