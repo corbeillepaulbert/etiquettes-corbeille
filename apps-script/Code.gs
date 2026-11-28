@@ -28,6 +28,10 @@
  * (heures, tickets, panier, paires de produits achetés ensemble), annee-AAAA.json (ventes par semaine), index-produits.json
  * (première et dernière vente de chaque code-barres) et ramadan-jours.json. Compter une à deux heures la première fois.
  *
+ * FICHE PRODUIT (version 10) : recoller ce fichier, redéployer (Nouvelle version). Aucune nouvelle autorisation, rien de nouveau
+ * dans le Drive : l'action heuresProduits lit, à la demande et en lecture seule, les lignes de tickets des 3 derniers mois
+ * pour donner les heures de vente d'un produit (meilleure tranche horaire sur sa fiche).
+ *
  * CHANGER LA CLÉ : écrire la nouvelle valeur dans la propriété CLE_NOUVELLE, puis exécuter rotationCle().
  * L'ancienne clé reste acceptée 7 jours, le temps de mettre à jour chaque appareil.
  *
@@ -37,7 +41,7 @@
  *  - Le secret n'apparaît jamais dans un journal ni dans une réponse.
  */
 
-const VERSION = 9;
+const VERSION = 10;
 const NOM_FACTURES = 'FACTURES ACHAT';
 const NOM_EXPORTS = 'EXPORTS STOREPOS';
 const NOM_APPLI = 'APPLI ETIQUETTES CORBEILLE';
@@ -115,6 +119,7 @@ function doPost(e) {
       case 'ventesJours': return repondre(ventesJours(req.du, req.au, req.e));
       case 'ventesSemaines': return repondre(ventesSemaines(req.e, req.semaines));
       case 'heures': return repondre(heures(req.du, req.au));
+      case 'heuresProduits': return repondre(heuresProduits(req.e, req.mois));
       case 'statsMois': return repondre(statsMois(req.mois, req.paires));
       case 'indexProduits': return repondre(indexProduits());
       case 'ramadanJours': return repondre(ramadanJours(req.annees));
@@ -885,6 +890,27 @@ function heures(du, au) {
     for (const j of Object.keys(R.heures)) if (j >= d && j <= a) out[j] = R.heures[j];
   }
   return { ok: true, du, au, enAttente, heures: out };
+}
+/** Version 10 : heures de vente de quelques produits (10 au plus), lues à la demande dans les lignes de tickets des `nbMois`
+ *  derniers mois (3 par défaut, 6 au plus). DONNEES_ANALYSE reste en lecture seule (getBlob), rien n'est écrit.
+ *  Réponse : pour chaque code-barres, heure (« 09 ») → [quantité vendue, lignes de ticket], retours exclus. */
+function heuresProduits(e, nbMois) {
+  const voulus = eansDemandes(e, 10); if (!voulus.length) return { ok: false, erreur: 'aucun code-barres' };
+  const n = Math.min(Math.max(Number(nbMois) || 3, 1), 6), F = fichiersMois().slice(-n), out = {};
+  for (const x of voulus) out[x] = {};
+  let du = '', au = '';
+  for (const m of F) {
+    const lignes = m.f.getBlob().getDataAsString('windows-1252').split(/\r?\n/);
+    for (const l of lignes) {
+      const c = l.split(';'); if (c.length < 23) continue;
+      const j = c[18].slice(0, 8); if (!/^\d{8}$/.test(j)) continue;
+      if (!du || j < du) du = j; if (j > au) au = j;
+      const H = out[c[3].trim()]; if (!H || c[17] === '2') continue;
+      const q = parseFloat(c[15]); if (!(q > 0)) continue;
+      const h = c[18].slice(8, 10), w = H[h] || (H[h] = [0, 0]); w[0] = arrondi(w[0] + q, 3); w[1]++;
+    }
+  }
+  return { ok: true, du: du ? jourIso(du) : null, au: au ? jourIso(au) : null, mois: F.map(m => m.mois), heures: out };
 }
 /** Chiffres de chaque mois (tickets, CA, articles par ticket, panier moyen, tickets par jour) ; les paires seulement pour 3 mois au plus. */
 function statsMois(mois, paires) {
