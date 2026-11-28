@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 28/11/2026 (semaine 49, session 1 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 29/11/2026 (semaine 49, session 2 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -17,7 +17,8 @@ Mise à jour du 28/11/2026 (semaine 49, session 1 sur 9). Chaque lot s'utilise s
 | 9-12 | Étiquettes à refaire, noms d'étiquette, prix à revoir, point de la semaine (Vente PLU des 7 derniers jours à la place d'un export « CA par jour ») | lots 9 à 12 |
 | NF525 | Ventes lues dans les tickets de caisse (script v8) : fiches, Conseil d'achat, Ramadan et point de la semaine sans export Vente PLU ; CA du dernier jour à l'accueil, comparé à l'an dernier | branche v2-nf525 |
 | 9 (script) | Script version 9 : heures, ventes par semaine sur 2 ans avec N-1, index des produits (première et dernière vente), ventes jour par jour (120 jours), paires de produits, Ramadan jour par jour ; correctif des tickets d'avant novembre 2023 | v2-semaine-49 |
-| 7 (2a) | Inventaire : stock de référence (tickets), onglets Zones / Écarts / Oublis / Journal, décisions du gérant (« Garder », « Faire recompter », « Faire chercher ») | v2-semaine-49 |
+| 7 (2a) | Inventaire : stock de référence (tickets), onglets Zones / Écarts / Oublis / Journal, décisions du gérant (« Garder », « Faire recompter », « Faire chercher ») | #22 |
+| 7 (2b) | Inventaire : rapport d'étape (soir ou matin), clôture recalée (ventes après le comptage, factures lues), fichier de comptage pour StorePOS, fermeture différée, QR des sous-zones | v2-semaine-49 |
 | 8 | Mode Ramadan : Ramadan à Ramadan depuis 2023, tendance, dates limites, tuile à J-30 | #15 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
@@ -56,7 +57,7 @@ Mise à jour du 28/11/2026 (semaine 49, session 1 sur 9). Chaque lot s'utilise s
 | 3 (fin) | Réception : factures des grossistes en libre-service (Metro, Promocash) reconnues | à faire |
 | 4 | Fichier d'import StorePOS complet (modes 1/2/3 pour toutes les fiches, pas seulement les inconnus) | à faire |
 | — | PILOT dans l'appli : nom, icône, couleur indigo (si validé) | à décider |
-| 7 | **Inventaire connecté en mode invité** (voir plus haut) | parties 1 et 2a faites (zones, code du jour, comptage hors ligne, suivi, stock de référence, écarts, oublis, journal) ; reste (2b, 29/11) : rapport d'étape, clôture recalée, fichier de comptage, QR des sous-zones |
+| 7 | **Inventaire connecté en mode invité** (voir plus haut) | fait (parties 1, 2a et 2b) ; reste : essai à 5 téléphones, puis l'inventaire de décembre |
 | — | Bascule : la V2 remplace la V1 à la racine, copie de la V1 gardée quelques semaines | après les tests iPhone |
 
 Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours avant la date limite).
@@ -66,7 +67,7 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | Jour | Partie | État |
 | --- | --- | --- |
 | Sam 28/11 | Script version 9 (toutes les données de la semaine) + inventaire 2a | fait |
-| Dim 29/11 | Inventaire 2b : rapport d'étape, clôture recalée, fichier de comptage, QR des sous-zones | à faire |
+| Dim 29/11 | Inventaire 2b : rapport d'étape, clôture recalée, fichier de comptage, QR des sous-zones | fait |
 | Lun 30/11 | Ramadan 2027 approfondi (ramadanJours) | à faire |
 | Mar 01/12 | Rapport du matin, ruptures probables, nouveaux produits (ventesJours, indexProduits) | à faire |
 | Mer 02/12 | Fiche produit enrichie (ventesSemaines), produits dormants, bilan des nouveaux produits | à faire |
@@ -79,7 +80,6 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 - Fiche produit : courbe par semaine, même période l'an dernier, dernière date de vente.
 - Produits qui ne se vendent plus (dernière vente, baisse) et prix réellement pratiqué comparé au prix d'achat.
 - Affluence par heure (lignes de tickets) pour les plannings.
-- Inventaire (lot 7, partie 2) : oublis = produits vendus ces 24 derniers mois, stock de référence sur 30 jours et 12 mois, ventes de la semaine d'inventaire pour le recalage, sans export.
 
 ## Critères de succès
 

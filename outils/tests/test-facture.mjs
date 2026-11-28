@@ -84,6 +84,8 @@ console.log('quantités lues :', await p.$$eval('[data-champ="q"]', e => e.map(x
 await p.fill('#q5', '0'); 
 await p.click('[data-action="fac-valider"]'); await p.waitForSelector('text=Facture validée'); await p.waitForTimeout(500);
 console.log('validée :', (await p.textContent('.carte')).replace(/\s+/g, ' '));
+const achats = await p.evaluate(() => import('/v2/js/achats-lus.js').then(async m => { await m.chargerAchats(); return m.achatsLus(); }));
+console.log(achats.length === 1 && achats[0].lignes.length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(achats[0].date) ? 'OK ' : 'ÉCHEC', `lot 7 : facture gardée pour la clôture de l'inventaire (${achats[0]?.date}, ${achats[0]?.lignes.length} produits reçus)`);
 await p.screenshot({ path: out + '-10-validee.png' });
 await p.click('[data-action="fac-fichiers"]'); await p.waitForSelector('[data-action="fac-creer-import"]');
 await p.screenshot({ path: out + '-11-fichiers.png', fullPage: true });

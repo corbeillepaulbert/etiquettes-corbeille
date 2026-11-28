@@ -13,6 +13,7 @@ import { barreMode, joli } from './ecrans.js';
 import * as F from './moteur/facture.js';
 import { texteDeFichier } from './moteur/lecture.js';
 import { corrigerPrix, choisirPrix } from './prix-unitaire.js';
+import { noterAchats } from './achats-lus.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const eur = n => n == null ? '–' : F.fmt(n) + ' €';
@@ -332,12 +333,15 @@ export async function actionFacture(a, b, nav) {
       if (stockOk(x)) { if (!vus.has(o.e)) { ENT = ENT.filter(y => !(y.e === o.e && y.fact === FAC.nom)); vus.add(o.e); } const y = ENT.find(z => z.e === o.e && z.fact === FAC.nom); if (y) y.qte += x.q; else { ENT.push({ e: o.e, qte: x.q, sup: FAC.sup, date: FAC.date, fact: FAC.nom, lib: o.lib }); r.stk++; } }
     }
     const ajoutees = await ajouterEtiquettes([...new Set(etqAjoutees)]); r.etq = ajoutees.length;
+    // lot 7 : les quantités reçues, pour recaler l'inventaire (un achat reçu après le comptage s'ajoute)
+    const recues = new Map(); for (const x of FAC.lignes) if (etat.produits[x.e] && x.q > 0) recues.set(x.e, (recues.get(x.e) || 0) + x.q);
+    const annulerAchats = await noterAchats(FAC.driveId || FAC.nom, { nom: FAC.nom, sup: FAC.sup, date: FAC.date, driveId: FAC.driveId || '', lignes: [...recues.entries()] });
     FAC.valide = new Date().toISOString(); await garder(); await garderTout();
     const metaEc = FAC.driveId ? await retirerEnCours(FAC.driveId) : null;
     if (FAC.driveId) { try { await marquerTraite(FAC.driveId, true, ''); nav.sync && nav.sync(); } catch (x) { } }
     nav.afficher(ecranValidee(r), 'facture-validee');
     nav.toast('Facture validée', async () => {
-      const v = JSON.parse(avant); MOD = v.MOD; ENT = v.ENT; FAC.valide = null; await retirerEtiquettes(ajoutees); await garder(); await garderTout();
+      const v = JSON.parse(avant); MOD = v.MOD; ENT = v.ENT; FAC.valide = null; await retirerEtiquettes(ajoutees); await annulerAchats(); await garder(); await garderTout();
       if (FAC.driveId) { await restaurerEnCours(FAC.driveId, metaEc); try { await marquerTraite(FAC.driveId, false); nav.sync && nav.sync(); } catch (x) { } }
       rendre();
     });

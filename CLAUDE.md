@@ -45,6 +45,8 @@ Appli de La Corbeille Paul Bert. Deux versions cohabitent sur le même site GitH
 - Le jeton d'inventaire (`jetonInv`) ouvre uniquement `ping`, `invEtat`, `invProduits`, `invEnvoyer`, `invLire`. Dans l'appli, l'inventoriste n'a que les écrans de comptage.
 - Chaque comptage est une ligne (id, code, quantité, sous-zone, heure, qui ; `rem` = correction d'une ligne, `ann` = annulation ; depuis la version 9, `dec` = décision du gérant : `garder` une quantité, `ok` = quantité acceptée telle quelle, `recompter`, refusée si elle vient d'un inventoriste) : rien n'est écrasé. Un fichier par téléphone dans APPLI V2 (`inv-<inventaire>-<appareil>.json`), doublons ignorés.
 - Fin de journée, `invFermer` ou « Quitter l'inventaire » : l'appli efface toute la base `corbeille-v2` du téléphone de l'inventoriste.
+- Feuilles QR des sous-zones (partie 2b) : le QR ne contient que l'adresse du site suivie de `#zone=<identifiant>` (jamais la clé ni l'adresse `/exec`) ; il n'agit que sur un téléphone déjà entré dans l'inventaire.
+- Clôture (partie 2b, sans changement du script) : quantité importée = comptée − ventes après le comptage (tickets jour par jour, le jour du comptage pour moitié ; jours pas encore dans les tickets : export Vente PLU nommé avec ses dates) + achats reçus après le comptage (lignes des factures validées, gardées sur le téléphone du gérant, clé IndexedDB `achatsLus`). Jamais négatif (0, et le produit part dans les écarts). Fichier code-barres (texte) | quantité, une ligne par code, inconnus à part ; l'inventaire se ferme 6 secondes après (« Annuler »).
 
 ### Dossier FACTURES ACHAT : lecture seule absolue
 - Le script **lit** FACTURES ACHAT et ses sous-dossiers : il **ne déplace rien, ne renomme rien, ne supprime rien, n'écrit rien** dans ce dossier.

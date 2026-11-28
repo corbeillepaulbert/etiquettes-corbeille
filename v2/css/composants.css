@@ -277,3 +277,15 @@ html,body{margin:0;background:var(--papier)}
 .inv-choix .btn--discret{grid-column:1/-1}
 .inv-ligne,.inv-ecart,.inv-onglets,.inv-puces{flex-shrink:0}
 .inv-ligne .btn{flex:none}
+/* lot 7, partie 2b : rapport d'étape, clôture recalée, QR des sous-zones */
+.inv-chiffre{font:600 18px/24px var(--font-texte);text-align:right;font-variant-numeric:tabular-nums}
+.inv-nom-fichier{font:700 18px/24px var(--font-texte);background:var(--inventaire-clair);color:var(--inventaire);border-radius:var(--rayon-s);padding:var(--espace-2) var(--espace-3);overflow-wrap:anywhere}
+.inv-detail{display:grid;gap:var(--espace-2);padding:var(--espace-3) 0;border-bottom:1px solid var(--trait);flex-shrink:0}
+.inv-detail__nom{font:700 18px/24px var(--font-texte);overflow-wrap:anywhere}
+.inv-detail__nb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--espace-1)}
+.inv-detail__nb div{display:grid;gap:2px;font:500 18px/22px var(--font-texte);color:var(--encre-2)}
+.inv-detail__nb b{font:800 20px/24px var(--font-titre);color:var(--encre);font-variant-numeric:tabular-nums}
+.inv-zero{color:var(--erreur)}
+.inv-etapes ol{margin:var(--espace-2) 0 0;padding-left:var(--espace-5);display:grid;gap:var(--espace-2);font:500 18px/26px var(--font-texte)}
+.scan-plein[data-qr] .scan-cadre{width:260px;height:260px}
+.scan-plein[data-qr] .scan-aide{top:calc(42% + 150px)}
