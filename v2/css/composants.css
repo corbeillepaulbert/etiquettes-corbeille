@@ -334,3 +334,31 @@ html,body{margin:0;background:var(--papier)}
 .rap-ligne{min-height:var(--cible-min)}
 .rap-euros{font:700 20px/1 var(--font-titre);flex:none;font-variant-numeric:tabular-nums}
 .rap-ico--alerte{background:var(--erreur-fond);color:var(--erreur)}
+/* Fiche produit enrichie, dormants, nouveaux produits (semaine 49, partie 5) */
+.fv{display:grid;gap:var(--espace-3)}
+.fv-pers{display:grid;grid-template-columns:1fr 1fr;gap:var(--espace-2)}
+.fv>*{min-width:0}
+.fv-per{display:grid;gap:2px;padding:var(--espace-2);border-radius:var(--rayon-s);background:var(--papier);text-align:center}
+.fv-per span,.fv-per small{font:400 18px/22px var(--font-texte);color:var(--encre-2)}
+.fv-per b{font:800 22px/26px var(--font-titre);font-variant-numeric:tabular-nums}
+.fv-courbe{display:grid;gap:var(--espace-1)}
+.fv-graph{display:block;width:100%;background:var(--carte);border-bottom:2px solid var(--trait)}
+.fv-graph .fv-b{fill:var(--corbeille)}
+.fv-graph .fv-b--partielle{fill:var(--trait-controle)}
+.fv-graph .fv-n1{fill:none;stroke:var(--abricot);stroke-width:2.5}
+.fv-axe{display:flex;justify-content:space-between;font:400 18px/22px var(--font-texte);color:var(--encre-2)}
+.fv-legende{display:flex;gap:var(--espace-4);flex-wrap:wrap;font:400 18px/24px var(--font-texte);color:var(--encre-2)}
+.fv-legende i{display:inline-block;width:16px;height:12px;margin-right:6px;border-radius:3px;vertical-align:middle}
+.fv-legende .fv-l-b{background:var(--corbeille)}
+.fv-legende .fv-l-n1{background:var(--abricot);height:4px}
+.fv-faits{display:grid;gap:var(--espace-2)}
+.fv-fait{display:grid;grid-template-columns:auto 1fr;column-gap:var(--espace-3);align-items:baseline}
+.fv-fait span{font:400 18px/24px var(--font-texte);color:var(--encre-2)}
+.fv-fait b{font:700 20px/26px var(--font-titre);text-align:right}
+.fv-fait small{grid-column:1/-1;font:400 18px/24px var(--font-texte);color:var(--encre-2)}
+.suivi-ligne{display:grid;gap:var(--espace-1)}
+.suivi-titre{border:0;background:none;padding:0;min-height:var(--cible-min);text-align:left;font:700 20px/26px var(--font-titre);color:var(--encre);cursor:pointer}
+.suivi-actions{display:grid;grid-template-columns:1fr 1fr;gap:var(--espace-2);margin-top:var(--espace-2)}
+.suivi-btn{min-height:var(--cible-min);font-size:18px}
+.suivi-decides summary{min-height:var(--cible-min);display:flex;align-items:center;font:700 18px var(--font-texte)}
+.suivi-decide{display:flex;justify-content:space-between;align-items:center;gap:var(--espace-2);padding:var(--espace-2) 0;border-top:1px solid var(--trait);font:400 18px/24px var(--font-texte)}

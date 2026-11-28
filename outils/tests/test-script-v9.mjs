@@ -4,7 +4,7 @@ const CLE = 'une-phrase-secrete-tres-longue-pour-le-test';
 const { ctx, props, appli } = monDrive({ nf525: '/home/claude/nf525-test' }); props.CLE_APPLI = CLE; ctx.installer();
 const post = o => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ cle: CLE, ...o }) } }).texte);
 const ok = (t, c) => console.log(c ? 'OK ' : 'ÉCHEC', t);
-ok('ping version 9', post({ action: 'ping' }).version === 9);
+ok('ping version 9 ou plus', post({ action: 'ping' }).version >= 9);
 ok('avant préparation : index pas prêt', post({ action: 'indexProduits' }).pret === false);
 let t = Date.now(); ctx.passage15min(); console.log('   passage du déclencheur :', Date.now() - t, 'ms');
 const v2 = appli._d.find(d => d.getName() === 'APPLI V2');

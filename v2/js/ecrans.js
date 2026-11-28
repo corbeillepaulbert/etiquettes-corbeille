@@ -79,12 +79,13 @@ export function carteMagasin(p, meta, reglages, { pict = 'pot' } = {}) {
     </div>`;
 }
 
-export function ecranFicheMagasin(p, meta, reglages, { qui = '', lectureSeule = true, pict = 'pot' } = {}) {
+export function ecranFicheMagasin(p, meta, reglages, { qui = '', lectureSeule = true, pict = 'pot', extra = '' } = {}) {
   const c = calculAchat(p, meta, reglages);
   return `<div class="scr cb">
   ${barreMode('magasin', qui, true)}
   <div class="scr__corps">
     ${carteMagasin(p, meta, reglages, { pict })}
+    ${extra}
     ${blocVentes(c, 'magasin')}
   </div>
   <div class="scr__bas">
@@ -94,7 +95,7 @@ export function ecranFicheMagasin(p, meta, reglages, { qui = '', lectureSeule = 
 </div>`;
 }
 
-export function ecranFicheAchat(p, meta, reglages, { qui = '', pict = 'bouteille' } = {}) {
+export function ecranFicheAchat(p, meta, reglages, { qui = '', pict = 'bouteille', extra = '' } = {}) {
   const c = calculAchat(p, meta, reglages);
   return `<div class="scr cb">
   ${barreMode('achat', qui, true)}
@@ -102,6 +103,7 @@ export function ecranFicheAchat(p, meta, reglages, { qui = '', pict = 'bouteille
     ${enTeteProduit(p, c, pict)}
     <div class="note" style="margin-top:-8px">Prix en caisse : <b class="fort" style="color:var(--encre)">${euros(p.prix)}</b></div>
     ${blocVentes(c, 'achat')}
+    ${extra}
   </div>
   <div class="scr__bas">
     <button class="btn btn--principal btn--achat" data-action="ajouter">Ajouter à ma liste</button>

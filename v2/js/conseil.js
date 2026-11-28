@@ -8,6 +8,7 @@ import { icone } from './icones.js';
 import { fournisseursCaisse } from './fournisseurs.js';
 import { besoinsAchat, carteExports, brancherBesoins, actionBesoins } from './besoins.js';
 import { ouvrirScanner } from './moteur/scan.js';
+import { nePlusRacheter, decision } from './decisions.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SN = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]/g, '');
@@ -37,7 +38,8 @@ export function conseiller(o, P4, P8) {
   const besoin = Math.ceil(parJour * c.couv - 1e-9), max = Math.floor(parJour * dluo);
   const qte = Math.max(0, Math.min(besoin, max));
   let pasPrendre = '';
-  if (v8 === 0) pasPrendre = 'aucune vente sur 8 semaines';
+  if (nePlusRacheter(o.e)) pasPrendre = `tu as choisi de ne plus le racheter (le ${new Date(decision(o.e).date).toLocaleDateString('fr-FR')})`;
+  else if (v8 === 0) pasPrendre = 'aucune vente sur 8 semaines';
   else if (prev != null && prev >= 4 && v4 < 0.3 * prev) pasPrendre = `ventes en baisse : ${v4} sur les 4 dernières semaines contre ${prev} avant`;
   const rupture = o.stk > 0 && parJour > 0 ? Math.floor(o.stk / parJour) : null;
   return { o, c, v4, v8, prev, dluo, parJour, besoin, max, qte, limite: besoin > max && max >= 0, pasPrendre, rupture };

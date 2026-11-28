@@ -8,6 +8,7 @@ import { barreMode, joli } from './ecrans.js';
 import { icone } from './icones.js';
 import { euros } from './calcul.js';
 import * as C from './rapport-calcul.js';
+import { garderIndex, lignesSuivi } from './suivi.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const date = d => new Date(C.versIso(d) + 'T12:00');
@@ -40,7 +41,7 @@ export async function majRapport({ forcer = false } = {}) {
     if (r && r.ok && !(r.enAttente || []).length) jours = r.jours;
     else ERREUR = r && r.ok ? 'Les tickets de ce mois sont encore en préparation.' : 'Le script doit être en version 9 (Réglages → Tester la connexion).';
     const i = await appel('indexProduits');
-    if (i && i.ok && i.pret) index = i.index;
+    if (i && i.ok && i.pret) { index = i.index; await garderIndex(i); }
   } catch (x) { ERREUR = `Drive : ${x.message}`; }
   const r = C.calculerRapport({ caJours: caJoursNF(), jours, index, produits: etat.produits, au });
   if (!r.magasin) return false;
@@ -129,6 +130,7 @@ export function ecranRapport(nav) {
       R.baisses.length ? R.baisses.map(x => ligneMouvement(x, false)).join('') : '<div class="carte"><div class="note">Aucun produit en nette baisse.</div></div>')}
     ${section('Nouveaux produits à surveiller', 'Première vente il y a moins de 30 jours.',
       R.nouveautes.length ? R.nouveautes.map(ligneNouveau).join('') : '<div class="carte"><div class="note">Aucun nouveau produit vendu ce mois-ci.</div></div>')}`}
+    ${estAdmin() ? section('Pour aller plus loin', '', lignesSuivi()) : ''}
     <div class="note">Calculé le ${new Date(R.calcule).toLocaleDateString('fr-FR')} à ${new Date(R.calcule).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}, à partir des tickets de caisse. Un jour sans clôture compte comme un jour fermé.</div>
   </div>
   <div class="scr__bas">
