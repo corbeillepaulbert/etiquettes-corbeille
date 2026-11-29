@@ -37,6 +37,7 @@ const ITEMS = [
   ['affiches', 'fruit', 'Fruits et légumes', ['affiches']],
   ['hebdo', 'semaine', 'Point de la semaine', ['hebdo']],
   ['inconnus', 'alerte', 'Produits inconnus', ['inconnus'], null, 'inconnus'],
+  ['aide', 'aide', 'Aide', []],
   ['reglages', 'reglages', 'Réglages', ['reglages']]
 ];
 

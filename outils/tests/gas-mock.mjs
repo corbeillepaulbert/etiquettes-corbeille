@@ -28,15 +28,15 @@ function dossier(nom, ro = false) {
     createFile(x, t) { const f = fichier(x, Buffer.from(t)); this._f.push(f); return f; } };
   return garde(d, ro, 'dossier ' + nom);
 }
-export function monDrive({ nf525 = null } = {}) {
+export function monDrive({ nf525 = null, produits = '/home/claude/data/produits.xlsx', ventes = '/home/claude/data/ventes.xlsx' } = {}) { // produits / ventes : autres exports (ex. données fictives de l'Aide)
   const factures = dossier('FACTURES ACHAT', true), appli = dossier('APPLI ETIQUETTES CORBEILLE'), exportsD = dossier('EXPORTS STOREPOS', true);
   const an = dossier('2026', true), metro = dossier('METRO', true); factures._d.push(an); an._d.push(metro); an._parent = factures; metro._parent = an;
   const vieux = new Date(Date.now() - 40 * 864e5);
   metro._f.push(fichier('METRO 2026-10-01.pdf', Buffer.from('%PDF'), { cree: vieux, ro: true }));
   metro._f.push(fichier('METRO 2026-11-14.pdf', Buffer.from('%PDF'), { cree: new Date(Date.now() - 3 * 864e5), ro: true }));
   appli._d.push(exportsD); exportsD._parent = appli;
-  exportsD._f.push(fichier('PRODUITS STOREPOS 17_11_26.xlsx', fs.readFileSync('/home/claude/data/produits.xlsx'), { ro: true }));
-  exportsD._f.push(fichier('EXPORT_PLU_01_11_25_31_10_26.xlsx', fs.readFileSync('/home/claude/data/ventes.xlsx'), { ro: true }));
+  exportsD._f.push(fichier('PRODUITS STOREPOS 17_11_26.xlsx', fs.readFileSync(produits), { ro: true }));
+  exportsD._f.push(fichier('EXPORT_PLU_01_11_25_31_10_26.xlsx', fs.readFileSync(ventes), { ro: true }));
   exportsD._d.push(dossier('ANCIENS', true));
   const racine = [factures, appli];
   if (nf525) { // SAUVEGARDES STOREPOS / NF525 / { SAUVEFISCAL, DONNEES_ANALYSE / LIGNES_PAR_MOIS } : tout en lecture seule

@@ -438,7 +438,7 @@ html,body{margin:0;background:var(--papier)}
 .tuile--messages{background:var(--encre);color:#fff}
 .tuile .msg-pastille,.msg-pastille{display:inline-flex;font-style:normal;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 var(--espace-2);margin-left:var(--espace-2);border-radius:var(--rayon-plein);background:var(--abricot);color:var(--encre);font:700 18px/1 var(--font-texte);vertical-align:middle}
 .msg-bandeau{flex:none;align-items:center;background:var(--corbeille-clair);color:var(--encre);min-height:var(--cible-min);cursor:pointer}
-.msg-fils{display:flex;gap:var(--espace-2);overflow-x:auto;padding-bottom:var(--espace-1);-webkit-overflow-scrolling:touch}
+.msg-fils{flex:none;display:flex;gap:var(--espace-2);overflow-x:auto;padding-bottom:var(--espace-1);-webkit-overflow-scrolling:touch}
 .msg-fil{flex:none;min-height:var(--cible-min);padding:0 var(--espace-4);border-radius:var(--rayon-plein);border:1px solid var(--trait-controle);background:var(--carte);color:var(--encre);font:600 18px/22px var(--font-texte)}
 .msg-fil--actif{background:var(--corbeille);border-color:var(--corbeille);color:#fff}
 .msg-liste{display:flex;flex-direction:column;gap:var(--espace-3)}

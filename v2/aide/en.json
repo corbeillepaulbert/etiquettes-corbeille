@@ -1,0 +1,167 @@
+{
+  "langue": "en",
+  "nom": "English",
+  "dir": "ltr",
+  "LISEZMOI": "Help texts in English. [[French button name|English translation]]: the button keeps its French name (as on the screen), with the translation next to it.",
+  "ui": {
+    "titre": "Help",
+    "titreListe": "How do I…?",
+    "fermer": "Close help",
+    "langue": "Help language",
+    "pourCetEcran": "For this screen",
+    "autres": "Other guides",
+    "toutes": "All guides",
+    "decouvrir": "Discover PILOT in 1 minute",
+    "reussi": "When it worked",
+    "retourFiches": "Back to the guides",
+    "capture": "Screenshot of step",
+    "relire": "translation to be checked",
+    "signaler": "report a translation mistake",
+    "quoiFaux": "What is wrong? (optional)",
+    "envoyer": "send to the manager",
+    "suivant": "Next",
+    "passer": "Skip",
+    "cestParti": "Let's go"
+  },
+  "fiches": {
+    "scanner": {
+      "titre": "Scan a product and read its price",
+      "etapes": [
+        "On the home screen, tap [[Magasin|Shop]].",
+        "Tap [[Scanner un produit|Scan a product]]. You can also search for the product by its name.",
+        "Point the barcode at the frame. If it does not read, tap [[Taper|Type]] and type the numbers of the code.",
+        "The product page opens: the till price is written in large numbers."
+      ],
+      "reussi": "You see the product name and its till price. If it says « Prix à définir » (price to be set), ask the manager for the price: never make up a price.",
+      "astuce": "Phone in till mode (one single screen): tap [[Scanner un produit|Scan a product]], the price shows straight away."
+    },
+    "planche": {
+      "titre": "Make a sheet of shelf labels and print it",
+      "etapes": [
+        "On the home screen, tap [[Étiquettes|Labels]].",
+        "Tap [[Scanner pour étiqueter|Scan to label]].",
+        "Scan the products one after the other, then tap [[Terminé|Done]].",
+        "Check the sheet (24 labels per A4 page), then tap [[Créer le PDF|Create the PDF]].",
+        "Tap [[Partager|Share]], then « Imprimer » (Print) on the iPhone. A4 paper, actual size (100 %)."
+      ],
+      "reussi": "The « PDF prêt » (PDF ready) card appears, and the sheet is listed in « Dernières planches » (last sheets) with your first name.",
+      "astuce": "You can also add a product by its name, under « Ajouter par le nom » (add by name). Tap a label in the list to change or remove it."
+    },
+    "prix": {
+      "titre": "Change a selling price",
+      "etapes": [
+        "Scan the product. On its page, under « Changer le prix de vente » (change the selling price), type the new price (for example 3,20).",
+        "Tap [[Changer|Change]].",
+        "The black banner says the price is « en attente d'import » (waiting to be imported) and the label is added to the sheet. You have 6 seconds to tap [[Annuler|Undo]].",
+        "The price goes into the [[Fichier d'import|Import file]]: the manager imports it into StorePOS. Until then, the till keeps the old price."
+      ],
+      "reussi": "On the product page: « Nouveau prix en attente d'import » (new price waiting to be imported) with your first name. The new label waits on the sheet: print it and put it on the shelf.",
+      "astuce": "PILOT never writes into the till. The manager sees who changed which price before importing the file."
+    },
+    "refaire": {
+      "titre": "Redo a label",
+      "etapes": [
+        "Open [[Étiquettes|Labels]]. The orange card says how many labels must be redone (price changed, new product or Top seller).",
+        "Tap [[Voir pourquoi|See why]] to see each product and the reason. [[Ignorer|Ignore]] removes it from the list.",
+        "Go back to the sheet and tap [[Mettre les 2 sur la planche|Put the 2 on the sheet]] (the number changes with the count).",
+        "Tap [[Créer le PDF|Create the PDF]] and print it like a sheet. Replace the old labels on the shelf."
+      ],
+      "reussi": "The orange card disappears: a label leaves the list as soon as its PDF is made.",
+      "astuce": "Damaged or lost label: tap [[Scanner pour étiqueter|Scan to label]] and scan the product, it is added to the sheet."
+    },
+    "inconnu": {
+      "titre": "Unknown product at the till",
+      "etapes": [
+        "You scan and the screen says « Code inconnu » (unknown code): this product has no record in the till yet.",
+        "The code is noted automatically in [[Produits inconnus|Unknown products]]: the manager will create the record.",
+        "For the customer: read the price on the shelf label, or ask the manager in [[Messages|Messages]] with [[Joindre un produit|Attach a product]]. Never make up a price.",
+        "Phone in till mode: the screen says « Pas en caisse » (not in the till). Type your PIN code and tap [[Signaler au responsable|Report to the manager]]."
+      ],
+      "reussi": "Till mode: « Merci … : le responsable a reçu le code » (thank you, the manager got the code). Otherwise, the product shows in « Produits inconnus » on the home screen.",
+      "astuce": "If the product was just created in the till, the manager updates the products and the code becomes known."
+    },
+    "rayon-vide": {
+      "titre": "Report an empty shelf",
+      "etapes": [
+        "Scan the product (or search for it by name in [[Magasin|Shop]]). On its page, tap [[Rayon vide|Empty shelf]].",
+        "The page says « Rayon vide, signalé par » (empty shelf, reported by) with your first name and the time. [[Annuler|Undo]] for 6 seconds if you made a mistake.",
+        "All phones see it: the home screen shows « 1 rayon vide » (1 empty shelf). The manager also sees it in the morning report and the buying advice.",
+        "When the product is back, tap [[Remis en rayon|Back on the shelf]] (in the list of empty shelves or on the product page)."
+      ],
+      "reussi": "The empty shelf is on the home screen of every phone, with your first name.",
+      "astuce": "No need to write a message as well: the empty shelf report is enough."
+    },
+    "messages": {
+      "titre": "Send a message, attach a product or a photo, tick a task",
+      "etapes": [
+        "On the home screen, tap [[Messages|Messages]].",
+        "Choose who to write to: [[Magasin|Shop]] (everyone) or a first name. Write your message.",
+        "To show a product: [[Joindre un produit|Attach a product]] and scan it. For a photo: [[Joindre une photo|Attach a photo]]. Take photos of products or shelves, never of people.",
+        "To ask for something: tick « C'est une chose à faire » (it is a task) and choose « Pour qui ? » (for whom?).",
+        "Tap [[Envoyer|Send]]: your message reaches every phone in the shop, with your first name.",
+        "When the task is done, tap [[Fait|Done]] under the message: your first name and the time appear."
+      ],
+      "reussi": "Your message is in the thread with your first name. A finished task shows « fait par » (done by) and the first name.",
+      "astuce": "The phone does not ring when the app is closed. For an urgent message, also tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
+    },
+    "prenom": {
+      "titre": "Choose your first name and your code on the Till phone",
+      "etapes": [
+        "At the top of the home screen, tap [[Qui es-tu ?|Who are you?]] (or the first name shown).",
+        "Tap your first name in the list.",
+        "Type your PIN code (given by the manager) and tap [[C'est moi|It's me]].",
+        "« Bonjour » and your first name appear: every price changed, label sheet, empty shelf and message will carry your first name."
+      ],
+      "reussi": "Your first name is written at the top of the home screen.",
+      "astuce": "When you leave, tap your first name then [[Personne en particulier|Nobody in particular]], so the next person can choose theirs. Forgot your code: ask the manager."
+    },
+    "inventaire": {
+      "titre": "Count during the stocktake",
+      "etapes": [
+        "Open the stocktake link sent by the manager. Type your first name and the code of the day (6 digits, on the manager's screen), then tap [[Entrer dans l'inventaire|Enter the stocktake]].",
+        "Tap the area where you count. If a sheet with a QR code is there, tap [[Scanner le QR de la sous-zone|Scan the area QR code]].",
+        "Tap [[Scanner un produit|Scan a product]] and scan it.",
+        "Type the quantity (in units), then tap [[Valider et scanner le suivant|Confirm and scan the next one]].",
+        "When the whole area is counted, tap [[J'ai fini cette sous-zone|I have finished this area]]. A mistake? [[Corriger|Correct]] next to the count."
+      ],
+      "reussi": "The area is marked « Finie » (finished) with your first name, on your phone and on the manager's.",
+      "astuce": "The phone erases itself at the end of the day. Do not tap [[Quitter l'inventaire|Leave the stocktake]] while counts are still waiting to be sent."
+    },
+    "sans-reseau": {
+      "titre": "What to do without network",
+      "etapes": [
+        "The badge at the top says « Hors ligne » (offline), and how many changes are waiting.",
+        "Carry on: scanning, reading a price, making labels, changing a price, reporting an empty shelf, writing a message, everything works.",
+        "When the network is back, everything is sent automatically: the badge goes back to « À jour » (up to date).",
+        "Stocktake: the banner says how many counts are waiting. They will be sent automatically; do not leave the stocktake before."
+      ],
+      "reussi": "The badge shows « À jour » (up to date): every phone has received your work.",
+      "astuce": "Photos in messages are also sent when the network is back."
+    },
+    "annuler": {
+      "titre": "Undo an action",
+      "etapes": [
+        "After each change, a black banner appears at the top with [[Annuler|Undo]].",
+        "Tap [[Annuler|Undo]] within 6 seconds: everything goes back to how it was.",
+        "After 6 seconds, do the opposite action: [[Remis en rayon|Back on the shelf]], [[Pas encore fait|Not done yet]], remove the label from the sheet, or type the right price again."
+      ],
+      "reussi": "The screen is back to how it was before your action.",
+      "astuce": "A price sent into the import file by mistake: tell the manager before they import it."
+    },
+    "qui-demander": {
+      "titre": "Who to ask",
+      "etapes": [
+        "First this help: tap the [[Aide|Help]] button (or « ? » at the top of the screen).",
+        "Price, unknown product, PIN code, phone not working: the manager. Write to them in [[Messages|Messages]] by tapping their first name.",
+        "Urgent: under your message, tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
+      ],
+      "reussi": "Your message has left with your first name: the manager sees it on their phone.",
+      "astuce": "Shelves, deliveries, counting: the floor lead (référent terrain). Till and morning checklist: the head cashier (caissier principal). Purchase prices: Papa."
+    }
+  },
+  "decouverte": [
+    { "titre": "Scan", "texte": "Tap [[Magasin|Shop]] then [[Scanner un produit|Scan a product]]: the till price shows in large numbers." },
+    { "titre": "Labels", "texte": "[[Étiquettes|Labels]], then [[Scanner pour étiqueter|Scan to label]]: the sheet fills up. [[Créer le PDF|Create the PDF]] and print." },
+    { "titre": "Prices", "texte": "On the product page, type the new price and tap [[Changer|Change]]. It goes into the manager's import file, and the label onto the sheet." }
+  ]
+}

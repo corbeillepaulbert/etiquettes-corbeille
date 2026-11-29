@@ -55,6 +55,10 @@ import { auteur } from './synchro.js';
 import { estGrand, installer as installerGrand, apresAffichage, ecranTableauBord, ecranMaitreDetail, rechercher as rechercherMD, MD, th } from './grand-ecran.js';
 import { nonLus, apercuNonLus } from './messages.js';
 import { rapport as rapportDuMatin } from './rapport.js';
+// Session 15 : aide intégrée en 4 langues (français, arabe, persan, anglais) ; l'interface reste en français.
+import { installerAide, actionAide, boutonAide, carteDecouverte, doitProposerDecouverte } from './aide.js';
+import { envoyerAuResponsable } from './messages.js';
+import { langueDe, fixerLangue } from './qui.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -78,7 +82,15 @@ const jj = d => d ? d.split('-').reverse().join('/') : '';
 const nomImport = r => r.type === 'periode' ? `Ventes du ${jj(r.du)} au ${jj(r.au)}` : r.type === 'ventes' ? 'Ventes' : 'Produits';
 const dateDuJour = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
 
-function afficher(html, nom = '') { ecranCourant = nom; document.querySelector('.toast-zone')?.remove(); app.innerHTML = html; app.scrollTop = 0; apresAffichage(nom); }
+function afficher(html, nom = '') { ecranCourant = nom; document.querySelector('.toast-zone')?.remove(); app.innerHTML = html; app.scrollTop = 0; habillerAide(nom); apresAffichage(nom); }
+/** Bouton « ? » sur chaque écran ; « Découvrir PILOT en 1 minute » sur l'accueil d'un téléphone où personne n'a encore choisi son prénom. */
+function habillerAide(nom) {
+  boutonAide(app, nom);
+  if (!(nom === 'accueil' || nom === 'caisse') || !doitProposerDecouverte() || utilisateur() || estInvite() || estInventoriste() || estGrand()) return;
+  const corps = app.querySelector('.scr__corps'); if (!corps) return;
+  const apres = corps.querySelector('.acc-qui') || corps.querySelector('.accueil__haut + .note') || corps.querySelector('.accueil__haut');
+  if (apres) apres.insertAdjacentHTML('afterend', carteDecouverte()); else corps.insertAdjacentHTML('afterbegin', carteDecouverte());
+}
 
 function resumeDonnees() {
   const n = Object.keys(etat.produits).length;
@@ -377,6 +389,7 @@ const nav = { afficher: (h, n) => afficher(h, n), toast: (t, f) => toast(t, f), 
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
   const a = b.dataset.action;
+  if (await actionAide(a, b, nav, ecranCourant)) return; // l'Aide passe dans tous les modes : elle ne lit aucune donnée du magasin
   if (estInventoriste() && !/^(inv-.*|accueil)$/.test(a)) { console.warn('[V2/Inventaire] action refusée :', a); return accueil(); }
   if (a === 'inv-quitter') { await terminerInventaire(true); return; }
   if (!modeCaisse() && actionProtegee(a, b)) { console.warn('[V2/Verrou] réservé au responsable :', a); return ecranVerrou(nav); }
@@ -688,6 +701,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerQui(); nomAppareil = nomApp(); fixerAppareil({ id: appareilId(), nom: nomAppareil });
   await chargerRuptures(); await chargerMessages();
   if (estAdmin()) await caissiersEnPersonnes();
+  await installerAide({
+    public: () => modeCaisse() ? 'caisse' : estInventoriste() ? 'inventaire' : estInvite() ? 'invite' : 'tous',
+    langueDeLaPersonne: () => (utilisateur() ? langueDe(utilisateur().id) : ''),
+    fixerLangueDeLaPersonne: l => (utilisateur() && !modeCaisse() ? fixerLangue(utilisateur().id, l) : null),
+    envoyerAuResponsable: texte => envoyerAuResponsable(texte),
+    toast: (t, f) => toast(t, f)
+  });
   installerGrand({
     peutNaviguer, nomAppareil: () => nomApp(),
     compteurs: () => ({ aTraiter: nouveaux(), messages: nonLus(), liste: etat.liste.length, refaire: aRefaire().length, inconnus: aIdentifier().length, rapport: !!rapportDuMatin() }),
