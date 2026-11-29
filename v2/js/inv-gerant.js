@@ -89,6 +89,9 @@ function contenuJournal(c) {
     ${J.length > VOIR.journal ? btn('Voir 60 de plus', 'data-action="invg-plus" data-k="journal"', 'btn--discret') : ''}`;
 }
 
+/** Grand écran : les écarts, à droite du suivi par zone. */
+export const contenuEcartsSeul = () => contenuEcarts(calculer());
+
 /** Contenu de l'onglet ouvert (hors Zones). */
 export function contenuOnglet() {
   const c = calculer();

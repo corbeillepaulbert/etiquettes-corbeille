@@ -25,6 +25,8 @@ const pourMoi = x => x.a === MAGASIN || x.a === quiId() || x.de === quiId();
 const duFil = (x, f) => f === MAGASIN ? x.a === MAGASIN : (x.de === quiId() && x.a === f) || (x.de === f && x.a === quiId());
 const estLu = x => x.de === quiId() || !!L[`${x.id}|${quiId()}`];
 export const nonLus = (f = null) => recents().filter(x => pourMoi(x) && !estLu(x) && (!f || duFil(x, f))).length;
+/** Grand écran : les derniers messages pas encore lus (les plus récents d'abord). */
+export const apercuNonLus = (n = 4) => recents().filter(x => pourMoi(x) && !estLu(x)).reverse().slice(0, n).map(x => ({ deNom: x.deNom || nomDe(x.de), texte: x.texte, lib: x.lib, t: x.t }));
 export const tachesPourMoi = () => recents().filter(x => x.tache && !x.fait && (x.tache.pour === quiId() || !x.tache.pour)).length;
 
 /** Tuile de l'accueil, avec le nombre de messages non lus. */

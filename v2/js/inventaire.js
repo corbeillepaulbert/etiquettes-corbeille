@@ -6,7 +6,8 @@ import { icone } from './icones.js';
 import { appelInv, estAdmin, lienInventaire, entrerInventaire } from './drive.js';
 import { chargerComptage, synchroniser, inventaireCourant, toutesLignes, zones, demarrer, arreter, enAttente, ecranZones } from './comptage.js';
 import { ZONES_DEFAUT, aCompter, avancement, totaux, lignesActives } from './inv-calcul.js';
-import { barreOnglets, contenuOnglet, actionOnglets, onglet } from './inv-gerant.js';
+import { barreOnglets, contenuOnglet, actionOnglets, onglet, contenuEcartsSeul } from './inv-gerant.js';
+import { estGrand } from './grand-ecran.js';
 import { chargerReference, reference } from './inv-ref.js';
 import { actionFin, rapportPret, cloturesFaites } from './inv-fin.js';
 
@@ -89,7 +90,7 @@ function ecranGerant(nav, message = '') {
     <h1 class="titre-1">${esc(inv.nom)}</h1>
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
     ${barreOnglets()}
-    ${onglet() === 'zones' ? zonesHtml : contenuOnglet()}
+    ${onglet() === 'zones' ? (estGrand() ? `<div class="cote"><div class="cote__gauche">${zonesHtml}</div><div class="cote__droite cote__droite--libre" aria-label="Écarts">${contenuEcartsSeul()}</div></div>` : zonesHtml) : contenuOnglet()}
   </div>
   <div class="scr__bas"><button class="btn btn--principal btn--inventaire" data-action="inv-zones">${icone('scan')}Compter moi aussi</button>
   <button class="btn btn--discret" data-action="accueil">Retour à l'accueil</button></div></div>`, 'inv-gerant');

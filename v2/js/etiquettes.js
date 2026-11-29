@@ -12,6 +12,7 @@ import { estInvite } from './drive.js';
 import { nbNomsARevoir } from './noms.js';
 import { quiNom } from './qui.js';
 import { pastille } from './synchro.js';
+import { estGrand } from './grand-ecran.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const E = { codes: [], noms: {}, force: {}, historique: [], pdf: null, vue: 'planche', page: 0, idx: 0 };
@@ -153,7 +154,8 @@ export function ecranEtiquettes(nav, message = '') {
     ${histo ? `<h2 class="titre-3" style="margin-top:8px">Dernières planches</h2>${histo}` : ''}
   </div>
   <div class="scr__bas">
-    ${l.length ? `<button class="btn btn--principal" data-action="etiq-pdf">${icone('imprimer')}Créer le PDF (${l.length})</button>` : ''}
+    ${l.length && estGrand() ? `<button class="btn btn--principal" data-action="etiq-imprimer">${icone('imprimer')}Imprimer (${l.length})</button><button class="btn btn--secondaire" data-action="etiq-pdf">${icone('import', 'cb-ico cb-ico--24')}Créer le PDF</button>` : ''}
+    ${l.length && !estGrand() ? `<button class="btn btn--principal" data-action="etiq-pdf">${icone('imprimer')}Créer le PDF (${l.length})</button>` : ''}
     <button class="btn ${l.length ? 'btn--secondaire' : 'btn--principal'}" data-action="etiq-scanner">${icone('scan', l.length ? 'cb-ico cb-ico--24' : 'cb-ico')}Scanner pour étiqueter</button>
   </div></div>`, 'etiquettes');
   E.idx = Math.max(0, Math.min(E.idx, l.length - 1));
@@ -246,6 +248,33 @@ async function creerPdf(nav, bouton) {
   } catch (x) { ecranEtiquettes(nav, `Le PDF n'a pas pu être fabriqué : ${esc(x.message)}`); }
 }
 
+/** Grand écran (Mac, iPad) : impression par la fenêtre du navigateur. Les pages sont les mêmes images que le PDF
+ *  (pagesGondole, identiques à la V1), posées à 210 × 297 mm sur une page A4 sans marge (@page margin 0) : rien n'est ajouté ni
+ *  mis à l'échelle. Dans la fenêtre d'impression : « Taille réelle » / échelle 100 %, sans en-têtes ni pieds de page. */
+export async function imprimerPlanche(nav) {
+  const l = liste(); if (!l.length) return;
+  await polices(); ctx();
+  const pages = await pagesGondole(l, '');
+  document.getElementById('impression')?.remove(); document.getElementById('impression-page')?.remove();
+  const zone = document.createElement('div'); zone.id = 'impression'; zone.className = 'impression'; zone.setAttribute('aria-hidden', 'true');
+  for (const p of pages) {
+    const f = document.createElement('div'); f.className = 'impression__feuille';
+    const im = new Image(); im.className = 'impression__page'; im.alt = ''; im.src = p.c.toDataURL('image/png');
+    f.appendChild(im); zone.appendChild(f);
+    try { await im.decode(); } catch (x) { }
+  }
+  const st = document.createElement('style'); st.id = 'impression-page'; st.textContent = '@page{size:A4 portrait;margin:0}';
+  document.head.appendChild(st); document.body.appendChild(zone); document.documentElement.classList.add('impression-en-cours');
+  const d = new Date();
+  E.historique.unshift({ date: d.toISOString(), n: l.length, codes: l.map(o => o.e), par: quiNom() });
+  E.historique = E.historique.slice(0, 20);
+  await sauver(); await noterImpression(l);
+  const finir = () => { zone.remove(); st.remove(); document.documentElement.classList.remove('impression-en-cours'); window.removeEventListener('afterprint', finir); };
+  window.addEventListener('afterprint', finir);
+  window.print();
+  ecranEtiquettes(nav, 'Planche envoyée à l\'impression. Dans la fenêtre d\'impression : papier A4, échelle 100 % (« Taille réelle »), sans en-têtes ni pieds de page.');
+}
+
 const fichierPdf = () => new File([E.pdf.blob], E.pdf.nom, { type: 'application/pdf' });
 /** « Partager » : feuille de partage du système (navigator.share). Rien d'autre : si elle échoue, on le dit et « Enregistrer le PDF » reste là. */
 async function partager(nav) {
@@ -309,6 +338,7 @@ export async function actionEtiquettes(a, b, nav) {
     return true;
   }
   if (a === 'etiq-pdf') { await creerPdf(nav, b); return true; }
+  if (a === 'etiq-imprimer') { await imprimerPlanche(nav); return true; }
   if (a === 'etiq-partager') { await partager(nav); return true; }
   if (a === 'etiq-enregistrer') { enregistrer(nav); return true; }
   if (a === 'etiq-reprendre') {

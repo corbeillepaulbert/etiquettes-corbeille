@@ -1,0 +1,128 @@
+/* PILOT en grand (iPad, Mac), session 14. Lit uniquement les variables de tokens.css.
+   Tout est sous html.grand, classe posée par js/grand-ecran.js quand la fenêtre fait au moins 700 × 560 px
+   (--rupture-grand, --hauteur-min-grand) : sur iPhone, debout ou couché, rien ici ne s'applique.
+   2 colonnes de 700 à 1179 px (iPad portrait), 3 colonnes à partir de 1180 px (--rupture-large : iPad paysage, Mac). */
+.nav-lat{display:none}
+.impression{display:none}
+html.grand{--cols:2;--nav:var(--largeur-nav-compacte)}
+@media (min-width:1180px){html.grand{--cols:3;--nav:var(--largeur-nav)}}
+html.grand #app{-webkit-user-select:text;user-select:text}
+
+/* ---------- navigation latérale ---------- */
+html.grand.avec-nav #app{padding-left:var(--nav)}
+html.grand.avec-nav .nav-lat{display:flex;flex-direction:column;gap:var(--espace-2);position:fixed;z-index:40;left:0;top:0;bottom:0;width:var(--nav);padding:calc(env(safe-area-inset-top) + var(--espace-4)) var(--espace-3) calc(env(safe-area-inset-bottom) + var(--espace-4));background:var(--carte);border-right:1px solid var(--trait);overflow-y:auto;box-sizing:border-box}
+.nav-lat *{box-sizing:border-box}
+.nav-lat__haut{display:flex;align-items:baseline;gap:var(--espace-2);padding:0 var(--espace-2) var(--espace-2)}
+.nav-lat__nom{font:700 24px/30px var(--font-titre);color:var(--corbeille)}
+.nav-lat__app{font:600 18px/24px var(--font-texte);color:var(--encre-2)}
+.nav-lat__rech{display:flex;align-items:center;gap:var(--espace-2);min-height:var(--cible-min);padding:0 var(--espace-3);border:2px solid var(--trait-controle);border-radius:var(--rayon-m);background:var(--papier);color:var(--encre-2);cursor:text}
+.nav-lat__rech input{flex:1;min-width:0;height:48px;border:0;background:none;outline:0;font:400 18px/24px var(--font-texte);color:var(--encre)}
+.nav-lat__rech:focus-within{outline:3px solid var(--achat);outline-offset:2px}
+.nav-lat__items{display:grid;gap:2px;margin-top:var(--espace-2)}
+.nav-lat__item{position:relative;display:flex;align-items:center;gap:var(--espace-3);width:100%;min-height:var(--cible-min);padding:0 var(--espace-3);border:0;border-radius:var(--rayon-m);background:none;color:var(--encre);font:600 18px/24px var(--font-texte);text-align:left;cursor:pointer}
+.nav-lat__item .cb-ico{color:var(--corbeille)}
+.nav-lat__item[aria-current="page"]{background:var(--corbeille);color:#fff}
+.nav-lat__item[aria-current="page"] .cb-ico{color:#fff}
+.nav-lat__item:focus-visible{outline:3px solid var(--achat);outline-offset:2px}
+.nav-lat__compte{margin-left:auto;min-width:28px;padding:0 var(--espace-2);border-radius:var(--rayon-plein);background:var(--abricot);color:var(--encre);font:700 18px/26px var(--font-texte);text-align:center}
+.nav-lat__aide{margin-top:auto;padding:var(--espace-3) var(--espace-2) 0}
+@media (hover:none){.nav-lat__aide{display:none}}
+/* iPad portrait : les icônes seulement (le nom reste lu par VoiceOver et en bulle au survol) */
+@media (max-width:1179px){
+  html.grand .nav-lat__haut,html.grand .nav-lat__aide{display:none}
+  html.grand .nav-lat__txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  html.grand .nav-lat__item{justify-content:center;min-height:var(--cible-principale);padding:0}
+  html.grand .nav-lat__compte{position:absolute;top:0;right:0;margin:0;min-width:26px;padding:0 6px}
+  html.grand .nav-lat__rech{justify-content:center;padding:0;min-height:var(--cible-principale);cursor:pointer}
+  html.grand .nav-lat__rech input{display:none}
+}
+
+/* ---------- écrans : 2 ou 3 colonnes ---------- */
+html.grand #app>.scr>.scr__corps{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));align-content:start;align-items:start;gap:var(--espace-4);width:100%;max-width:var(--contenu-max);margin:0 auto;padding:var(--espace-5) var(--espace-6)}
+html.grand #app>.scr>.scr__corps>*{grid-column:1/-1}
+html.grand #app>.scr>.scr__corps>:is(.carte,.ligne,.achat,.cons-ligne,.inv-ecart,.tuile--petite,.rap-carte){grid-column:auto}
+html.grand #app>.scr>.scr__corps>:is(input,select,.champ,label){max-width:640px}
+html.grand #app>.scr>.scr__corps>.tab-carte{grid-column:1/-1}
+/* écrans qui se lisent de haut en bas : une colonne, plus large */
+html.grand #app:is([data-ecran="messages"],[data-ecran="facture"],[data-ecran="inv-entrer"],[data-ecran="invite"])>.scr>.scr__corps{display:flex;max-width:860px}
+html.grand #app>.scr>.scr__bas,html.grand .md__detail .scr__bas{display:flex;flex-direction:row-reverse;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:var(--espace-3);max-width:none;margin:0;padding:var(--espace-3) var(--espace-6) calc(var(--espace-3) + env(safe-area-inset-bottom))}
+html.grand .scr__bas>.btn{width:auto;min-width:220px}
+html.grand .md__detail .scr__bas{padding:var(--espace-3) var(--espace-5) calc(var(--espace-3) + env(safe-area-inset-bottom))}
+html.grand .md__detail .scr__bas{flex-direction:column;align-items:stretch}
+html.grand .md__detail .scr__bas>.btn{width:100%;min-width:0}
+/* au Mac (souris), le scan caméra reste là mais pas mis en avant : on tape ou on colle le code-barres */
+@media (hover:hover) and (pointer:fine){
+  html.grand :is([data-action="scanner"],[data-action="scanner-achat"],[data-action="etiq-scanner"]).btn--principal{background:var(--carte);color:var(--encre);box-shadow:inset 0 0 0 2px var(--trait-controle)}
+}
+/* survol à la souris */
+@media (hover:hover){
+  html.grand :is(button.ligne,.ligne--tap,.tb-ligne,.nav-lat__item:not([aria-current])):hover{background:var(--corbeille-clair)}
+  html.grand .tab tbody tr:hover{background:var(--survol)}
+  html.grand .btn--secondaire:hover{box-shadow:inset 0 0 0 2px var(--encre)}
+}
+/* deux colonnes côte à côte (étiquettes : liste et planche ; inventaire : zones et écarts) */
+html.grand .cote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--espace-5);align-items:start}
+html.grand .cote__gauche,html.grand .cote__droite{display:flex;flex-direction:column;gap:var(--espace-4);min-width:0}
+html.grand .cote__droite{position:sticky;top:0}
+html.grand .cote__droite--libre{position:static}
+/* feuilles de saisie : en fenêtre au centre ; messages courts : à droite de la navigation */
+html.grand .toast-zone:has(.feuille-saisie){left:50%!important;right:auto!important;top:auto!important;bottom:var(--espace-5)!important;width:min(var(--largeur-feuille),calc(100vw - 32px));transform:translateX(-50%)}
+html.grand .toast-zone .feuille-saisie{border-radius:var(--rayon-l);box-shadow:var(--ombre-feuille)}
+html.grand.avec-nav .toast-zone:not(:has(.feuille-saisie)){left:calc(var(--nav) + var(--espace-5));right:auto;width:min(640px,calc(100vw - var(--nav) - 48px))}
+/* facture ouverte à droite de la liste À traiter */
+html.grand .visionneuse{left:auto;width:var(--largeur-visionneuse);box-shadow:var(--ombre-feuille)}
+html.grand body:has(#visionneuse) #app{padding-right:var(--largeur-visionneuse);--cols:1}
+
+/* ---------- tableau de bord (accueil) ---------- */
+html.grand #app>.tb-ecran>.scr__corps{display:flex;flex-direction:column}
+.tb-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--espace-4)}
+.tb{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--espace-4);align-items:stretch}
+.tb-panneau{display:flex;flex-direction:column;gap:var(--espace-3);min-width:0}
+.tb-panneau__titre{display:flex;align-items:center;gap:var(--espace-2);margin:0;font:700 20px/26px var(--font-titre);color:var(--encre)}
+.tb-panneau__titre .cb-ico{color:var(--corbeille)}
+.tb-panneau__pied{margin-top:auto;display:flex;flex-wrap:wrap;gap:var(--espace-2)}
+.tb-panneau .ventes-carte,.tb-panneau .ligne{box-shadow:none;padding-left:0;padding-right:0}
+.tb-ligne{display:flex;align-items:baseline;gap:var(--espace-3);width:100%;min-height:var(--cible-min);padding:var(--espace-2) var(--espace-1);border:0;border-top:1px solid var(--trait);background:none;color:var(--encre);font:400 18px/24px var(--font-texte);text-align:left;cursor:pointer}
+.tb-ligne b{min-width:2ch;font-weight:700}
+.tb-liste{display:grid}
+.tb-liste__l{display:flex;align-items:baseline;gap:var(--espace-3);padding:var(--espace-2) 0;border-top:1px solid var(--trait)}
+.tb-liste__l b{min-width:3ch;text-align:right;font:700 22px/26px var(--font-titre);color:var(--achat)}
+.tb-raccourcis{display:grid;gap:var(--espace-2)}
+.tb-raccourcis .tuile{min-height:88px}
+.tb-liens{display:flex;gap:var(--espace-5)}
+
+/* ---------- liste et fiche côte à côte ---------- */
+html.grand .md-ecran .md{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (min-width:1400px){html.grand .md-ecran .md{grid-template-columns:minmax(0,1fr) var(--largeur-detail)}}
+.md__liste{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--trait)}
+.md__outils{padding:var(--espace-4) var(--espace-5) var(--espace-3)}
+.md__outils .champ{font-size:18px}
+.md__liste-corps{flex:1;min-height:0;overflow:auto;padding:0 var(--espace-5) var(--espace-5)}
+.md__detail{display:flex;flex-direction:column;min-height:0;min-width:0}
+html.grand .md__detail>.scr{height:100%;flex:1}
+html.grand .md__detail .mode,html.grand .md__detail #rech,html.grand .md__detail #rech-res{display:none}
+html.grand .md__detail .scr__corps{padding:var(--espace-5)}
+.md-nom b{display:block;font-weight:600;overflow-wrap:anywhere}
+.md-nom .note{overflow-wrap:anywhere}
+.md-plus{width:100%;margin-top:var(--espace-2)}
+
+/* ---------- tableaux triables ---------- */
+.tab{width:100%;border-collapse:separate;border-spacing:0;font:400 18px/24px var(--font-texte);color:var(--encre)}
+.tab th{position:sticky;top:0;z-index:1;padding:0;background:var(--papier);border-bottom:2px solid var(--trait);text-align:left}
+.tab-carte .tab th{background:var(--carte)}
+.tab-tri{display:flex;align-items:center;gap:var(--espace-1);width:100%;min-height:var(--cible-min);padding:0 var(--espace-3);border:0;background:none;color:var(--encre);font:700 18px/24px var(--font-texte);text-align:left;cursor:pointer;white-space:nowrap}
+.tab th.num .tab-tri{justify-content:flex-end}
+.tab td{padding:var(--espace-2) var(--espace-3);border-bottom:1px solid var(--trait);vertical-align:middle}
+.tab .num{text-align:right;white-space:nowrap}
+.tab tbody tr[data-e]{cursor:pointer}
+.tab tbody tr[aria-selected="true"]{background:var(--corbeille-clair)}
+.tab tbody tr:focus-visible{outline:3px solid var(--achat);outline-offset:-3px}
+.tab-carte{padding:var(--espace-2)}
+.tab-defile{overflow-x:auto}
+.tab-lien{min-height:var(--cible-min);padding:0;border:0;background:none;color:var(--encre);font:600 18px/24px var(--font-texte);text-align:left;cursor:pointer}
+.tab-qte{font:700 24px/1 var(--font-titre);color:var(--achat)}
+.tab-ok{background:var(--succes-fond)}
+.tab .cons-ajout{min-width:var(--cible-min)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.md-tab .tab-tri{white-space:normal}
+.md-tab td{padding:var(--espace-2)}

@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 05/12/2026 (semaine 49, session 13 : trois téléphones synchronisés). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 06/12/2026 (semaine 49, session 14 : PILOT en grand sur iPad et Mac). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -27,6 +27,7 @@ Mise à jour du 05/12/2026 (semaine 49, session 13 : trois téléphones synchron
 | NF525 (suite) | Clients et panier (24 mois : tickets, panier moyen, articles par ticket, part des paniers de 1 ou 2 articles, taille des paniers avec leur part du CA ; phrase « plus de clients ou des clients qui achètent plus » sur 12 mois et sur les 3 derniers mois) ; produits achetés ensemble (3 derniers mois, sans pain, sacs, touches « divers » ni produits présents dans plus d'un ticket sur 10 ; « X fois sur 10 » ; filtre par rayon ; tri fréquents / étonnants ; une idée par paire) ; « Souvent acheté avec » sur la fiche ; script version 11 (taille des paniers) | v2-semaine-49 |
 | Étude | Pertes fruits et légumes (estimation, pas encore une fonction) : 12 semaines de factures Agrifresh et Metro lues sur le téléphone, rapprochées des ventes en caisse produit par produit ; semaine par semaine, 10 plus grosses pertes, « à vérifier » (presque pas vendus sous leur fiche), « vendu plus qu'acheté », lignes sans fiche sûre, unités pas comparables, touches « divers » | v2-semaine-49 |
 | Téléphones | Trois téléphones synchronisés (script version 12) : appareils nommés (Papa, Moi, Caisse) avec identifiant, appareils connectés et « Couper cet appareil » ; travail partagé fusionné élément par élément (prix en attente, planche, étiquettes à refaire, noms, dates limites, rayons vides, réglages communs, personnes, messages ; liste d'achat et inconnus comme avant), à l'ouverture, toutes les 15 s et après chaque modification, hors ligne puis au retour ; pastille « À jour » / « En attente » ; qui utilise le téléphone (PIN pour l'équipe sur Caisse), prénom sur chaque prix, planche, rupture et message, « 3 prix changés aujourd'hui par Ahmed » avant le fichier d'import ; « Changer le prix » sur la fiche ; Messages (fil Magasin et à une personne, produit joint, photo 800 px, à faire avec « Fait », lu / non lu, 90 jours, WhatsApp) ; « Rayon vide » (rapport du matin, Conseil d'achat, accueil) ; option « ventes, factures et rapport derrière le PIN du responsable » | v2-semaine-49 |
+| Grand écran | PILOT en grand sur iPad et Mac (rien ne change sur iPhone, vérifié au pixel près) : 2 colonnes de 700 à 1179 px, 3 colonnes à partir de 1180 px ; navigation latérale fixe (icônes sur iPad portrait, noms au-dessus de 1180 px) à la place des tuiles, recherche toujours visible (nom, code-barres tapé ou collé) ; accueil en tableau de bord (chiffres clés, rapport du matin, messages non lus, liste d'achat, à faire) ; Magasin et Achat en liste triable à gauche et fiche à droite ; Conseil d'achat et liste d'achat en tableaux triables (produit, fournisseur, quantité, pourquoi) ; étiquettes : liste à gauche, planche à droite, « Imprimer » depuis le Mac (A4 sans marge, échelle 100 %, mêmes pixels que la V1) ; inventaire : zones et écarts côte à côte ; À traiter : facture ouverte à droite de la liste ; clavier (/ Échap ↑ ↓ Entrée), survol, texte sélectionnable ; Mac et iPad reliés comme un appareil de plus (« Mac », « iPad ») | v2-semaine-49 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
 ## À tester sur l'iPhone (avant toute suite)
@@ -69,6 +70,8 @@ Mise à jour du 05/12/2026 (semaine 49, session 13 : trois téléphones synchron
 
 Ramadan, choix à confirmer par le gérant : les 3 semaines d'avant restent au rythme normal (Conseil d'achat), seule la dernière semaine avant entre dans la première commande ; réception « au plus tard » la veille de chaque moment (délai de livraison du fournisseur à ajouter) ; un produit sans vente pendant le dernier Ramadan ou depuis un an n'est plus proposé.
 
+Grand écran, choix à confirmer par le gérant : la navigation latérale n'apparaît que pour le responsable relié (pas en caisse, invité ni inventaire) ; au Mac, le bouton Scanner reste mais en bouton secondaire ; une feuille de saisie s'ouvre en fenêtre au centre ; Échap sur une fiche revient à la liste, puis au tableau de bord ; les chiffres du tableau de bord sont ceux de l'accueil iPhone (rien de nouveau calculé). Le module Ventes n'existait pas encore : la liste et la fiche côte à côte servent pour l'instant à Magasin et Achat.
+
 Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours avant la date limite).
 
 ## Semaine 49 (une partie par session)
@@ -84,7 +87,8 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | Ven 04/12 | Panier et produits achetés ensemble (statsMois avec paires, script version 11 pour la taille des paniers) | fait |
 | Sam 05/12 | Pertes sur les fruits et légumes (étude) + remarques du gérant (aucune en commentaire) | fait |
 | Sam 05/12 (soir) | Trois téléphones synchronisés, messages entre eux, rayons vides (script version 12) | fait |
-| Dim 06/12 | 3 h module Ventes, 6 h mode Achat amélioré, 9 h 17 fiche de tests et correctifs, 11 h 20 habillage PILOT | à faire |
+| Dim 06/12 (1 h) | PILOT en grand sur iPad et Mac | fait |
+| Dim 06/12 | 3 h module Ventes (reprendre `ecranMaitreDetail` de grand-ecran.js pour le grand écran), 4 h 30 aide intégrée en 3 langues, 6 h mode Achat amélioré, 9 h 17 fiche de tests et correctifs, 11 h 20 habillage PILOT | à faire |
 
 Dormants et nouveaux produits, choix à confirmer par le gérant : décisions gardées sur le téléphone du gérant (pas partagées) ; dormants sans fruits et légumes, pain ni touches « divers », « jamais vendu » = aucune vente depuis juillet 2022 ; nouveau produit comparé à la médiane des produits de sa famille vendus depuis plus d'un an et encore ces 60 derniers jours (« Ne prend pas » sous un tiers, « Départ lent » sous deux tiers, « Très bon départ » au-dessus d'une fois et demie) ; meilleur jour seulement s'il dépasse les autres de 15 %.
 

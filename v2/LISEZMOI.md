@@ -12,3 +12,12 @@ Adresse : `https://corbeillepaulbert.github.io/etiquettes-corbeille/v2/`
 ## Teaser
 `teaser/corbeille-teaser.pdf` (21 pages, 1080 × 1920) et `teaser/corbeille-story.png` (9:16), générés depuis `teaser/index.html` et `teaser/story.html` (capture page par page). Les pages des prochains lots utilisent `teaser/maquettes.js`.
 Ouverts dans Safari sur un appareil Apple, ces deux fichiers HTML affichent la vraie police de l'appli (SF Pro Rounded).
+
+## PILOT en grand sur iPad et Mac (session 14)
+
+- **Mac** : ouvrir l'adresse de PILOT (`…/etiquettes-corbeille/v2/`) dans Safari, puis menu **Fichier › Ajouter au Dock**. PILOT s'ouvre alors dans sa propre fenêtre, sans barre d'adresse.
+- **iPad** : Safari, bouton **Partager › Sur l'écran d'accueil**.
+- Puis, une seule fois : **Réglages › Liaison avec le Drive** (adresse `/exec` et clé), et le nom de l'appareil (**Mac** ou **iPad**). L'appareil apparaît dans « Appareils connectés » et reçoit le travail partagé comme les trois téléphones.
+- Au-dessus de 700 px de large (et 560 px de haut) : navigation à gauche, tableau de bord, liste et fiche côte à côte, tableaux triables ; 3 colonnes à partir de 1180 px. Sur iPhone, rien ne change.
+- Clavier du Mac : `/` chercher (nom ou code-barres tapé ou collé, puis Entrée), Échap fermer, ↑ ↓ dans les listes, Entrée ouvrir.
+- Étiquettes : **Imprimer** ouvre la fenêtre d'impression avec la planche telle qu'elle sort de la V1. Choisir papier A4, échelle 100 % (« Taille réelle »), sans en-têtes ni pieds de page.
