@@ -94,7 +94,7 @@ await p.fill('#cs-nom', 'Ahmed'); await p.fill('#cs-pin', '1234'); await p.click
 await p.fill('#cs-resp', '9999'); await p.click('#app [data-action="caisse-resp"]'); await pause(p);
 await act(p, 'fin-reglages'); await p.waitForSelector('.acc-qui'); await pause(p, 800);
 verifier(!!(await p.$('[data-aide-carte]')), 'accueil d\'un téléphone sans prénom choisi : « Découvrir PILOT en 1 minute » proposé');
-verifier(!!(await p.$('.accueil__haut [data-action="aide"]')), 'accueil : bouton « Aide » à côté de « Bonjour »');
+verifier(!!(await p.$('#app .aide-rond[data-action="aide"]')), 'accueil : bouton « Aide » (à côté de « Bonjour », ou à côté du prénom quand « N à traiter » prend la place)');
 const ecransVus = {};
 for (const [a, d, nom] of [['mode', { mode: 'magasin' }, 'magasin'], ['ouvrir-fiche', { e: '3000000000014' }, 'fiche'], ['etiquettes', {}, 'etiquettes'], ['messages', {}, 'messages'], ['qui', {}, 'qui'], ['rup-liste', {}, 'ruptures'], ['inconnus', {}, 'inconnus']]) {
   await act(p, a, d); await pause(p, 400); ecransVus[nom] = !!(await p.$('#app .mode [data-action="aide"]'));
