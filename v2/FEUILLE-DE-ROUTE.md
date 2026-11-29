@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 04/12/2026 (semaine 49, session 7 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 05/12/2026 (semaine 49, session 8 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -25,6 +25,7 @@ Mise à jour du 04/12/2026 (semaine 49, session 7 sur 9). Chaque lot s'utilise s
 | NF525 (suite) | Fiche produit enrichie (Magasin et Achat) : ventes 7 / 28 / 90 / 365 jours, courbe des 52 semaines avec l'an dernier, meilleur jour, meilleure tranche horaire (script version 10), dernière et première vente, gardée pour le hors-ligne ; produits dormants (60 et 90 jours, classés par prix d'achat × stock) ; bilan des nouveaux produits (30 premiers jours contre la famille) ; « À ne plus racheter » / « Arrêter » retirés du Conseil d'achat, « Garder », « Annuler » | v2-semaine-49 |
 | NF525 (suite) | Affluence par heure (8 semaines, jour × heure en CA ou clients, heures pleines et creuses, comparée aux mêmes semaines de l'an dernier) ; Mon objectif (CA officiel sur 12 mois glissants et croissance, années 2023 → aujourd'hui, mois par mois, projection de fin d'année présentée comme telle, page imprimable « Mon magasin en chiffres », aucune valeur du fonds calculée) ; classement A/B/C/D (CA, régularité, marge si prix d'achat, tendance sur un an ; une ligne d'explication ; ruptures A d'abord, « Passer en Top vente », recomptage A d'abord, filtre du Conseil d'achat) | v2-semaine-49 |
 | NF525 (suite) | Clients et panier (24 mois : tickets, panier moyen, articles par ticket, part des paniers de 1 ou 2 articles, taille des paniers avec leur part du CA ; phrase « plus de clients ou des clients qui achètent plus » sur 12 mois et sur les 3 derniers mois) ; produits achetés ensemble (3 derniers mois, sans pain, sacs, touches « divers » ni produits présents dans plus d'un ticket sur 10 ; « X fois sur 10 » ; filtre par rayon ; tri fréquents / étonnants ; une idée par paire) ; « Souvent acheté avec » sur la fiche ; script version 11 (taille des paniers) | v2-semaine-49 |
+| Étude | Pertes fruits et légumes (estimation, pas encore une fonction) : 12 semaines de factures Agrifresh et Metro lues sur le téléphone, rapprochées des ventes en caisse produit par produit ; semaine par semaine, 10 plus grosses pertes, « à vérifier » (presque pas vendus sous leur fiche), « vendu plus qu'acheté », lignes sans fiche sûre, unités pas comparables, touches « divers » | v2-semaine-49 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
 ## À tester sur l'iPhone (avant toute suite)
@@ -80,7 +81,7 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | Mer 02/12 | Fiche produit enrichie (ventesSemaines, heuresProduits : script version 10), produits dormants, bilan des nouveaux produits | fait |
 | Jeu 03/12 | Affluence par heure (heures), suivi de l'objectif, classement A/B/C/D | fait |
 | Ven 04/12 | Panier et produits achetés ensemble (statsMois avec paires, script version 11 pour la taille des paniers) | fait |
-| Sam 05/12 | Pertes sur les fruits et légumes + remarques du gérant | à faire |
+| Sam 05/12 | Pertes sur les fruits et légumes (étude) + remarques du gérant (aucune en commentaire) | fait |
 | Dim 06/12 | Fiche de tests de la semaine, derniers correctifs | à faire |
 
 Dormants et nouveaux produits, choix à confirmer par le gérant : décisions gardées sur le téléphone du gérant (pas partagées) ; dormants sans fruits et légumes, pain ni touches « divers », « jamais vendu » = aucune vente depuis juillet 2022 ; nouveau produit comparé à la médiane des produits de sa famille vendus depuis plus d'un an et encore ces 60 derniers jours (« Ne prend pas » sous un tiers, « Départ lent » sous deux tiers, « Très bon départ » au-dessus d'une fois et demie) ; meilleur jour seulement s'il dépasse les autres de 15 %.
@@ -90,6 +91,8 @@ Rapport du matin, choix à confirmer par le gérant : rupture probable = vendu a
 Affluence, objectif et classement, choix à confirmer par le gérant : affluence = moyenne par jour d'ouverture des 8 dernières semaines, heures gardées si au moins un client par semaine, heures creuses sans la première ni la dernière heure ; objectif calculé sur le CA officiel des clôtures (les lignes de tickets oublient environ 0,4 % du CA : lignes sans code-barres), projection = CA depuis le 1er janvier + mêmes jours restants de l'an dernier × la progression depuis le 1er janvier ; classement : score = 45 % rang du CA sur 90 jours + 35 % régularité + 20 % rang de la marge en euros (le CA la remplace sans prix d'achat), A = score ≥ 0,70 et vendu au moins 2 jours sur 5 (≈ 70 produits), B ≥ 0,50, C le reste, D = aucune vente depuis 90 jours (hors fruits et légumes, pain, services) ; un A dont les ventes ont baissé de plus de moitié sur un an passe en B, un C qui double passe en B ; nouveaux produits (moins de 30 jours) pas classés.
 
 Panier et produits achetés ensemble, réglages à choisir par le gérant (première version) : comparaison principale sur 12 mois (les 3 derniers mois en second) ; évidence = produit dans plus d'un ticket sur 10, plus le pain, les sacs de caisse et les touches « divers » ; une paire montrée si au moins 6 tickets ensemble en 3 mois et 2 fois plus souvent que d'habitude ; lot proposé quand chacun est avec l'autre au moins 3 fois sur 10 (jamais de prix proposé).
+
+Pertes fruits et légumes, à décider par le gérant : en faire une vraie fonction ou pas. Ce qui est fiable : kilos achetés Agrifresh (montant ÷ prix au kilo de la facture, avoirs déduits), kilos Metro (montant ÷ « prix au kg » de la facture), kilos vendus (tickets). Ce qui limite : beaucoup de fruits et légumes passent en caisse sur « FRUITS DIVERS AU KILO » (environ 1 900 € en 12 semaines) ; leurs achats (clémentine, raisin red globe, pomme de terre en vrac, figues…) ne peuvent pas être comparés. Condition pour une vraie fonction : vendre chaque fruit et légume sous son propre code. Réglages de l'étude : plus de 70 % de perte = « à vérifier » (hors totaux) ; vendu 15 % de plus qu'acheté = achats manquants (hors totaux).
 
 ## Suite NF525 (après validation sur l'iPhone)
 
