@@ -74,7 +74,7 @@ export function ecranQui(nav, message = '') {
 
 // ---------- verrou ----------
 let ouvertJusqu = 0;
-const PROTEGE = /^(rapport|rap-.*|factures|fac-(?!fichiers$|creer-import$|partager$|retirer-mod$|accueil$).*|a-traiter|at-.*|rafraichir|traite|hebdo|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|dormants|dor-.*|nouveaux|suivi-.*|abc|abc-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|prix|prix-.*|donnees|exports-drive|reglages)$/;
+const PROTEGE = /^(rapport|rap-.*|factures|fac-(?!fichiers$|creer-import$|partager$|retirer-mod$|accueil$).*|a-traiter|at-.*|rafraichir|traite|hebdo|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|dormants|dor-.*|nouveaux|suivi-.*|abc|abc-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|prix|prix-.*|ventes|ven-.*|donnees|exports-drive|reglages)$/;
 export const gestionCachee = () => verrouGestion() && Date.now() > ouvertJusqu;
 export const actionProtegee = (a, b) => gestionCachee() && (PROTEGE.test(a) || (a === 'mode' && b && b.dataset.mode === 'achat') || a === 'scanner-achat');
 export function ecranVerrou(nav, message = '') {

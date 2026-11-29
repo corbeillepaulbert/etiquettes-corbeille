@@ -56,7 +56,7 @@ await p.screenshot({ path: OUT + '/1-accueil.png' });
 const nAppels = appels.filter(a => a === 'ventesJours').length;
 
 // l'écran
-await p.click('.ventes-carte'); await p.waitForSelector('[data-ecran="rapport"]');
+await p.click('.rap-resume'); await p.waitForSelector('[data-ecran="rapport"]'); // la carte des ventes ouvre le module Ventes depuis la session 11
 const texte = (await p.textContent('.scr__corps')).replace(/\s+/g, ' ');
 console.log('   rapport :', texte.slice(0, 700));
 await p.screenshot({ path: OUT + '/2-rapport-haut.png' });
@@ -130,7 +130,7 @@ ok('calculé une seule fois par jour (pas de nouvel appel ventesJours)', appels.
 
 // hors ligne : rapport toujours lisible
 await c.setOffline(true); await p.reload(); await p.waitForSelector('.tuile');
-await p.click('.ventes-carte'); await p.waitForSelector('[data-ecran="rapport"]');
+await p.click('.rap-resume'); await p.waitForSelector('[data-ecran="rapport"]'); // la carte des ventes ouvre le module Ventes depuis la session 11
 ok('hors ligne : rapport toujours là', (await p.textContent('.scr__corps')).includes('Ruptures probables'));
 await c.setOffline(false);
 console.log('violations :', violations, '| erreurs :', errs);

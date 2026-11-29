@@ -126,3 +126,13 @@ html.grand .md__detail .scr__corps{padding:var(--espace-5)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .md-tab .tab-tri{white-space:normal}
 .md-tab td{padding:var(--espace-2)}
+/* Module Ventes (session 11) : tout en pleine largeur, la liste des produits sur plusieurs colonnes, la barre de tri collée en haut */
+html.grand #app[data-ecran="ventes"]>.scr>.scr__corps>*{grid-column:1/-1}
+html.grand #app[data-ecran="ventes"] .ven-types{grid-template-columns:repeat(5,minmax(0,1fr))}
+html.grand #app[data-ecran="ventes"] .ven-types .ven-puce:last-child{grid-column:auto}
+html.grand #app[data-ecran="ventes"] .ven-libre{grid-template-columns:auto minmax(0,240px) auto minmax(0,240px) auto;justify-content:start}
+html.grand #app[data-ecran="ventes"] .ven-libre .btn{grid-column:auto}
+html.grand #app[data-ecran="ventes"] .ven-cmp{max-width:640px}
+html.grand #app[data-ecran="ventes"] .ven-barre{top:calc(-1 * var(--espace-5));margin:0;padding:var(--espace-2) 0}
+html.grand #app[data-ecran="ventes"] .ven-liste{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+html.grand #app[data-ecran="ventes"] .ven-liste>.btn,html.grand #app[data-ecran="ventes"] .ven-liste>.carte{grid-column:1/-1}
