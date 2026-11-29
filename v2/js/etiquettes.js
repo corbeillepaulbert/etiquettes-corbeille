@@ -10,6 +10,8 @@ import { telecharger } from './livrer.js';
 import { chargerRefaire, noterImpression, aRefaire, ignorer } from './refaire.js';
 import { estInvite } from './drive.js';
 import { nbNomsARevoir } from './noms.js';
+import { quiNom } from './qui.js';
+import { pastille } from './synchro.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const E = { codes: [], noms: {}, force: {}, historique: [], pdf: null, vue: 'planche', page: 0, idx: 0 };
@@ -119,11 +121,11 @@ export function ecranEtiquettes(nav, message = '') {
       <div class="ligne__detail">${o.prix != null ? euros(o.prix) : '<span style="color:var(--alerte)">Prix à définir</span>'}${modelOf(o) === 'top' ? ' · Top vente' : ''}${E.force[o.e] ? ' (choisi)' : ''}</div></div>
       ${icone('chevron', 'cb-ico cb-ico--24')}</div>`;
   const histo = E.historique.slice(0, 5).map((h, i) => `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${h.n} étiquette${h.n > 1 ? 's' : ''}</div>
-      <div class="ligne__detail">${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} à ${new Date(h.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></div>
+      <div class="ligne__detail">${new Date(h.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} à ${new Date(h.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${h.par ? ` · ${esc(h.par)}` : ''}</div></div>
       <button class="btn btn--secondaire" data-action="etiq-reprendre" data-i="${i}">Reprendre</button></div>`).join('');
   nav.afficher(`<div class="scr cb">${barreMode('magasin', 'Étiquettes', true)}
   <div class="scr__corps">
-    <div class="accueil__haut"><h1 class="titre-1">Étiquettes</h1>${l.length ? `<span class="note">${l.length} · ${pages} planche${pages > 1 ? 's' : ''}</span>` : ''}</div>
+    <div class="accueil__haut"><h1 class="titre-1">Étiquettes</h1>${l.length ? `<span class="note">${l.length} · ${pages} planche${pages > 1 ? 's' : ''}</span>` : ''}</div>${pastille()}
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${message}</span></div>` : ''}
     ${carteRefaire()}
     ${!estInvite() && Object.keys(etat.produits).length ? (n => n ? `<button class="ligne" data-action="noms" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('etiquette')}</div><div class="ligne__txt"><div class="ligne__titre">Noms à revoir (${n})</div><div class="ligne__detail">Trop longs ou abrégés</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>` : '')(nbNomsARevoir()) : ''}
@@ -237,7 +239,7 @@ async function creerPdf(nav, bouton) {
     const d = new Date(), z = n => String(n).padStart(2, '0');
     const nom = `ETIQUETTES-EPICERIE-${String(d.getFullYear()).slice(2)}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.pdf`;
     E.pdf = { nom, pages: Math.ceil(l.length / 24), blob };
-    E.historique.unshift({ date: d.toISOString(), n: l.length, codes: l.map(o => o.e) });
+    E.historique.unshift({ date: d.toISOString(), n: l.length, codes: l.map(o => o.e), par: quiNom() });
     E.historique = E.historique.slice(0, 20);
     await sauver(); await noterImpression(l);
     ecranEtiquettes(nav);

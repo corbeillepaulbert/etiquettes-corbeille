@@ -7,12 +7,27 @@ import { joli } from './ecrans.js';
 import { euros } from './calcul.js';
 import { ouvrirScanner } from './moteur/scan.js';
 import { noterInconnu, chercherOFF } from './inconnus.js';
+import { ajouterPersonne, personnes } from './qui.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let C = { actif: false, sel: '', resp: '', caissiers: [] };
 let dernier = null; // { code, produit, off }
 export async function chargerCaisse() { C = { ...C, ...(await lire('caisse', {})) }; if (!C.sel) { C.sel = crypto.getRandomValues(new Uint32Array(4)).join('-'); await sauver(); } }
 const sauver = () => ecrire('caisse', C);
+// Version 12 : les caissiers deviennent des personnes partagées entre les téléphones (prénom seulement) ; leur PIN reste ici.
+export async function caissiersEnPersonnes() {
+  let change = false;
+  for (const x of C.caissiers) if (!x.pid || !personnes().some(p => p.id === x.pid)) { x.pid = await ajouterPersonne(x.nom, 'equipe'); change = true; }
+  if (change) await sauver();
+}
+/** PIN enregistré sur ce téléphone pour cette personne ? */
+export const aUnPin = pid => C.caissiers.some(x => x.pid === pid);
+export async function pinDe(pid, pin) { if (!pinValide(pin)) return false; const h = await empreinte(pin); return C.caissiers.some(x => x.pid === pid && x.h === h); }
+export const pinResponsable = () => !!C.resp;
+export async function pinResponsableJuste(pin) { return !!C.resp && pinValide(pin) && (await empreinte(pin)) === C.resp; }
+/** Option 6 : sur ce téléphone, ventes, factures et rapport derrière le PIN du responsable (désactivée au départ). */
+export const verrouGestion = () => !!C.verrou;
+export async function fixerVerrou(v) { C.verrou = !!v; await sauver(); }
 export const modeCaisse = () => !!C.actif;
 async function empreinte(pin) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(C.sel + ':' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const pinValide = p => /^\d{4,6}$/.test(p);
@@ -27,6 +42,7 @@ export function blocCaisse() {
     <button class="btn btn--secondaire" data-action="caisse-ajouter">Ajouter ce caissier</button>
     <label class="fort" for="cs-resp">PIN du responsable (pour sortir du mode caisse)</label>
     <input class="champ" id="cs-resp" type="password" inputmode="numeric" maxlength="6" placeholder="${C.resp ? 'déjà enregistré : écris-en un autre pour le changer' : '4 à 6 chiffres'}" style="font-size:18px">
+    <button class="btn btn--secondaire" data-action="caisse-resp">Enregistrer ce PIN du responsable</button>
     <button class="btn btn--principal" data-action="caisse-activer">Passer cet appareil en mode caisse</button><div data-msg-caisse></div>
   </div>`;
 }
@@ -62,10 +78,16 @@ export async function actionCaisse(a, b, nav) {
     if (!nom || !pinValide(pin)) { z.innerHTML = '<div class="bandeau bandeau--erreur"><span>Écris un prénom et un PIN de 4 à 6 chiffres.</span></div>'; return true; }
     const h = await empreinte(pin);
     if (C.caissiers.some(x => x.h === h) || C.resp === h) { z.innerHTML = '<div class="bandeau bandeau--erreur"><span>Ce PIN est déjà pris : choisis-en un autre.</span></div>'; return true; }
-    C.caissiers.push({ nom, h }); await sauver(); nav.reglages(); nav.toast(`${nom} ajouté`, async () => { C.caissiers = C.caissiers.filter(x => x.h !== h); await sauver(); nav.reglages(); });
+    C.caissiers.push({ nom, h, pid: await ajouterPersonne(nom, 'equipe') }); await sauver(); nav.reglages(); nav.toast(`${nom} ajouté`, async () => { C.caissiers = C.caissiers.filter(x => x.h !== h); await sauver(); nav.reglages(); });
     return true;
   }
   if (a === 'caisse-retirer') { const i = +b.dataset.i, x = C.caissiers[i]; C.caissiers.splice(i, 1); await sauver(); nav.reglages(); nav.toast(`${x.nom} retiré`, async () => { C.caissiers.splice(i, 0, x); await sauver(); nav.reglages(); }); return true; }
+  if (a === 'caisse-resp') {
+    const p = val('cs-resp'), z = app.querySelector('[data-msg-caisse]');
+    if (!pinValide(p)) { z.innerHTML = '<div class="bandeau bandeau--erreur"><span>PIN du responsable : 4 à 6 chiffres.</span></div>'; return true; }
+    const avant = C.resp; C.resp = await empreinte(p); await sauver(); nav.reglages(); nav.toast('PIN du responsable enregistré', async () => { C.resp = avant; await sauver(); nav.reglages(); });
+    return true;
+  }
   if (a === 'caisse-activer') {
     const p = val('cs-resp'), z = app.querySelector('[data-msg-caisse]');
     if (p) { if (!pinValide(p)) { z.innerHTML = '<div class="bandeau bandeau--erreur"><span>PIN du responsable : 4 à 6 chiffres.</span></div>'; return true; } C.resp = await empreinte(p); }

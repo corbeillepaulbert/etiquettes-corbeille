@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 05/12/2026 (semaine 49, session 8 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 05/12/2026 (semaine 49, session 13 : trois téléphones synchronisés). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -26,6 +26,7 @@ Mise à jour du 05/12/2026 (semaine 49, session 8 sur 9). Chaque lot s'utilise s
 | NF525 (suite) | Affluence par heure (8 semaines, jour × heure en CA ou clients, heures pleines et creuses, comparée aux mêmes semaines de l'an dernier) ; Mon objectif (CA officiel sur 12 mois glissants et croissance, années 2023 → aujourd'hui, mois par mois, projection de fin d'année présentée comme telle, page imprimable « Mon magasin en chiffres », aucune valeur du fonds calculée) ; classement A/B/C/D (CA, régularité, marge si prix d'achat, tendance sur un an ; une ligne d'explication ; ruptures A d'abord, « Passer en Top vente », recomptage A d'abord, filtre du Conseil d'achat) | v2-semaine-49 |
 | NF525 (suite) | Clients et panier (24 mois : tickets, panier moyen, articles par ticket, part des paniers de 1 ou 2 articles, taille des paniers avec leur part du CA ; phrase « plus de clients ou des clients qui achètent plus » sur 12 mois et sur les 3 derniers mois) ; produits achetés ensemble (3 derniers mois, sans pain, sacs, touches « divers » ni produits présents dans plus d'un ticket sur 10 ; « X fois sur 10 » ; filtre par rayon ; tri fréquents / étonnants ; une idée par paire) ; « Souvent acheté avec » sur la fiche ; script version 11 (taille des paniers) | v2-semaine-49 |
 | Étude | Pertes fruits et légumes (estimation, pas encore une fonction) : 12 semaines de factures Agrifresh et Metro lues sur le téléphone, rapprochées des ventes en caisse produit par produit ; semaine par semaine, 10 plus grosses pertes, « à vérifier » (presque pas vendus sous leur fiche), « vendu plus qu'acheté », lignes sans fiche sûre, unités pas comparables, touches « divers » | v2-semaine-49 |
+| Téléphones | Trois téléphones synchronisés (script version 12) : appareils nommés (Papa, Moi, Caisse) avec identifiant, appareils connectés et « Couper cet appareil » ; travail partagé fusionné élément par élément (prix en attente, planche, étiquettes à refaire, noms, dates limites, rayons vides, réglages communs, personnes, messages ; liste d'achat et inconnus comme avant), à l'ouverture, toutes les 15 s et après chaque modification, hors ligne puis au retour ; pastille « À jour » / « En attente » ; qui utilise le téléphone (PIN pour l'équipe sur Caisse), prénom sur chaque prix, planche, rupture et message, « 3 prix changés aujourd'hui par Ahmed » avant le fichier d'import ; « Changer le prix » sur la fiche ; Messages (fil Magasin et à une personne, produit joint, photo 800 px, à faire avec « Fait », lu / non lu, 90 jours, WhatsApp) ; « Rayon vide » (rapport du matin, Conseil d'achat, accueil) ; option « ventes, factures et rapport derrière le PIN du responsable » | v2-semaine-49 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
 ## À tester sur l'iPhone (avant toute suite)
@@ -82,7 +83,8 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | Jeu 03/12 | Affluence par heure (heures), suivi de l'objectif, classement A/B/C/D | fait |
 | Ven 04/12 | Panier et produits achetés ensemble (statsMois avec paires, script version 11 pour la taille des paniers) | fait |
 | Sam 05/12 | Pertes sur les fruits et légumes (étude) + remarques du gérant (aucune en commentaire) | fait |
-| Dim 06/12 | Fiche de tests de la semaine, derniers correctifs | à faire |
+| Sam 05/12 (soir) | Trois téléphones synchronisés, messages entre eux, rayons vides (script version 12) | fait |
+| Dim 06/12 | 3 h module Ventes, 6 h mode Achat amélioré, 9 h 17 fiche de tests et correctifs, 11 h 20 habillage PILOT | à faire |
 
 Dormants et nouveaux produits, choix à confirmer par le gérant : décisions gardées sur le téléphone du gérant (pas partagées) ; dormants sans fruits et légumes, pain ni touches « divers », « jamais vendu » = aucune vente depuis juillet 2022 ; nouveau produit comparé à la médiane des produits de sa famille vendus depuis plus d'un an et encore ces 60 derniers jours (« Ne prend pas » sous un tiers, « Départ lent » sous deux tiers, « Très bon départ » au-dessus d'une fois et demie) ; meilleur jour seulement s'il dépasse les autres de 15 %.
 
@@ -93,6 +95,8 @@ Affluence, objectif et classement, choix à confirmer par le gérant : affluence
 Panier et produits achetés ensemble, réglages à choisir par le gérant (première version) : comparaison principale sur 12 mois (les 3 derniers mois en second) ; évidence = produit dans plus d'un ticket sur 10, plus le pain, les sacs de caisse et les touches « divers » ; une paire montrée si au moins 6 tickets ensemble en 3 mois et 2 fois plus souvent que d'habitude ; lot proposé quand chacun est avec l'autre au moins 3 fois sur 10 (jamais de prix proposé).
 
 Pertes fruits et légumes, à décider par le gérant : en faire une vraie fonction ou pas. Ce qui est fiable : kilos achetés Agrifresh (montant ÷ prix au kilo de la facture, avoirs déduits), kilos Metro (montant ÷ « prix au kg » de la facture), kilos vendus (tickets). Ce qui limite : beaucoup de fruits et légumes passent en caisse sur « FRUITS DIVERS AU KILO » (environ 1 900 € en 12 semaines) ; leurs achats (clémentine, raisin red globe, pomme de terre en vrac, figues…) ne peuvent pas être comparés. Condition pour une vraie fonction : vendre chaque fruit et légume sous son propre code. Réglages de l'étude : plus de 70 % de perte = « à vérifier » (hors totaux) ; vendu 15 % de plus qu'acheté = achats manquants (hors totaux).
+
+Trois téléphones, à tester avec deux téléphones côte à côte puis à décider par le gérant : messages à une personne visibles par l'appli de chaque téléphone du magasin (le tri est fait à l'affichage, pas de chiffrement par personne) ; la plus récente modification gagne selon l'heure du téléphone (garder les trois iPhones à l'heure automatique) ; une suppression est oubliée après 60 jours (un téléphone éteint plus longtemps pourrait faire revenir un élément supprimé) ; les décisions sur les dormants et les nouveaux produits restent sur le téléphone du gérant (choix du 02/12) ; le mode caisse à écran unique reste disponible mais n'est plus imposé au téléphone Caisse. Pas de notification appli fermée (Apps Script ne sait pas envoyer de Web Push).
 
 ## Suite NF525 (après validation sur l'iPhone)
 

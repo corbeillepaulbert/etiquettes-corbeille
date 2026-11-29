@@ -36,6 +36,12 @@
  * refait une fois chaque mois de tickets pour ajouter à resume-AAAAMM.json la taille des paniers (tickets de 1, 2, 3 à 5, 6 à 10 et
  * plus de 10 articles). Pendant ce temps (une à deux heures), tout le reste continue de marcher avec les résumés déjà faits.
  *
+ * TROIS TÉLÉPHONES SYNCHRONISÉS (version 12) : recoller ce fichier, redéployer (Nouvelle version). Aucune nouvelle autorisation.
+ * Les téléphones reliés avec la clé (Papa, Moi, Caisse) partagent leur travail (prix en attente, planche, étiquettes à refaire,
+ * liste d'achat, noms, ruptures, réglages communs, personnes, messages) dans des fichiers partage-<nom>.json de APPLI V2, et les photos
+ * des messages dans photo-<id>.json (APPLI V2, effacées au bout de 90 jours). Chaque téléphone a un identifiant : Réglages ›
+ * Appareils connectés › « Couper cet appareil » fait refuser cet identifiant, même avec la clé.
+ *
  * CHANGER LA CLÉ : écrire la nouvelle valeur dans la propriété CLE_NOUVELLE, puis exécuter rotationCle().
  * L'ancienne clé reste acceptée 7 jours, le temps de mettre à jour chaque appareil.
  *
@@ -45,7 +51,7 @@
  *  - Le secret n'apparaît jamais dans un journal ni dans une réponse.
  */
 
-const VERSION = 11;
+const VERSION = 12;
 const NOM_FACTURES = 'FACTURES ACHAT';
 const NOM_EXPORTS = 'EXPORTS STOREPOS';
 const NOM_APPLI = 'APPLI ETIQUETTES CORBEILLE';
@@ -73,6 +79,17 @@ const NOMS_ANALYSE = ['SAUVEGARDES STOREPOS', 'NF525', 'DONNEES_ANALYSE'];
 const MOIS_LIGNES = /^LIGNES_TICKETS_(\d{6})\.txt$/;
 const EXTENSIONS_FACTURE = /\.(pdf|jpe?g|png|heic)$/i;
 const EXTENSIONS_EXPORT = /\.(xlsx|csv|txt)$/i;
+// Partage entre les téléphones du magasin (version 12) : une liste fermée de collections, fusionnées élément par élément.
+const COLLECTIONS = ['modifs', 'entrees', 'imports-faits', 'planche', 'etiq-noms', 'etiq-force', 'etiq-historique', 'etiq-imprime',
+  'etiq-changements', 'etiq-ignores', 'noms-vus', 'dluo', 'ruptures', 'reglages', 'personnes', 'messages', 'lus'];
+const JOURS_MARQUES = 60;     // une suppression (marque) est gardée 60 jours, puis oubliée
+const JOURS_MESSAGES = 90;    // messages, lectures et photos gardés 90 jours
+const ID_ELEMENT = /^[^\u0000-\u001f]{1,120}$/; // identifiant d'un élément : code-barres, nom de facture, identifiant de message…
+const ID_RESERVE = new Set(['__proto__', 'constructor', 'prototype']);
+const ID_APPAREIL = /^[a-z0-9-]{8,40}$/;
+const ID_PHOTO = /^[a-z0-9-]{8,40}$/;
+const TAILLE_ELEMENT = 20000; // un élément (un message, un prix…) : 20 000 caractères au plus
+const TAILLE_PHOTO = 450000;  // photo réduite à 800 px en JPEG : environ 100 à 200 ko en base64
 
 const props = () => PropertiesService.getScriptProperties();
 
@@ -98,6 +115,11 @@ function doPost(e) {
     if (!ACTIONS_INVITE.has(req.action)) return repondre({ ok: false });
     if ((req.action === 'lire' || req.action === 'ecrire') && !DOCS_INVITE.has(req.doc)) return repondre({ ok: false });
   } else if (!cleValide(req.cle)) return repondre({ ok: false });
+  let appareil = null;
+  if (!invite && !inventoriste && req.idAppareil) {
+    appareil = appareilVu(req.idAppareil, req.nomAppareil);
+    if (appareil && appareil.coupe) return repondre({ ok: false, coupe: true }); // appareil coupé dans Réglages : refusé même avec la clé
+  }
   try {
     switch (req.action) {
       case 'ping': return repondre(inventoriste ? { ok: true, version: VERSION, inventaire: true, fin: inventoriste.fin } : invite ? { ok: true, version: VERSION, invite: true, fin: invite.fin } : { ok: true, version: VERSION });
@@ -127,6 +149,11 @@ function doPost(e) {
       case 'statsMois': return repondre(statsMois(req.mois, req.paires));
       case 'indexProduits': return repondre(indexProduits());
       case 'ramadanJours': return repondre(ramadanJours(req.annees));
+      case 'partage': return repondre(partage(req.versions, req.envoi, appareil));
+      case 'photoEcrire': return repondre(photoEcrire(req.id, req.jpeg));
+      case 'photoLire': return repondre(photoLire(req.id));
+      case 'appareils': return repondre({ ok: true, appareils: listeAppareils(), moi: appareil ? appareil.id : '' });
+      case 'appareilCouper': return repondre(appareilCouper(req.id, req.coupe, appareil));
       case 'lire': return repondre({ ok: true, ...lireDoc(req.doc) });
       case 'ecrire': return repondre(ecrireDoc(req.doc, req.valeur, req.version));
       default: return repondre({ ok: false, erreur: 'action inconnue' });
@@ -472,6 +499,142 @@ function ecrireDoc(doc, valeur, version) {
     ecrireJson(nom, nouveau);
     return { ok: true, version: nouveau.version };
   } finally { verrou.releaseLock(); }
+}
+
+// ---------------------------------------------------------------- appareils et partage entre téléphones (version 12)
+
+/** Registre des appareils dans les propriétés du script (comme les sessions invitées) : pas d'écriture Drive à chaque appel.
+ *  { id: { nom, premier, vu, coupe } }. La date « vu » n'est réécrite qu'une fois par minute. */
+function appareilVu(id, nom) {
+  id = String(id || '');
+  if (!ID_APPAREIL.test(id)) return null;
+  const propre = String(nom || '').replace(/[^\p{L}\p{N} '.-]/gu, '').trim().slice(0, 30);
+  const A = lireProp('APPAREILS', {}), a = A[id], m = Date.now();
+  if (a && a.coupe) return { id, ...a };
+  if (a && m - Date.parse(a.vu) < 60e3 && (!propre || propre === a.nom)) return { id, ...a };
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(3000)) return a ? { id, ...a } : { id, nom: propre };
+  try {
+    const B = lireProp('APPAREILS', {}), b = B[id] || { nom: propre || 'Appareil', premier: new Date().toISOString() };
+    if (propre) b.nom = propre;
+    b.vu = new Date().toISOString();
+    B[id] = b;
+    const ids = Object.keys(B);
+    if (ids.length > 30) { ids.sort((x, y) => String(B[x].vu).localeCompare(String(B[y].vu))); for (const k of ids.slice(0, ids.length - 30)) if (!B[k].coupe) delete B[k]; }
+    ecrireProp('APPAREILS', B);
+    return { id, ...b };
+  } finally { verrou.releaseLock(); }
+}
+function listeAppareils() {
+  const A = lireProp('APPAREILS', {});
+  return Object.keys(A).map(id => ({ id, nom: A[id].nom, premier: A[id].premier, vu: A[id].vu, coupe: !!A[id].coupe })).sort((a, b) => String(b.vu).localeCompare(String(a.vu)));
+}
+/** Couper (ou rétablir) un appareil : le script refuse ensuite son identifiant, même avec la clé. On ne coupe pas le téléphone qu'on tient. */
+function appareilCouper(id, coupe, moi) {
+  id = String(id || '');
+  if (!ID_APPAREIL.test(id)) return { ok: false, erreur: 'appareil inconnu' };
+  if (moi && moi.id === id && coupe) return { ok: false, erreur: 'tu ne peux pas couper le téléphone que tu tiens' };
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(20000);
+  try {
+    const A = lireProp('APPAREILS', {});
+    if (!A[id]) return { ok: false, erreur: 'appareil inconnu' };
+    if (coupe) { A[id].coupe = new Date().toISOString(); } else delete A[id].coupe;
+    ecrireProp('APPAREILS', A);
+    return { ok: true, appareils: listeAppareils() };
+  } finally { verrou.releaseLock(); }
+}
+
+const nomPartage = nom => 'partage-' + nom + '.json';
+/** Un élément envoyé par un téléphone : t (date en ms, celle du téléphone), par (prénom), app (appareil), v (valeur) ou sup (supprimé). */
+function elementPropre(e) {
+  if (!e || typeof e !== 'object' || !(Number(e.t) > 0)) return null;
+  const x = { t: Math.round(Number(e.t)), par: String(e.par || '').slice(0, 30), app: String(e.app || '').slice(0, 40) };
+  if (e.sup) { x.sup = 1; if (ID_PHOTO.test(String(e.photo || ''))) x.photo = String(e.photo); }
+  else { const texte = JSON.stringify(e.v === undefined ? null : e.v); if (texte.length > TAILLE_ELEMENT) return null; x.v = JSON.parse(texte); }
+  return x;
+}
+const plusRecent = (a, b) => !b || a.t > b.t || (a.t === b.t && String(a.app) > String(b.app));
+/** Fusion élément par élément : la modification la plus récente gagne ; une suppression est une marque datée, pas un effacement.
+ *  Chaque élément gardé porte n = la version du fichier où il a été écrit : un téléphone ne reçoit que ce qui a changé depuis sa version. */
+function partage(versions, envoi, appareil) {
+  versions = versions && typeof versions === 'object' ? versions : {};
+  const charges = {};
+  const fichierPartage = nom => charges[nom] || (charges[nom] = lireJson(nomPartage(nom), { version: 0, el: {} }));
+  const aEcrire = envoi && typeof envoi === 'object' ? Object.keys(envoi).filter(n => COLLECTIONS.indexOf(n) >= 0) : [];
+  let V = lireProp('PARTAGE_V', {});
+  if (aEcrire.length) {
+    const verrou = LockService.getScriptLock();
+    verrou.waitLock(30000);
+    try {
+      V = lireProp('PARTAGE_V', {});
+      for (const nom of aEcrire) {
+        const d = lireJson(nomPartage(nom), { version: 0, el: {} }); charges[nom] = d;
+        let change = false;
+        const lot = envoi[nom] || {};
+        for (const id of Object.keys(lot).slice(0, 5000)) {
+          if (!ID_ELEMENT.test(id) || ID_RESERVE.has(id)) continue;
+          const x = elementPropre(lot[id]); if (!x) continue;
+          if (!plusRecent(x, d.el[id])) continue;
+          if (!change) { d.version++; change = true; }
+          x.n = d.version; d.el[id] = x;
+        }
+        if (change) { ecrireJson(nomPartage(nom), d); V[nom] = d.version; }
+      }
+      ecrireProp('PARTAGE_V', V);
+    } finally { verrou.releaseLock(); }
+  }
+  const out = {};
+  for (const nom of COLLECTIONS) {
+    const vs = Number(V[nom] || 0), vc = Number(versions[nom] || 0);
+    if (vs === vc) continue;
+    const d = fichierPartage(nom), depuis = vc > d.version ? 0 : vc; // version du téléphone plus haute (fichier refait) : on renvoie tout
+    const el = {};
+    for (const id of Object.keys(d.el)) if (d.el[id].n > depuis) el[id] = d.el[id];
+    out[nom] = { version: d.version, tout: depuis === 0, el };
+  }
+  return { ok: true, version: VERSION, changements: out, appareil: appareil ? appareil.id : '' };
+}
+/** Déclencheur : oublie les marques de plus de 60 jours, les messages et lectures de plus de 90 jours, et vide leurs photos. */
+function purgerPartage() {
+  const verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(5000)) return;
+  try {
+    const V = lireProp('PARTAGE_V', {}), m = Date.now(), photos = [];
+    for (const nom of COLLECTIONS) {
+      if (!V[nom]) continue;
+      const d = lireJson(nomPartage(nom), null); if (!d) continue;
+      const vieux = nom === 'messages' || nom === 'lus' ? m - JOURS_MESSAGES * 864e5 : 0;
+      let change = false;
+      for (const id of Object.keys(d.el)) {
+        const x = d.el[id];
+        if ((x.sup && x.t < m - JOURS_MARQUES * 864e5) || (vieux && x.t < vieux)) {
+          if (nom === 'messages' && x.v && x.v.photo) photos.push(x.v.photo);
+          delete d.el[id]; change = true;
+        } else if (nom === 'messages' && x.sup && x.photo) { photos.push(x.photo); delete x.photo; change = true; }
+      }
+      if (change) ecrireJson(nomPartage(nom), d); // la version ne bouge pas : les téléphones font le même ménage de leur côté
+    }
+    for (const id of photos) { try { const f = fichierPhoto(id); if (f) f.setContent('{"efface":true}'); } catch (x) { } }
+  } finally { verrou.releaseLock(); }
+}
+function fichierPhoto(id) { const it = dossierV2().getFilesByName('photo-' + id + '.json'); return it.hasNext() ? it.next() : null; }
+/** Photo d'un message : un fichier JSON dans APPLI V2 (jamais ailleurs), JPEG en base64, déjà réduit par le téléphone. */
+function photoEcrire(id, jpeg) {
+  id = String(id || ''); jpeg = String(jpeg || '');
+  if (!ID_PHOTO.test(id) || jpeg.length > TAILLE_PHOTO || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(jpeg)) return { ok: false, erreur: 'photo refusée' };
+  const verrou = LockService.getScriptLock();
+  verrou.waitLock(20000);
+  try {
+    const texte = JSON.stringify({ id, jpeg, t: new Date().toISOString() }), f = fichierPhoto(id);
+    if (f) f.setContent(texte); else dossierV2().createFile('photo-' + id + '.json', texte, 'application/json');
+    return { ok: true };
+  } finally { verrou.releaseLock(); }
+}
+function photoLire(id) {
+  id = String(id || ''); if (!ID_PHOTO.test(id)) return { ok: false };
+  const f = fichierPhoto(id); if (!f) return { ok: false, erreur: 'photo introuvable' };
+  try { const d = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return d.jpeg ? { ok: true, jpeg: d.jpeg } : { ok: false, erreur: 'photo effacée (plus de 90 jours)' }; } catch (x) { return { ok: false }; }
 }
 
 // ---------------------------------------------------------------- mode invité (aucune écriture dans le Drive : tout est dans les propriétés du script)
@@ -1004,7 +1167,8 @@ function passage15min() {
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(1000)) return;
   try { chercherFactures(); } finally { verrou.releaseLock(); }
-  try { preparerTout(240000); } catch (x) { console.error('ventes NF525 : ' + x.message); }
+  try { purgerPartage(); } catch (x) { console.error('partage : ' + x.message); }
+  try { preparerTout(220000); } catch (x) { console.error('ventes NF525 : ' + x.message); }
 }
 
 function installer() {

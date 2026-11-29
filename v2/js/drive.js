@@ -27,11 +27,18 @@ export async function relier(url, cle) {
 }
 export async function delier() { config = null; await ecrire('drive', null); }
 
+// Version 12 : chaque téléphone relié avec la clé envoie son identifiant (et son nom) ; un appareil coupé dans Réglages est refusé.
+let APPAREIL = { id: '', nom: '' };
+export function fixerAppareil(a) { APPAREIL = { id: a.id || '', nom: a.nom || '' }; }
+export const appareilCourant = () => APPAREIL;
+let quandCoupe = null;
+export function siCoupe(fn) { quandCoupe = fn; }
 let quandInviteFini = null;
 export function siInviteFini(fn) { quandInviteFini = fn; }
 const ACTIONS_AT = new Set(['aTraiter', 'rafraichir', 'traiter', 'facture', 'cacheLire', 'cacheEcrire', 'ping']);
-export const VERSION_SCRIPT_MIN = 4; // version de Code.gs attendue par cette appli
-const RELECTURE = new Set(['ping', 'aTraiter', 'exports', 'fichier', 'facture', 'factures', 'cacheLire', 'lire', 'invEtat', 'invLire', 'invProduits', 'invEnvoyer', 'ventes', 'ventesJours', 'ventesSemaines', 'heures', 'statsMois', 'indexProduits', 'ramadanJours', 'heuresProduits']);
+export const VERSION_SCRIPT_MIN = 4;
+export const VERSION_PARTAGE = 12; // synchronisation des téléphones et messages // version de Code.gs attendue par cette appli
+const RELECTURE = new Set(['ping', 'aTraiter', 'exports', 'fichier', 'facture', 'factures', 'cacheLire', 'lire', 'invEtat', 'invLire', 'invProduits', 'invEnvoyer', 'ventes', 'ventesJours', 'ventesSemaines', 'heures', 'statsMois', 'indexProduits', 'ramadanJours', 'heuresProduits', 'partage', 'photoLire', 'appareils']);
 /** Appel au script ; une lecture qui échoue (réseau, délai) est retentée une fois avant d'abandonner. */
 export async function appel(action, donnees = {}, cfg = config) {
   try { return await appel1(action, donnees, cfg); }
@@ -51,10 +58,11 @@ async function appel1(action, donnees = {}, cfg = config) {
     const r = await fetch(cfg.url, {
       method: 'POST', redirect: 'follow', signal: ctl.signal,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ ...donnees, action, ...(cfg.cle ? { cle: cfg.cle } : cfg.jetonInv ? { jetonInv: cfg.jetonInv } : cfg.jeton ? { jeton: cfg.jeton } : {}) })
+      body: JSON.stringify({ ...donnees, action, ...(cfg.cle ? { cle: cfg.cle } : cfg.jetonInv ? { jetonInv: cfg.jetonInv } : cfg.jeton ? { jeton: cfg.jeton } : {}), ...(cfg.cle && APPAREIL.id ? { idAppareil: APPAREIL.id, nomAppareil: APPAREIL.nom } : {}) })
     });
     if (!r.ok) throw new Error('le Drive ne répond pas (' + r.status + ')');
     const rep = await r.json();
+    if (cfg.cle && rep && rep.ok === false && rep.coupe && quandCoupe) quandCoupe();
     if (cfg.jeton && rep && rep.ok === false && rep.invite === 'fini' && quandInviteFini) quandInviteFini();
     if (cfg.jetonInv && rep && rep.ok === false && rep.inventaire === 'fini' && quandInventaireFini) quandInventaireFini();
     if (log) console.log(`[V2/ATraiter] réponse « ${action} » : ok=${rep && rep.ok}${rep && rep.erreur ? ' erreur=' + rep.erreur : ''}`);
@@ -111,6 +119,7 @@ export async function testerScript() {
     const r = await appel('ping');
     if (!r || !r.ok) return { ok: false, message: 'Le script ne répond pas ou ne connaît pas l\'action ping. Recopie Code.gs et redéploie (Nouvelle version).' };
     const v = Number(r.version) || 0;
+    if (v >= 9 && v < 12) return { ok: true, version: v, message: `Le script répond (version ${v}). La version 12 synchronise les téléphones du magasin (prix, planche, liste, messages) : recopie Code.gs et redéploie (Nouvelle version).` };
     if (v === 9) return { ok: true, version: v, message: 'Le script répond (version 9). La version 10 ajoute la meilleure tranche horaire sur la fiche produit : recopie Code.gs et redéploie (Nouvelle version).' };
     if (v >= VERSION_SCRIPT_MIN && v < 9) return { ok: true, version: v, message: `Le script répond (version ${v}). La version 9 lit tout l'historique des tickets de caisse (avant novembre 2023 compris), l'affluence par heure, les ventes par semaine et les décisions de l'inventaire : recopie Code.gs et redéploie (Nouvelle version).` };
     if (v < VERSION_SCRIPT_MIN) return { ok: false, version: v, message: `Le script répond mais il est ancien (version ${v}, il faut la ${VERSION_SCRIPT_MIN}). Recopie Code.gs et redéploie (Nouvelle version).` };

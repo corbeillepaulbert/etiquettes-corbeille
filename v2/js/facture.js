@@ -1,6 +1,7 @@
 // Lot 2c : travailler une facture. Lecture des lignes, comparaison avec StorePOS, prix de vente.
 // Tout reste sur l'appareil : rien n'est écrit dans StorePOS ni dans le Drive (l'écriture vient au lot suivant).
 // Les règles (lecture Agrifresh, rapprochement, marge, prix de vente suggéré) sont celles de la V1, dans moteur/facture.js.
+import { auteur } from './synchro.js';
 import { etat, lire, ecrire } from './donnees.js';
 import { estRelie, facturesDrive, fichierFacture, marquerTraite } from './drive.js';
 import { livrer } from './livrer.js';
@@ -255,11 +256,12 @@ function ecranFichiers(message = '', pret = null) {
   const { rows, blk } = IMP.importRows(MOD, etat.produits, cartesCodes());
   const parFact = {};
   for (const y of ENT) (parFact[y.fact] = parFact[y.fact] || { sup: y.sup, date: y.date, l: [] }).l.push(y);
-  const lignePrix = r => { const e = r[0], o = etat.produits[e], m = MOD[e] || {};
-    return `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(r[3]))}</div><div class="ligne__detail">${m.prix != null ? `Vente ${eur(o?.prix)} → <b>${eur(m.prix)}</b> ` : ''}${m.pa != null ? `Achat ${eur(o?.pa0)} → <b>${eur(m.pa)}</b>` : ''}</div></div><button class="btn btn--discret" data-action="fac-retirer-mod" data-e="${esc(e)}">Retirer</button></div>`; };
+  const lignePrix = r => { const e = r[0], o = etat.produits[e], m = MOD[e] || {}, qui = auteur('modifs', e);
+    return `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(r[3]))}</div><div class="ligne__detail">${m.prix != null ? `Vente ${eur(o?.prix)} → <b>${eur(m.prix)}</b> ` : ''}${m.pa != null ? `Achat ${eur(o?.pa0)} → <b>${eur(m.pa)}</b>` : ''}${qui && qui.par ? ` · ${esc(qui.par)}` : ''}</div></div><button class="btn btn--discret" data-action="fac-retirer-mod" data-e="${esc(e)}">Retirer</button></div>`; };
   return `<div class="scr cb">${barre('Fichiers')}<div class="scr__corps"><h1 class="titre-1">À injecter dans StorePOS</h1>
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
     ${pret ? `<div class="carte" style="display:grid;gap:8px"><div class="titre-2">Fichier prêt</div><div>${esc(pret.nom)} · ${pret.n} ligne(s)</div><div class="note">${esc(pret.consigne)}</div><button class="btn btn--principal btn--achat" data-action="fac-partager">Partager ou enregistrer</button></div>` : ''}
+    ${resumeAuteurs()}
     <h2 class="titre-3">Prix (${rows.length})</h2>
     ${rows.map(lignePrix).join('') || '<div class="note">Aucune modification de prix en attente.</div>'}
     ${blk.length ? `<div class="bandeau bandeau--alerte">${icone('alerte', 'cb-ico cb-ico--24')}<span>${blk.length} ligne(s) bloquée(s), jamais devinées. Les codes famille, rayon et groupe se règlent dans l'appli actuelle (Réglages → Codes StorePOS).</span></div>` + blk.map(b => `<div class="carte" style="display:grid;gap:8px"><div class="titre-2">${esc(joli(b.lib))}</div><div>${esc(b.why.join(' ; '))}</div>${b.needPa ? `<div class="fac-qte"><label class="fac-l" for="bp${esc(b.e)}">Prix d'achat HT</label><input id="bp${esc(b.e)}" class="champ fac-champ" data-pa-bloque="${esc(b.e)}" inputmode="decimal" placeholder="en €"></div>` : ''}<button class="btn btn--discret" data-action="fac-retirer-mod" data-e="${esc(b.e)}">Retirer</button></div>`).join('') : ''}
@@ -270,6 +272,25 @@ function ecranFichiers(message = '', pret = null) {
     <button class="btn btn--principal btn--achat" data-action="fac-creer-stock" ${ENT.length ? '' : 'disabled'}>Créer le fichier d'entrée de stock</button>
     ${FAITS.length ? `<h2 class="titre-3">Déjà créés</h2>${FAITS.slice(-6).reverse().map(f => `<div class="note">${esc(f.nom)} · ${f.n} ligne(s) · ${new Date(f.date).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>`).join('')}` : ''}
   </div><div class="scr__bas"><button class="btn btn--discret" data-action="fac-accueil">Retour</button></div></div>`;
+}
+
+/** Version 12 : avant de fabriquer le fichier d'import, qui a changé quels prix (« 3 prix changés aujourd'hui par Ahmed »). */
+function resumeAuteurs() {
+  const G = new Map(), auj = new Date().toDateString(), hier = new Date(Date.now() - 864e5).toDateString();
+  for (const [e, m] of Object.entries(MOD)) {
+    if (m.prix == null) continue;
+    const a = auteur('modifs', e) || { par: '', t: 0 }, d = a.t ? new Date(a.t) : null;
+    const jour = !d ? 'avant la synchronisation' : d.toDateString() === auj ? "aujourd'hui" : d.toDateString() === hier ? 'hier' : 'le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+    const k = `${jour}|${a.par || 'quelqu\'un'}`;
+    if (!G.has(k)) G.set(k, { jour, par: a.par || "quelqu'un", t: a.t, l: [] });
+    G.get(k).l.push({ e, lib: etat.produits[e]?.lib || e, avant: etat.produits[e]?.prix, apres: m.prix, t: a.t });
+  }
+  if (!G.size) return '';
+  const groupes = [...G.values()].sort((x, y) => y.t - x.t);
+  return `<div class="carte" style="display:grid;gap:8px"><div class="titre-3">Qui a changé les prix</div>
+    ${groupes.map(g => `<details><summary style="min-height:48px;display:flex;align-items:center"><span><b>${g.l.length} prix changé${g.l.length > 1 ? 's' : ''} ${esc(g.jour)} par ${esc(g.par)}</b></span></summary>
+      ${g.l.map(x => `<div class="note">${esc(joli(x.lib))} : ${eur(x.avant)} → <b>${eur(x.apres)}</b>${x.t ? ` · ${new Date(x.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>`).join('')}</details>`).join('')}
+    <div class="note">Vérifie avant de créer le fichier : il part tel quel dans StorePOS.</div></div>`;
 }
 
 let DERNIER = null; // dernier fichier créé, pour le partager

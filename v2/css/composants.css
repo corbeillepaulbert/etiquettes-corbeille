@@ -427,3 +427,40 @@ html,body{margin:0;background:var(--papier)}
 .per-barre{display:inline-block;height:var(--espace-3);margin-right:var(--espace-2);border-radius:var(--rayon-s);background:var(--erreur-vif);vertical-align:middle}
 .per-barre--moins{background:var(--succes-vif)}
 .per-table td{white-space:nowrap}
+
+/* ---------- Trois téléphones synchronisés, messages, rayons vides (version 12) ---------- */
+.synchro{display:inline-flex;align-items:center;gap:var(--espace-2);min-height:36px;padding:0 var(--espace-3);border-radius:var(--rayon-plein);font:600 18px/22px var(--font-texte);white-space:nowrap}
+.synchro::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.synchro--ok{background:var(--succes-fond);color:var(--succes)}
+.synchro--attente{background:var(--alerte-fond);color:var(--alerte)}
+.acc-qui{display:flex;align-items:center;justify-content:space-between;gap:var(--espace-3);flex-wrap:wrap;margin-top:-8px}
+.acc-qui .lien{display:inline-flex;align-items:center;gap:var(--espace-2);min-height:var(--cible-min)}
+.tuile--messages{background:var(--encre);color:#fff}
+.tuile .msg-pastille,.msg-pastille{display:inline-flex;font-style:normal;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 var(--espace-2);margin-left:var(--espace-2);border-radius:var(--rayon-plein);background:var(--abricot);color:var(--encre);font:700 18px/1 var(--font-texte);vertical-align:middle}
+.msg-bandeau{flex:none;align-items:center;background:var(--corbeille-clair);color:var(--encre);min-height:var(--cible-min);cursor:pointer}
+.msg-fils{display:flex;gap:var(--espace-2);overflow-x:auto;padding-bottom:var(--espace-1);-webkit-overflow-scrolling:touch}
+.msg-fil{flex:none;min-height:var(--cible-min);padding:0 var(--espace-4);border-radius:var(--rayon-plein);border:1px solid var(--trait-controle);background:var(--carte);color:var(--encre);font:600 18px/22px var(--font-texte)}
+.msg-fil--actif{background:var(--corbeille);border-color:var(--corbeille);color:#fff}
+.msg-liste{display:flex;flex-direction:column;gap:var(--espace-3)}
+.msg{background:var(--carte);border-radius:var(--rayon-m);box-shadow:var(--ombre-carte);padding:var(--espace-3) var(--espace-4);display:grid;gap:var(--espace-2);margin-right:var(--espace-6);overflow-wrap:anywhere}
+.msg--moi{background:var(--corbeille-clair);margin-right:0;margin-left:var(--espace-6)}
+.msg__qui{font:600 18px/24px var(--font-texte);color:var(--encre-2)}
+.msg__texte{white-space:pre-wrap}
+.msg__tache{display:flex;gap:var(--espace-2);align-items:center;font-weight:600;color:var(--alerte)}
+.msg__produit{display:flex;gap:var(--espace-3);align-items:center;min-height:var(--cible-min);padding:var(--espace-2) var(--espace-3);border-radius:var(--rayon-s);border:1px solid var(--trait-controle);background:var(--papier);color:var(--encre);font:inherit;text-align:left;width:100%}
+.msg__produit span{display:grid;flex:1;min-width:0}
+.msg__produit small{font-size:18px;color:var(--encre-2)}
+.msg__photo img{display:block;max-width:100%;max-height:360px;border-radius:var(--rayon-s)}
+.msg__photo{display:grid;gap:var(--espace-2)}
+.msg__actions{display:flex;flex-wrap:wrap;gap:var(--espace-2)}
+.msg__actions .btn{min-height:var(--cible-min);text-decoration:none}
+.msg-case{display:flex;gap:var(--espace-3);align-items:center;min-height:var(--cible-min);font-weight:600}
+.msg-case input{width:28px;height:28px;flex:none}
+textarea.champ{min-height:96px;resize:vertical;font:18px/26px var(--font-texte);padding:var(--espace-3)}
+.duo--3{grid-template-columns:1fr 1fr 1fr}
+.duo--3>:last-child:nth-child(odd){grid-column:auto}
+.rup-bouton{width:100%}
+.rup-carte{box-shadow:inset 0 0 0 3px var(--alerte-vif)}
+.rup-titre{display:flex;gap:var(--espace-2);align-items:center;font-weight:600;color:var(--alerte)}
+.rup-bloc{box-shadow:inset 0 0 0 2px var(--alerte-vif)}
+.scr__corps>button.bandeau,.scr__corps>.acc-qui{flex:none}

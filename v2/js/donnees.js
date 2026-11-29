@@ -19,12 +19,20 @@ export async function lire(cle, defaut) {
     q.onsuccess = () => r(q.result === undefined ? defaut : q.result); q.onerror = () => r(defaut);
   });
 }
-export async function ecrire(cle, valeur) {
+/** Écriture brute (la synchronisation l'utilise pour poser ce qui vient des autres téléphones, sans le renvoyer). */
+export async function ecrireSansSuivi(cle, valeur) {
   const d = await db();
   return new Promise((r, j) => {
     const t = d.transaction(MAGASIN, 'readwrite'); t.objectStore(MAGASIN).put(valeur, cle);
     t.oncomplete = () => r(); t.onerror = () => j(t.error);
   });
+}
+// Les clés partagées entre les téléphones sont suivies : chaque écriture est notée par synchro.js (élément, date, auteur).
+const SUIVIS = [];
+export function siEcriture(fn) { SUIVIS.push(fn); }
+export async function ecrire(cle, valeur) {
+  await ecrireSansSuivi(cle, valeur);
+  for (const f of SUIVIS) { try { await f(cle, valeur); } catch (x) { console.error('[V2/Synchro] suivi :', x.message); } }
 }
 
 /** Fin de session invitée : tout ce que l'appareil a reçu est effacé. */
