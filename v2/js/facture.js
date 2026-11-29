@@ -398,6 +398,7 @@ export async function lireFactureFichier(file, progres) {
   const texte = await texteDeFichier(file, progres);
   const r = F.parseInvoice(texte, null);
   corrigerPrix(texte, r, etat.produits);
+  r.texte = texte; // l'étude des pertes lit les sections de la facture Metro
   return r;
 }
 

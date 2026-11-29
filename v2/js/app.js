@@ -35,6 +35,7 @@ import { chargerSuivi, actionSuivi, lignesSuivi } from './suivi.js';
 import { chargerABC, majABC, actionABC, ligneABC } from './abc.js';
 import { chargerPilotage, actionPilotage, lignesPilotage } from './pilotage.js';
 import { chargerPanier, actionPanier, lignePanier, blocSouventAvec } from './panier.js';
+import { chargerPertes, actionPertes, lignePertes } from './pertes.js';
 import { chargerDecisions } from './decisions.js';
 import { chargerFiches, blocFicheVentes, completerFiche } from './fiche-ventes.js';
 
@@ -122,7 +123,7 @@ async function ouvrirMode(m) {
     ${m === 'achat' ? `<button class="ligne" data-action="conseil" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('courbe')}</div><div class="ligne__txt"><div class="ligne__titre">Conseil d'achat</div><div class="ligne__detail">Ce qu'il faut prendre chez chaque fournisseur</div></div></button>
       <button class="ligne" data-action="ramadan" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('agenda')}</div><div class="ligne__txt"><div class="ligne__titre">Préparer le Ramadan</div><div class="ligne__detail">Ramadan à Ramadan, avec les dates limites</div></div></button>` : ''}
  ${m === 'magasin' ? (n => `<button class="ligne" data-action="prix" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('euro')}</div><div class="ligne__txt"><div class="ligne__titre">Prix à revoir${n ? ` (${n})` : ''}</div><div class="ligne__detail">Hausses d'achat et marges sous 25 %</div></div></button>
-      <button class="ligne" data-action="hebdo" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('semaine')}</div><div class="ligne__txt"><div class="ligne__titre">Point de la semaine</div><div class="ligne__detail">Les 7 derniers jours</div></div></button>${lignesPilotage()}${lignePanier()}${ligneABC()}${lignesSuivi()}`)(nbPrixARevoir()) : ''}
+      <button class="ligne" data-action="hebdo" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('semaine')}</div><div class="ligne__txt"><div class="ligne__titre">Point de la semaine</div><div class="ligne__detail">Les 7 derniers jours</div></div></button>${lignesPilotage()}${lignePanier()}${ligneABC()}${lignesSuivi()}${lignePertes()}`)(nbPrixARevoir()) : ''}
     ${m === 'achat' ? `<button class="ligne" data-action="liste" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('achat')}</div><div class="ligne__txt"><div class="ligne__titre">Ma liste d'achat</div><div class="ligne__detail">${etat.liste.length ? etat.liste.length + ' produit(s)' : 'Vide pour l\'instant'}</div></div></button>` : ''}
     </div>
   </div>
@@ -333,6 +334,7 @@ app.addEventListener('click', async e => {
   if (await actionABC(a, b, nav)) return;
   if (await actionPilotage(a, b, nav)) return;
   if (await actionPanier(a, b, nav)) return;
+  if (await actionPertes(a, b, nav)) return;
   if (a === 'accueil') return accueil();
   if (a === 'invite-ouvrir') { afficher(ecranDemandeInvite({ etape: 1, nom: await lire('inviteNom', '') }), 'invite'); return; }
   if (a === 'invite-demander' || a === 'invite-renvoyer') {
@@ -488,7 +490,7 @@ ecouterDouchette(code => { if (!document.querySelector('.scan-plein')) resultat(
 
 // ---------- mode invité : fin de session ----------
 // L'invité ne fait que des étiquettes : tout le reste est refusé (et le serveur ne lui donne que les produits).
-const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|invite-lien|invite-arreter)$/;
+const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter)$/;
 let minuteurInvite = null;
 function surveillerInvite() {
   clearInterval(minuteurInvite);
@@ -570,7 +572,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerEtiquettes();
   await chargerNoms();
   await chargerComptage();
-  await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches(); await chargerABC(); await chargerPilotage(); await chargerPanier();
+  await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches(); await chargerABC(); await chargerPilotage(); await chargerPanier(); await chargerPertes();
   await chargerFacture();
   await chargerAffiches();
   await chargerConseil();
