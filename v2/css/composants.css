@@ -464,3 +464,13 @@ textarea.champ{min-height:96px;resize:vertical;font:18px/26px var(--font-texte);
 .rup-titre{display:flex;gap:var(--espace-2);align-items:center;font-weight:600;color:var(--alerte)}
 .rup-bloc{box-shadow:inset 0 0 0 2px var(--alerte-vif)}
 .scr__corps>button.bandeau,.scr__corps>.acc-qui{flex:none}
+/* Impression de la planche depuis un grand écran (session 14) : les pages seules, 210 × 297 mm, page A4 sans marge, sans mise à l'échelle. */
+@media print{
+  html.impression-en-cours body>*:not(#impression){display:none!important}
+  html.impression-en-cours,html.impression-en-cours body{margin:0!important;padding:0!important;height:auto!important;background:#fff!important}
+  html.impression-en-cours #impression{display:block}
+  html.impression-en-cours .impression__feuille{width:210mm;height:296.9mm;margin:0;overflow:hidden;break-after:page;page-break-after:always}
+  html.impression-en-cours .impression__feuille:last-child{break-after:auto;page-break-after:auto}
+  html.impression-en-cours .impression__page{display:block;width:210mm;height:297mm;margin:0}
+  html.impression-en-cours *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

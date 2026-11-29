@@ -2,6 +2,7 @@
 // Calcul sur les ventes (le stock n'est pas fiable avant l'inventaire : il est montré, jamais utilisé pour décider).
 // Choix par défaut (spec à confirmer) : écran utilisable chez soi la veille comme sur place ; « À ne pas prendre » = aucune vente sur 8 semaines,
 // ou ventes des 4 dernières semaines inférieures à 30 % des 4 précédentes (baisse de plus de 70 %).
+import { estGrand, th } from './grand-ecran.js';
 import { etat, lire, ecrire, trouver } from './donnees.js';
 import { barreMode, joli } from './ecrans.js';
 import { icone } from './icones.js';
@@ -81,7 +82,7 @@ async function ecranConseil(nav, message = '') {
     ${P4 ? `<div class="bandeau bandeau--alerte">${icone('alerte', 'cb-ico cb-ico--24')}<span>Stock pas fiable avant l'inventaire : les quantités viennent des ventes des 4 dernières semaines (${P4.du.split('-').reverse().join('/')} → ${P4.au.split('-').reverse().join('/')}).</span></div>
       ${classementABC() ? `<div class="inv-puces">${[['', `Tout (${tousPrendre.length})`], ['A', 'A seulement'], ['AB', 'A et B']].map(([k, t]) => `<button class="inv-puce${filtreABC === k ? ' inv-puce--actif' : ''}" data-action="cons-abc" data-k="${k}">${t}</button>`).join('')}</div>` : ''}
       <h2 class="titre-2">À prendre cette fois <span class="note">(${prendre.length}${filtreABC ? ` sur ${tousPrendre.length}` : ''})</span></h2>
-      ${prendre.length ? prendre.map(ligne).join('') : `<div class="carte"><div class="note">${filtreABC && tousPrendre.length ? 'Aucun produit de cette classe à prendre : touche « Tout » pour voir le reste.' : 'Rien à prendre chez ce fournisseur pour l\'instant.'}</div></div>`}
+      ${prendre.length ? (estGrand() ? tableauConseil(prendre, nomF) : prendre.map(ligne).join('')) : `<div class="carte"><div class="note">${filtreABC && tousPrendre.length ? 'Aucun produit de cette classe à prendre : touche « Tout » pour voir le reste.' : 'Rien à prendre chez ce fournisseur pour l\'instant.'}</div></div>`}
       ${P8 && pas.length ? `<details class="carte"><summary style="min-height:48px;display:flex;align-items:center;font:700 18px var(--font-texte)">À ne pas prendre (${pas.length})</summary>
         <div class="note" style="margin:8px 0">${choix === SANS ? 'Produits sans fournisseur dans StorePOS (souvent créés en caisse) : ne les rachète pas tant qu\'ils ne repartent pas.' : `Ne les reprends pas chez ${esc(nomF)} cette fois : l'argent reste dans la caisse.`}</div>
         ${pas.map(x => `<div class="cons-pas"><b>${esc(joli(x.o.lib))}</b><span class="note">${esc(x.pasPrendre)}</span></div>`).join('')}</details>` : ''}`
@@ -91,6 +92,17 @@ async function ecranConseil(nav, message = '') {
     <button class="btn btn--secondaire" data-action="cons-promo">${icone('scan', 'cb-ico cb-ico--24')}Scanner une promo</button>
   </div></div>`, 'conseil');
   brancherBesoins(() => ecranConseil(nav), nav.toast);
+}
+
+/** Grand écran (iPad, Mac) : « À prendre » en tableau triable (produit, fournisseur, quantité conseillée, pourquoi). */
+function tableauConseil(L, nomF) {
+  return `<div class="carte tab-carte"><div class="tab-defile"><table class="tab tab-triable" data-tri-cle="conseil"><thead><tr>${th(0, 'Produit')}${th(1, 'Fournisseur')}${th(2, 'Quantité conseillée', 'num', 'num')}${th(3, 'Pourquoi')}${th(4, 'Vendus en 4 sem.', 'num', 'num')}<th><span class="sr">Ajouter</span></th></tr></thead><tbody>
+    ${L.map(x => `<tr${ajoutes.has(x.o.e) ? ' class="tab-ok"' : ''}><td data-v="${esc(joli(x.o.lib))}"><button class="tab-lien" data-action="cons-dluo" data-e="${esc(x.o.e)}">${pastilleABC(x.o.e)} ${esc(joli(x.o.lib))}</button></td>
+      <td>${esc(x.o.four || nomF)}</td><td class="num" data-v="${x.qte}"><b class="tab-qte">${x.qte}</b></td>
+      <td class="note">${x.c.nom} ${x.c.couv} j${x.rupture != null ? ` · rupture vers ${x.rupture} j (stock théorique)` : ''}${x.limite ? ` · <b>date limite ${duree(x.dluo)} : ne prends que ${x.max}</b>` : ''}</td>
+      <td class="num" data-v="${x.v4}">${x.v4}</td>
+      <td>${ajoutes.has(x.o.e) ? `<span class="exp-ok" aria-label="Dans ta liste">${icone('check', 'cb-ico cb-ico--24')}</span>` : `<button class="btn btn--achat cons-ajout" data-action="cons-ajouter" data-e="${esc(x.o.e)}" aria-label="Ajouter ${esc(joli(x.o.lib))} à ma liste">+</button>`}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
 }
 
 async function ajouterListe(x, qte, raison) {

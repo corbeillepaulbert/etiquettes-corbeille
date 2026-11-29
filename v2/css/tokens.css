@@ -44,3 +44,18 @@
   --font-titre:ui-rounded,"SF Pro Rounded","Inter Display",system-ui,sans-serif;
   --font-texte:-apple-system,"SF Pro Text",system-ui,Inter,"Helvetica Neue",Arial,sans-serif;
 }
+/* Grand écran (iPad, Mac) — ajouté à la main en session 14, à reporter dans tokens.json au prochain export du système graphique.
+   Une media query ne sait pas lire une variable : css/grand-ecran.css et js/grand-ecran.js reprennent ces trois valeurs. */
+:root{
+  --rupture-grand:700px;        /* largeur à partir de laquelle PILOT passe en grand (2 colonnes) */
+  --rupture-large:1180px;       /* 3 colonnes et navigation avec les noms (iPad paysage, Mac) */
+  --hauteur-min-grand:560px;    /* en dessous (iPhone couché), la mise en page iPhone reste */
+  --largeur-nav:272px;          /* navigation latérale avec les noms */
+  --largeur-nav-compacte:96px;  /* navigation latérale avec les icônes (iPad portrait) */
+  --colonne-min:300px;
+  --contenu-max:1320px;
+  --largeur-detail:520px;       /* fiche produit à droite de la liste, à partir de 1400 px (en dessous : moitié-moitié) */
+  --largeur-visionneuse:50vw;   /* facture ouverte à droite de la liste À traiter */
+  --largeur-feuille:560px;      /* feuilles (saisie, choix) affichées en fenêtre au centre */
+  --survol:#14532F0F;           /* fond d'une ligne survolée à la souris */
+}

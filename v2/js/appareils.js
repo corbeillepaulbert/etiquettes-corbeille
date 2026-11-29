@@ -1,5 +1,6 @@
 // Réglages des trois téléphones (version 12) : nom de l'appareil, appareils connectés et « Couper cet appareil »,
 // personnes du magasin, « Qui utilise ce téléphone ? », et l'option qui cache ventes, factures et rapport derrière le PIN du responsable.
+import { estGrand } from './grand-ecran.js';
 import { barreMode } from './ecrans.js';
 import { icone } from './icones.js';
 import { appel, estAdmin, fixerAppareil } from './drive.js';
@@ -17,7 +18,7 @@ export function blocAppareils() {
     <div class="accueil__haut"><div class="titre-3">Ce téléphone</div>${pastille()}</div>
     <label class="fort" for="nom-app">Nom de cet appareil</label>
     <input class="champ" id="nom-app" value="${esc(n)}" placeholder="Papa, Moi ou Caisse" maxlength="30" style="font-size:18px">
-    <div class="duo duo--3">${['Papa', 'Moi', 'Caisse'].map(x => `<button class="btn ${n === x ? 'btn--achat' : 'btn--secondaire'}" data-action="app-nom" data-n="${x}">${x}</button>`).join('')}</div>
+    <div class="duo duo--3">${(estGrand() ? ['Papa', 'Moi', 'Caisse', 'Mac', 'iPad'] : ['Papa', 'Moi', 'Caisse']).map(x => `<button class="btn ${n === x ? 'btn--achat' : 'btn--secondaire'}" data-action="app-nom" data-n="${x}">${x}</button>`).join('')}</div>
     <div class="note">La clé reste sur ce téléphone, saisie une fois ici : jamais dans un lien ni un QR. Le nom sert à reconnaître l'appareil dans la liste ci-dessous et sur les factures marquées « traitées ».</div>
     ${estAdmin() ? `<div class="note">Dernière synchronisation : ${esc(quand(derniereSynchro()))}${nbEnAttente() ? ` · ${nbEnAttente()} changement(s) en attente` : ''}${erreurSynchro() ? ` · ${esc(erreurSynchro())}` : ''}</div>
     <button class="btn btn--secondaire" data-action="app-synchro">Synchroniser maintenant</button>

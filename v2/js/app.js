@@ -50,6 +50,10 @@ import { proposerPrix, modifsEnAttente } from './facture.js';
 import { ajouterEtiquettes, retirerEtiquettes } from './etiquettes.js';
 import { fixerAppareil, siCoupe } from './drive.js';
 import { auteur } from './synchro.js';
+// Session 14 : PILOT en grand sur iPad et Mac (rien ne change sur iPhone : tout passe par estGrand()).
+import { estGrand, installer as installerGrand, apresAffichage, ecranTableauBord, ecranMaitreDetail, rechercher as rechercherMD, MD, th } from './grand-ecran.js';
+import { nonLus, apercuNonLus } from './messages.js';
+import { rapport as rapportDuMatin } from './rapport.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -73,7 +77,7 @@ const jj = d => d ? d.split('-').reverse().join('/') : '';
 const nomImport = r => r.type === 'periode' ? `Ventes du ${jj(r.du)} au ${jj(r.au)}` : r.type === 'ventes' ? 'Ventes' : 'Produits';
 const dateDuJour = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
 
-function afficher(html, nom = '') { ecranCourant = nom; document.querySelector('.toast-zone')?.remove(); app.innerHTML = html; app.scrollTop = 0; }
+function afficher(html, nom = '') { ecranCourant = nom; document.querySelector('.toast-zone')?.remove(); app.innerHTML = html; app.scrollTop = 0; apresAffichage(nom); }
 
 function resumeDonnees() {
   const n = Object.keys(etat.produits).length;
@@ -112,6 +116,15 @@ async function accueil() {
     + bandeauMessages()
     + (nbVides ? `<button class="ligne" data-action="rup-liste" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico rap-ico--alerte">${icone('alerte')}</div><div class="ligne__txt"><div class="ligne__titre">${nbVides} rayon${nbVides > 1 ? 's' : ''} vide${nbVides > 1 ? 's' : ''}</div><div class="ligne__detail">Signalé${nbVides > 1 ? 's' : ''} par l'équipe</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>` : '');
   const ram = await tuileRamadan(), refaire = aRefaire().length, lundi = new Date().getDay() === 1, invRapport = estAdmin() && await rapportPret().catch(() => false);
+  if (grandAvecNav()) {
+    afficher(ecranTableauBord({
+      bonjour: u ? `Bonjour ${u.prenom}` : 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), enTete, chiffres: cache ? '' : carteVentes(), rapport: cache ? '' : ligneRapport(),
+      messages: apercuNonLus(4), nonLus: nonLus(), liste: etat.liste, extra: ram + `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>`,
+      aFaire: [...donneesHebdo().aFaire, ['fac-fichiers', "Prix en attente d'import", nbPrixAttente()], ['rup-liste', 'Rayons vides', nbVides]],
+      donnees: resumeDonnees(), liens: [['donnees', ventesNF() ? 'Mettre à jour les produits' : 'Mettre à jour les ventes'], ['reglages', 'Réglages']]
+    }), 'accueil');
+    return;
+  }
   afficher(ecranAccueil({
     extra: tuileMessages() + `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
       + (estAdmin() ? `<button class="tuile tuile--inventaire" data-action="mode" data-mode="inventaire">${icone('inventaire')}<div><b>Inventaire</b><span>${invRapport ? 'Rapport d\'étape prêt' : inventaireCourant() && !inventaireCourant().ferme ? 'En cours : suivi, rapport, clôture' : 'Compter à plusieurs, en direct'}</span></div></button>` : '')
@@ -129,7 +142,7 @@ async function ouvrirMode(m) {
   const dernier = await lire(m === 'achat' ? 'dernierAchat' : 'dernierMagasin', '');
   const p = dernier && trouver(dernier);
   const vide = !Object.keys(etat.produits).length;
-  afficher(`<div class="scr cb">${barreMode(m, '', true)}
+  const html = (`<div class="scr cb">${barreMode(m, '', true)}
   <div class="scr__corps">
     <h1 class="titre-1">${m === 'achat' ? 'Achat' : 'Magasin'}</h1>
     <input id="rech" class="champ" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chercher un produit par son nom" aria-label="Chercher un produit par son nom"${vide ? ' disabled' : ''}>
@@ -144,8 +157,12 @@ async function ouvrirMode(m) {
     ${m === 'achat' ? `<button class="ligne" data-action="liste" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('achat')}</div><div class="ligne__txt"><div class="ligne__titre">Ma liste d'achat</div><div class="ligne__detail">${etat.liste.length ? etat.liste.length + ' produit(s)' : 'Vide pour l\'instant'}</div></div></button>` : ''}
     </div>
   </div>
-  <div class="scr__bas"><button class="btn btn--principal${m === 'achat' ? ' btn--achat' : ''}" data-action="scanner">${icone('scan')}Scanner un produit</button></div></div>`, m);
+  <div class="scr__bas"><button class="btn btn--principal${m === 'achat' ? ' btn--achat' : ''}" data-action="scanner">${icone('scan')}Scanner un produit</button></div></div>`);
+  if (grandAvecNav()) afficher(ecranMaitreDetail({ mode: m, detail: html }), m); else afficher(html, m);
 }
+/** Grand écran (iPad, Mac) avec la navigation latérale : seulement pour le responsable relié, jamais en caisse, invité ou inventaire. */
+const peutNaviguer = () => estAdmin() && !modeCaisse() && !estInvite() && !estInventoriste();
+const grandAvecNav = () => estGrand() && peutNaviguer();
 
 app.addEventListener('input', e => {
   if (e.target.id !== 'rech') return;
@@ -188,8 +205,9 @@ function fiche(p) {
   const cache = gestionCachee(), ventesP = cache ? '' : blocFicheVentes(p);
   const partage = estInvite() ? '' : boutonRupture(p) + (mode === 'magasin' ? blocPrixFiche(p) : '');
   const extra = partage + ventesP + (cache ? '' : blocSouventAvec(p));
-  if (mode === 'achat') afficher(ecranFicheAchat(p, meta(), etat.reglages, { qui: navigator.onLine ? '' : 'Hors ligne', pict, extra }), 'fiche');
-  else afficher(ecranFicheMagasin(p, meta(), etat.reglages, { lectureSeule: true, pict, extra, cacherVentes: cache, actions: estInvite() ? '' : `<button class="btn btn--secondaire" data-action="etiquettes">${icone('imprimer', 'cb-ico cb-ico--24')}Voir la planche d'étiquettes</button>` }), 'fiche');
+  const vers = grandAvecNav() ? h => afficher(ecranMaitreDetail({ mode, choisi: p.e, detail: h }), 'fiche') : h => afficher(h, 'fiche');
+  if (mode === 'achat') vers(ecranFicheAchat(p, meta(), etat.reglages, { qui: navigator.onLine ? '' : 'Hors ligne', pict, extra }));
+  else vers(ecranFicheMagasin(p, meta(), etat.reglages, { lectureSeule: true, pict, extra, cacherVentes: cache, actions: estInvite() ? '' : `<button class="btn btn--secondaire" data-action="etiquettes">${icone('imprimer', 'cb-ico cb-ico--24')}Voir la planche d'étiquettes</button>` }));
   if (ventesP) completerFiche(p);
 }
 /** Version 12 : changer le prix de vente depuis la fiche (téléphone Caisse compris). Le prix part dans le fichier d'import StorePOS,
@@ -258,11 +276,18 @@ function liste() {
   afficher(`<div class="scr cb">${barreMode('achat', '', true)}
   <div class="scr__corps">
     <h1 class="titre-1">Ma liste d'achat</h1>
-    ${L.length ? L.map((x, i) => `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(x.lib))}</div><div class="ligne__detail">${esc(x.raison || '')}</div></div><b style="font:700 28px/1 var(--font-titre);color:var(--achat)">${x.qte}</b><button class="btn btn--discret" data-action="retirer" data-i="${i}" aria-label="Retirer">${icone('x', 'cb-ico cb-ico--24')}</button></div>`).join('')
+    ${L.length && grandAvecNav() ? tableauListe(L) : L.length ? L.map((x, i) => `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(x.lib))}</div><div class="ligne__detail">${esc(x.raison || '')}</div></div><b style="font:700 28px/1 var(--font-titre);color:var(--achat)">${x.qte}</b><button class="btn btn--discret" data-action="retirer" data-i="${i}" aria-label="Retirer">${icone('x', 'cb-ico cb-ico--24')}</button></div>`).join('')
       : `<div class="carte"><div class="titre-2">La liste est vide.</div><div class="note" style="margin-top:8px">En mode Achat, scanne un produit puis touche « Ajouter à ma liste ».</div></div>`}
   </div>
   <div class="scr__bas"><button class="btn btn--principal btn--achat" data-action="scanner-achat">${icone('scan')}Scanner en mode Achat</button>
   ${L.length ? `<button class="btn btn--secondaire" data-action="vider">Vider la liste</button>` : ''}</div></div>`, 'liste');
+}
+
+/** Grand écran : la liste d'achat en tableau triable (produit, fournisseur, quantité, pourquoi). */
+function tableauListe(L) {
+  return `<div class="carte tab-carte"><div class="tab-defile"><table class="tab tab-triable" data-tri-cle="liste"><thead><tr>${th(0, 'Produit')}${th(1, 'Fournisseur')}${th(2, 'Quantité', 'num', 'num')}${th(3, 'Pourquoi')}<th><span class="sr">Retirer</span></th></tr></thead><tbody>
+    ${L.map((x, i) => { const o = trouver(x.e) || {}; return `<tr><td><button class="tab-lien" data-action="ouvrir-fiche" data-e="${esc(x.e)}">${esc(joli(x.lib))}</button></td><td>${esc(o.four || '—')}</td><td class="num" data-v="${x.qte}"><b class="tab-qte">${x.qte}</b></td><td class="note">${esc(x.raison || '')}</td><td><button class="btn btn--discret" data-action="retirer" data-i="${i}" aria-label="Retirer ${esc(joli(x.lib))}">${icone('x', 'cb-ico cb-ico--24')}</button></td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
 }
 
 function reglages() {
@@ -661,6 +686,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerQui(); nomAppareil = nomApp(); fixerAppareil({ id: appareilId(), nom: nomAppareil });
   await chargerRuptures(); await chargerMessages();
   if (estAdmin()) await caissiersEnPersonnes();
+  installerGrand({
+    peutNaviguer, nomAppareil: () => nomApp(),
+    compteurs: () => ({ aTraiter: nouveaux(), messages: nonLus(), liste: etat.liste.length, refaire: aRefaire().length, inconnus: aIdentifier().length, rapport: !!rapportDuMatin() }),
+    ouvrirCode: code => { mode = 'magasin'; resultat(code); },
+    chercher: q => { rechercherMD(q); const i = app.querySelector('#md-rech'); if (i) { i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); } else ouvrirMode(MD.mode === 'achat' ? 'achat' : 'magasin'); },
+    changement: () => accueil()
+  });
   await accueil();
   demarrerSynchro();
   if (zoneVenue && (estInventoriste() || (estAdmin() && inventaireCourant() && !inventaireCourant().ferme))) { const z = zoneVenue; zoneVenue = ''; allerZone(z, nav); }
