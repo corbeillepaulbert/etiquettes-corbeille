@@ -1,0 +1,167 @@
+{
+  "langue": "fr",
+  "nom": "Français",
+  "dir": "ltr",
+  "LISEZMOI": "Textes de l'Aide en français (la référence). [[Nom du bouton]] : nom exact d'un bouton de PILOT, affiché en vert entre guillemets. Une phrase par étape, dans l'ordre des captures de fiches.json.",
+  "ui": {
+    "titre": "Aide",
+    "titreListe": "Comment faire ?",
+    "fermer": "Fermer l'aide",
+    "langue": "Langue de l'aide",
+    "pourCetEcran": "Pour cet écran",
+    "autres": "Les autres fiches",
+    "toutes": "Toutes les fiches",
+    "decouvrir": "Découvrir PILOT en 1 minute",
+    "reussi": "Quand c'est réussi",
+    "retourFiches": "Retour aux fiches",
+    "capture": "Capture de l'étape",
+    "relire": "Traduction à faire relire",
+    "signaler": "Signaler une erreur de traduction",
+    "quoiFaux": "Qu'est-ce qui ne va pas ? (facultatif)",
+    "envoyer": "Envoyer au responsable",
+    "suivant": "Suivant",
+    "passer": "Passer",
+    "cestParti": "C'est parti"
+  },
+  "fiches": {
+    "scanner": {
+      "titre": "Scanner un produit et lire son prix",
+      "etapes": [
+        "Sur l'accueil, touche [[Magasin]].",
+        "Touche [[Scanner un produit]]. Tu peux aussi chercher le produit par son nom.",
+        "Vise le code-barres dans le cadre. S'il ne passe pas, touche [[Taper]] et écris les chiffres du code.",
+        "La fiche s'ouvre : le prix en caisse est écrit en grand."
+      ],
+      "reussi": "Tu vois le nom du produit et son prix en caisse. Si c'est écrit « Prix à définir », demande le prix au responsable : n'invente jamais un prix.",
+      "astuce": "Téléphone en mode caisse (un seul écran) : touche [[Scanner un produit]], le prix s'affiche tout de suite."
+    },
+    "planche": {
+      "titre": "Faire une planche d'étiquettes et l'imprimer",
+      "etapes": [
+        "Sur l'accueil, touche [[Étiquettes]].",
+        "Touche [[Scanner pour étiqueter]].",
+        "Scanne les produits l'un après l'autre, puis touche [[Terminé]].",
+        "Vérifie la planche (24 étiquettes par feuille A4), puis touche [[Créer le PDF]].",
+        "Touche [[Partager]], puis « Imprimer » sur l'iPhone. Papier A4, taille réelle (100 %)."
+      ],
+      "reussi": "La carte « PDF prêt » s'affiche, et la planche est notée dans « Dernières planches » avec ton prénom.",
+      "astuce": "Tu peux aussi ajouter un produit par son nom, sous « Ajouter par le nom ». Touche une étiquette de la liste pour la changer ou la retirer."
+    },
+    "prix": {
+      "titre": "Changer un prix de vente",
+      "etapes": [
+        "Scanne le produit. Sur sa fiche, sous « Changer le prix de vente », écris le nouveau prix (par exemple 3,20).",
+        "Touche [[Changer]].",
+        "Le bandeau dit que le prix est « en attente d'import » et que l'étiquette est ajoutée à la planche. Tu as 6 secondes pour toucher [[Annuler]].",
+        "Le prix part dans le [[Fichier d'import]] : c'est le responsable qui l'importe dans StorePOS. Tant qu'il ne l'a pas fait, la caisse garde l'ancien prix."
+      ],
+      "reussi": "Sur la fiche : « Nouveau prix en attente d'import » avec ton prénom. La nouvelle étiquette attend sur la planche : imprime-la et mets-la en rayon.",
+      "astuce": "PILOT n'écrit jamais dans la caisse. Le gérant voit qui a changé quel prix avant d'importer le fichier."
+    },
+    "refaire": {
+      "titre": "Refaire une étiquette",
+      "etapes": [
+        "Ouvre [[Étiquettes]]. La carte orange dit combien d'étiquettes sont à refaire (prix changé, nouvelle fiche ou Top vente).",
+        "Touche [[Voir pourquoi]] pour voir chaque produit et la raison. [[Ignorer]] l'enlève de la liste.",
+        "Reviens à la planche et touche [[Mettre les 2 sur la planche]] (le chiffre change selon le nombre).",
+        "Touche [[Créer le PDF]] et imprime comme une planche. Remplace les anciennes étiquettes en rayon."
+      ],
+      "reussi": "La carte orange disparaît : une étiquette sort de la liste dès que son PDF est fabriqué.",
+      "astuce": "Étiquette abîmée ou perdue : touche [[Scanner pour étiqueter]] et scanne le produit, elle s'ajoute à la planche."
+    },
+    "inconnu": {
+      "titre": "Produit inconnu en caisse",
+      "etapes": [
+        "Tu scannes et l'écran dit « Code inconnu » : ce produit n'a pas encore de fiche dans la caisse.",
+        "Le code est noté tout seul dans [[Produits inconnus]] : le responsable va créer la fiche.",
+        "Pour le client : lis le prix sur l'étiquette du rayon, ou demande-le au responsable dans [[Messages]] avec [[Joindre un produit]]. N'invente jamais un prix.",
+        "Téléphone en mode caisse : l'écran dit « Pas en caisse ». Tape ton code PIN et touche [[Signaler au responsable]]."
+      ],
+      "reussi": "Mode caisse : « Merci … : le responsable a reçu le code ». Sinon, le produit apparaît dans « Produits inconnus » sur l'accueil.",
+      "astuce": "Si le produit vient d'être créé dans la caisse, le responsable met à jour les produits et le code devient connu."
+    },
+    "rayon-vide": {
+      "titre": "Signaler un rayon vide",
+      "etapes": [
+        "Scanne le produit (ou cherche-le par son nom dans [[Magasin]]). Sur sa fiche, touche [[Rayon vide]].",
+        "La fiche dit « Rayon vide, signalé par » avec ton prénom et l'heure. [[Annuler]] pendant 6 secondes si tu t'es trompé.",
+        "Tous les téléphones le voient : l'accueil affiche « 1 rayon vide ». Le responsable le voit aussi dans le rapport du matin et le Conseil d'achat.",
+        "Quand le produit est remis, touche [[Remis en rayon]] (dans la liste des rayons vides ou sur la fiche)."
+      ],
+      "reussi": "Le rayon vide est sur l'accueil de tous les téléphones, avec ton prénom.",
+      "astuce": "Pas besoin d'écrire un message en plus : le rayon vide suffit."
+    },
+    "messages": {
+      "titre": "Envoyer un message, joindre un produit ou une photo, cocher une tâche",
+      "etapes": [
+        "Sur l'accueil, touche [[Messages]].",
+        "Choisis à qui : [[Magasin]] (tout le monde) ou un prénom. Écris ton message.",
+        "Pour montrer un produit : [[Joindre un produit]] et scanne-le. Pour une photo : [[Joindre une photo]]. Photographie des produits ou des étagères, jamais des personnes.",
+        "Pour demander quelque chose : coche « C'est une chose à faire » et choisis « Pour qui ? ».",
+        "Touche [[Envoyer]] : ton message arrive sur tous les téléphones du magasin, avec ton prénom.",
+        "Quand la chose est faite, touche [[Fait]] sous le message : ton prénom et l'heure s'affichent."
+      ],
+      "reussi": "Ton message est dans le fil avec ton prénom. Une tâche faite affiche « fait par » et le prénom.",
+      "astuce": "Le téléphone ne sonne pas quand l'appli est fermée. Pour un message urgent, touche aussi [[Envoyer aussi sur WhatsApp]]."
+    },
+    "prenom": {
+      "titre": "Choisir ton prénom et ton code sur le téléphone Caisse",
+      "etapes": [
+        "En haut de l'accueil, touche [[Qui es-tu ?]] (ou le prénom affiché).",
+        "Touche ton prénom dans la liste.",
+        "Tape ton code PIN (donné par le responsable) et touche [[C'est moi]].",
+        "« Bonjour » et ton prénom s'affichent : chaque prix changé, planche, rayon vide et message portera ton prénom."
+      ],
+      "reussi": "Ton prénom est écrit en haut de l'accueil.",
+      "astuce": "Quand tu pars, touche ton prénom puis [[Personne en particulier]], pour que la personne suivante choisisse le sien. Code oublié : demande au responsable."
+    },
+    "inventaire": {
+      "titre": "Compter pendant l'inventaire",
+      "etapes": [
+        "Ouvre le lien d'inventaire envoyé par le responsable. Tape ton prénom et le code du jour (6 chiffres, sur l'écran du gérant), puis touche [[Entrer dans l'inventaire]].",
+        "Touche la sous-zone où tu comptes. Si une feuille avec un QR est posée, touche [[Scanner le QR de la sous-zone]].",
+        "Touche [[Scanner un produit]] et scanne-le.",
+        "Tape la quantité (à l'unité) puis touche [[Valider et scanner le suivant]].",
+        "Quand toute la sous-zone est comptée, touche [[J'ai fini cette sous-zone]]. Une erreur ? [[Corriger]] à côté du comptage."
+      ],
+      "reussi": "La sous-zone est marquée « Finie » avec ton prénom, sur ton téléphone et chez le gérant.",
+      "astuce": "Le téléphone s'efface tout seul à la fin de la journée. Ne touche pas [[Quitter l'inventaire]] tant que des comptages attendent d'être envoyés."
+    },
+    "sans-reseau": {
+      "titre": "Que faire sans réseau",
+      "etapes": [
+        "La pastille en haut dit « Hors ligne » (et combien de changements attendent).",
+        "Continue : scanner, lire un prix, faire des étiquettes, changer un prix, signaler un rayon vide, écrire un message, tout marche.",
+        "Au retour du réseau, tout part tout seul : la pastille repasse à « À jour ».",
+        "Inventaire : le bandeau dit combien de comptages attendent. Ils partiront tout seuls, ne quitte pas l'inventaire avant."
+      ],
+      "reussi": "La pastille affiche « À jour » : tous les téléphones ont reçu ton travail.",
+      "astuce": "Les photos des messages partent aussi au retour du réseau."
+    },
+    "annuler": {
+      "titre": "Annuler un geste",
+      "etapes": [
+        "Après chaque changement, un bandeau noir s'affiche en haut avec [[Annuler]].",
+        "Touche [[Annuler]] dans les 6 secondes : tout revient comme avant.",
+        "Après 6 secondes, fais le geste inverse : [[Remis en rayon]], [[Pas encore fait]], retirer l'étiquette de la planche, ou remettre le bon prix."
+      ],
+      "reussi": "L'écran est revenu comme avant ton geste.",
+      "astuce": "Un prix envoyé par erreur dans le fichier d'import : préviens le responsable avant qu'il l'importe."
+    },
+    "qui-demander": {
+      "titre": "À qui demander",
+      "etapes": [
+        "D'abord cette aide : touche le bouton [[Aide]] (ou « ? » en haut de l'écran).",
+        "Prix, produit inconnu, code PIN, téléphone qui ne marche plus : le responsable. Écris-lui dans [[Messages]] en touchant son prénom.",
+        "Urgent : sous ton message, touche [[Envoyer aussi sur WhatsApp]]."
+      ],
+      "reussi": "Ton message est parti avec ton prénom : le responsable le voit sur son téléphone.",
+      "astuce": "Rayon, réception, comptage : le référent terrain. Caisse et checklist du matin : le caissier principal. Prix d'achat : Papa."
+    }
+  },
+  "decouverte": [
+    { "titre": "Scanner", "texte": "Touche [[Magasin]] puis [[Scanner un produit]] : le prix en caisse s'affiche en grand." },
+    { "titre": "Étiquettes", "texte": "[[Étiquettes]], puis [[Scanner pour étiqueter]] : la planche se remplit. [[Créer le PDF]] et imprime." },
+    { "titre": "Prix", "texte": "Sur la fiche, écris le nouveau prix et touche [[Changer]]. Il part dans le fichier d'import du responsable, et l'étiquette sur la planche." }
+  ]
+}

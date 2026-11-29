@@ -59,3 +59,9 @@
   --largeur-feuille:560px;      /* feuilles (saisie, choix) affichées en fenêtre au centre */
   --survol:#14532F0F;           /* fond d'une ligne survolée à la souris */
 }
+/* Aide en 4 langues — ajouté à la main en session 15 (dimanche), à reporter dans tokens.json au prochain export du système graphique. */
+:root{
+  --font-aide-rtl:-apple-system,"SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,"Segoe UI","DejaVu Sans",system-ui,sans-serif; /* arabe et persan : polices système qui couvrent ces écritures */
+  --aide-capture-max:340px;     /* largeur d'une capture d'écran dans une fiche (iPhone) */
+  --aide-largeur-max:760px;     /* largeur de l'Aide sur iPad et Mac */
+}

@@ -39,3 +39,9 @@ export async function ajouterPersonne(prenom, role = 'equipe') {
 }
 export async function retirerPersonne(id) { const avant = P[id]; const Q = { ...P }; delete Q[id]; P = Q; await ecrire('personnes', P); return async () => { P = { ...P, [id]: avant }; await ecrire('personnes', P); }; }
 export async function choisir(id) { U = id && P[id] ? { id, prenom: P[id].prenom } : null; await ecrireSansSuivi('utilisateur', U); return U; }
+/** Langue de l'Aide choisie par une personne (session 15) : rangée avec la personne, donc la même sur les trois téléphones. */
+export const langueDe = id => (id && P[id] && P[id].langue) || '';
+export async function fixerLangue(id, langue) {
+  if (!id || !P[id] || P[id].langue === langue) return;
+  P = { ...P, [id]: { ...P[id], langue } }; await ecrire('personnes', P);
+}

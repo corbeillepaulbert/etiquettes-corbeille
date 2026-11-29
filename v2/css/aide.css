@@ -1,0 +1,64 @@
+/* Aide intégrée en 4 langues (session 15). Uniquement les variables de tokens.css. Propriétés logiques (inline-start / end) :
+   en arabe et en persan (dir="rtl"), la mise en page se retourne toute seule. */
+.mode__aide{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:var(--rayon-plein);background:#FFFFFF26;color:#fff;border:0;font:800 24px/1 var(--font-titre);cursor:pointer}
+.mode .mode__qui{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aide-rond{display:inline-flex;align-items:center;gap:var(--espace-2);min-height:var(--cible-min);padding:0 var(--espace-4) 0 var(--espace-2);border-radius:var(--rayon-plein);border:2px solid var(--trait-controle);background:var(--carte);color:var(--corbeille);font:700 18px/22px var(--font-texte);cursor:pointer;flex:none}
+.aide-rond span{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--rayon-plein);background:var(--corbeille);color:#fff;font:800 20px/1 var(--font-titre)}
+.accueil__haut:has(.aide-rond){flex-wrap:wrap}
+.aide-carte{display:grid;gap:var(--espace-3);box-shadow:inset 0 0 0 2px var(--corbeille),var(--ombre-carte)}
+.aide-carte__haut{display:flex;gap:var(--espace-3);align-items:flex-start}
+.aide-carte__haut .cb-ico{color:var(--corbeille);margin-top:2px}
+
+.aide-plein{position:fixed;inset:0;z-index:45;background:var(--papier);display:flex;justify-content:center}
+.aide-boite{display:flex;flex-direction:column;width:100%;max-width:var(--aide-largeur-max);height:100%;padding-top:env(safe-area-inset-top)}
+.aide-boite[dir="rtl"]{font-family:var(--font-aide-rtl)}
+.aide-boite[dir="rtl"] .aide-titre,.aide-boite[dir="rtl"] .aide-sous-titre,.aide-boite[dir="rtl"] .aide-barre__titre{font-family:var(--font-aide-rtl)}
+.aide-boite[dir="rtl"] .aide-chevron{transform:scaleX(-1)}
+.aide-barre{flex:none;display:flex;align-items:center;gap:var(--espace-3);min-height:64px;padding:0 var(--espace-4);background:var(--corbeille);color:#fff}
+.aide-barre__titre{flex:1;font:700 20px/26px var(--font-titre)}
+.aide-barre__fermer{width:48px;height:48px;display:grid;place-items:center;border-radius:var(--rayon-plein);background:#FFFFFF26;color:#fff;border:0;cursor:pointer}
+.aide-langues{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--espace-2);padding:var(--espace-3) var(--espace-4);border-bottom:1px solid var(--trait);background:var(--papier)}
+.aide-langue{min-height:var(--cible-min);border-radius:var(--rayon-m);border:0;background:var(--carte);color:var(--encre);box-shadow:inset 0 0 0 2px var(--trait-controle);font:600 18px/22px var(--font-texte);cursor:pointer;padding:0 var(--espace-2)}
+.aide-langue[dir="rtl"]{font-family:var(--font-aide-rtl)}
+.aide-langue--actif{background:var(--corbeille);color:#fff;box-shadow:none}
+.aide-corps{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:var(--espace-4);display:flex;flex-direction:column;gap:var(--espace-4);font-size:18px;line-height:28px}
+.aide-bas{flex:none;display:grid;gap:var(--espace-3);padding:var(--espace-3) var(--espace-4) calc(var(--espace-4) + env(safe-area-inset-bottom));border-top:1px solid var(--trait);background:var(--papier)}
+.aide-titre{font:700 26px/34px var(--font-titre);margin:0}
+.aide-sous-titre{font:600 20px/26px var(--font-titre);margin:var(--espace-2) 0 0;color:var(--encre-2)}
+.aide-texte{margin:0;font-size:20px;line-height:30px}
+.aide-relire{display:flex;gap:var(--espace-3);padding:var(--espace-3) var(--espace-4);border-radius:var(--rayon-m);background:var(--alerte-fond);color:var(--alerte);font-weight:600;font-size:18px;line-height:26px}
+.aide-liste{display:grid;gap:var(--espace-2)}
+.aide-ligne{display:flex;align-items:center;gap:var(--espace-3);min-height:64px;width:100%;padding:var(--espace-3) var(--espace-4);border:0;border-radius:var(--rayon-m);background:var(--carte);box-shadow:var(--ombre-carte);color:var(--encre);font-family:inherit;font-weight:600;font-size:19px;line-height:26px;text-align:start;cursor:pointer}
+.aide-ligne__titre{flex:1}
+.aide-ligne .cb-ico{color:var(--corbeille)}
+.aide-ligne--decouvrir{box-shadow:inset 0 0 0 2px var(--corbeille)}
+.aide-bouton{display:inline-block;font-family:var(--font-texte);font-weight:700;color:var(--corbeille);white-space:nowrap;unicode-bidi:isolate}
+.aide-titre .aide-bouton,.aide-ligne .aide-bouton{white-space:normal}
+.aide-trad{color:var(--encre-2)}
+.aide-etapes{list-style:none;margin:0;padding:0;display:grid;gap:var(--espace-5)}
+.aide-etape{display:grid;gap:var(--espace-3);justify-items:center}
+.aide-etape__texte{display:flex;gap:var(--espace-3);align-items:flex-start;width:100%;font-size:19px;line-height:28px}
+.aide-num{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--rayon-plein);background:var(--corbeille);color:#fff;font:700 19px/1 var(--font-texte)}
+.aide-boite[lang="fa"] .aide-num{font-family:var(--font-aide-rtl)}
+.aide-capture{display:block;width:100%;max-width:var(--aide-capture-max);height:auto;border-radius:var(--rayon-l);box-shadow:var(--ombre-carte);border:1px solid var(--trait);background:var(--carte)}
+.aide-capture--grande{align-self:center}
+.aide-reussi,.aide-astuce{display:flex;gap:var(--espace-3);padding:var(--espace-4);border-radius:var(--rayon-m);font-size:18px;line-height:27px}
+.aide-reussi{background:var(--succes-fond);color:var(--succes)}
+.aide-reussi b{display:block}
+.aide-reussi span{color:var(--encre)}
+.aide-astuce{background:var(--carte);box-shadow:var(--ombre-carte)}
+.aide-astuce .cb-ico{color:var(--achat)}
+.aide-btn-signaler{width:100%;min-height:var(--cible-principale);white-space:normal;line-height:24px;padding:var(--espace-2) var(--espace-4)}
+.aide-signaler{display:grid;gap:var(--espace-3);padding:var(--espace-4);border-radius:var(--rayon-m);background:var(--carte);box-shadow:var(--ombre-carte)}
+.aide-signaler .btn{white-space:normal;line-height:24px}
+.aide-points{display:flex;justify-content:center;gap:var(--espace-2)}
+.aide-points span{width:12px;height:12px;border-radius:var(--rayon-plein);background:var(--trait-controle)}
+.aide-points .aide-point--actif{background:var(--corbeille);width:32px}
+@media (min-width:700px) and (min-height:560px){
+  .aide-plein{background:var(--voile)}
+  .aide-boite{background:var(--papier);box-shadow:var(--ombre-feuille)}
+  .aide-langues{grid-template-columns:repeat(4,1fr)}
+  .aide-etapes{grid-template-columns:repeat(auto-fill,minmax(var(--colonne-min),1fr))}
+  .aide-etape{align-content:start}
+}
+.aide-ecran{font-family:var(--font-texte);font-weight:600;unicode-bidi:isolate}

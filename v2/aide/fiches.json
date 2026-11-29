@@ -1,0 +1,30 @@
+{
+  "LISEZMOI": "Structure de l'Aide (même pour les 4 langues). Une capture par étape, dans l'ordre. « ecrans » : écrans de PILOT où la fiche est proposée en premier (« Pour cet écran »). « public » : téléphones particuliers qui voient la fiche (caisse = mode caisse, invite = mode invité, inventaire = téléphone d'inventaire) ; les téléphones du magasin voient toutes les fiches. Captures refaites par outils/tests/captures-aide.mjs.",
+  "fiches": [
+    { "id": "scanner", "ecrans": ["accueil", "magasin", "achat", "fiche", "caisse"], "public": ["caisse"],
+      "captures": ["scanner-1.jpg", "scanner-2.jpg", "scanner-3.jpg", "scanner-4.jpg"] },
+    { "id": "planche", "ecrans": ["etiquettes", "accueil"], "public": ["invite"],
+      "captures": ["planche-1.jpg", "planche-2.jpg", "planche-3.jpg", "planche-4.jpg", "planche-5.jpg"] },
+    { "id": "prix", "ecrans": ["fiche", "facture-fichiers"], "public": [],
+      "captures": ["prix-1.jpg", "prix-2.jpg", "prix-3.jpg", "prix-4.jpg"] },
+    { "id": "refaire", "ecrans": ["etiquettes", "etiq-refaire"], "public": [],
+      "captures": ["refaire-1.jpg", "refaire-2.jpg", "refaire-3.jpg", "refaire-4.jpg"] },
+    { "id": "inconnu", "ecrans": ["caisse", "inconnus", "magasin"], "public": ["caisse"],
+      "captures": ["inconnu-1.jpg", "inconnu-2.jpg", "inconnu-3.jpg", "inconnu-4.jpg"] },
+    { "id": "rayon-vide", "ecrans": ["fiche", "ruptures"], "public": [],
+      "captures": ["rayon-vide-1.jpg", "rayon-vide-2.jpg", "rayon-vide-3.jpg", "rayon-vide-4.jpg"] },
+    { "id": "messages", "ecrans": ["messages"], "public": [],
+      "captures": ["messages-1.jpg", "messages-2.jpg", "messages-3.jpg", "messages-4.jpg", "messages-5.jpg", "messages-6.jpg"] },
+    { "id": "prenom", "ecrans": ["qui", "accueil"], "public": [],
+      "captures": ["prenom-1.jpg", "prenom-2.jpg", "prenom-3.jpg", "prenom-4.jpg"] },
+    { "id": "inventaire", "ecrans": ["inv-*"], "public": ["inventaire"],
+      "captures": ["inventaire-1.jpg", "inventaire-2.jpg", "inventaire-3.jpg", "inventaire-4.jpg", "inventaire-5.jpg"] },
+    { "id": "sans-reseau", "ecrans": ["inv-*"], "public": ["caisse", "invite", "inventaire"],
+      "captures": ["sans-reseau-1.jpg", "sans-reseau-2.jpg", "sans-reseau-3.jpg", "sans-reseau-4.jpg"] },
+    { "id": "annuler", "ecrans": [], "public": ["caisse", "invite", "inventaire"],
+      "captures": ["annuler-1.jpg", "annuler-2.jpg", "annuler-3.jpg"] },
+    { "id": "qui-demander", "ecrans": [], "public": ["caisse", "invite", "inventaire"],
+      "captures": ["qui-demander-1.jpg", "qui-demander-2.jpg", "qui-demander-3.jpg"] }
+  ],
+  "decouverte": ["scanner-4.jpg", "planche-4.jpg", "prix-3.jpg"]
+}

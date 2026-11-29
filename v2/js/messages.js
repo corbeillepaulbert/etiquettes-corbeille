@@ -192,3 +192,15 @@ export async function actionMessages(a, b, nav) {
   }
   return false;
 }
+
+/** Session 15 : un message écrit par l'appli elle-même (« Signaler une erreur de traduction » dans l'Aide), au responsable s'il est
+ *  dans les personnes du magasin, sinon dans le fil Magasin. Renvoie le destinataire et de quoi annuler. */
+export async function envoyerAuResponsable(texte) {
+  if (!estAdmin()) return null;
+  const r = personnes().find(p => p.role === 'responsable' && p.id !== quiId());
+  const a = r ? r.id : MAGASIN;
+  const id = 'm-' + Date.now().toString(36) + '-' + hasard().slice(0, 6);
+  M = { ...M, [id]: { de: quiId(), deNom: quiNom(), a, aNom: r ? r.prenom : 'Magasin', texte: String(texte).slice(0, 1000), t: new Date().toISOString() } };
+  await ecrire('messages', M);
+  return { a: r ? r.prenom : 'Magasin', defaire: async () => { const Q = { ...M }; delete Q[id]; M = Q; await ecrire('messages', M); } };
+}
