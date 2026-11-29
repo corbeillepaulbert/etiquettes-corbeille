@@ -10,6 +10,7 @@ import { besoinsAchat, carteExports, brancherBesoins, actionBesoins } from './be
 import { ouvrirScanner } from './moteur/scan.js';
 import { nePlusRacheter, decision } from './decisions.js';
 import { classeDe, pastilleABC, classementABC } from './abc.js';
+import { blocRuptures } from './ruptures.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SN = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]/g, '');
@@ -52,6 +53,7 @@ function ecranFournisseurs(nav) {
   const sans = n(SANS);
   nav.afficher(`<div class="scr cb">${barreMode('achat', 'Conseil d\'achat', true)}<div class="scr__corps">
     <h1 class="titre-1">Conseil d'achat</h1>
+    ${blocRuptures()}
     <div class="note">Choisis le fournisseur : l'appli prépare ce qu'il faut prendre pour un mois (une semaine pour la crèmerie), sans dépasser les dates limites.</div>
     ${L.map(f => `<button class="ligne" data-action="cons-four" data-f="${esc(f.nom)}" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('achat')}</div><div class="ligne__txt"><div class="ligne__titre">${esc(f.nom)}</div><div class="ligne__detail">${n(f.nom)} produits</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>`).join('')}
     ${sans ? `<button class="ligne" data-action="cons-four" data-f="${SANS}" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('boite')}</div><div class="ligne__txt"><div class="ligne__titre">Sans fournisseur dans StorePOS</div><div class="ligne__detail">${sans} produits (souvent achetés chez Metro ou Promocash)</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>` : ''}
@@ -74,6 +76,7 @@ async function ecranConseil(nav, message = '') {
   nav.afficher(`<div class="scr cb" data-ecran="conseil">${barreMode('achat', nomF, true)}<div class="scr__corps">
     <h1 class="titre-1">${esc(nomF)}</h1>
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${message}</span></div>` : ''}
+    ${blocRuptures('Rayons vides chez ce fournisseur', o => duFournisseur(o, choix))}
     ${carteExports(besoins, 'Pour calculer le conseil d\'achat')}
     ${P4 ? `<div class="bandeau bandeau--alerte">${icone('alerte', 'cb-ico cb-ico--24')}<span>Stock pas fiable avant l'inventaire : les quantités viennent des ventes des 4 dernières semaines (${P4.du.split('-').reverse().join('/')} → ${P4.au.split('-').reverse().join('/')}).</span></div>
       ${classementABC() ? `<div class="inv-puces">${[['', `Tout (${tousPrendre.length})`], ['A', 'A seulement'], ['AB', 'A et B']].map(([k, t]) => `<button class="inv-puce${filtreABC === k ? ' inv-puce--actif' : ''}" data-action="cons-abc" data-k="${k}">${t}</button>`).join('')}</div>` : ''}

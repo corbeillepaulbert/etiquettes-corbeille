@@ -5,7 +5,8 @@ Ils ne contiennent aucun secret : la clé et l'adresse `/exec` sont factices. Au
 
 ## Préparer
 
-1. Servir le dépôt : `python3 -m http.server 8766` depuis la racine (les tests ouvrent `http://localhost:8766/v2/`).
+1. Servir le dépôt : `python3 -m http.server 8766` depuis la racine (les tests ouvrent `http://localhost:8766/v2/`),
+   ou lancer le test avec son propre petit serveur : `node outils/tests/lancer.mjs test-trois-telephones.mjs`.
 2. Playwright : `/opt/npm-tools/node_modules/playwright`, Chrome : `/usr/bin/google-chrome` (à adapter si besoin).
 3. Données réelles, à télécharger depuis le Drive du magasin (jamais à committer) dans `/home/claude/data/` :
    - `produits.xlsx` : dernier export produits de `APPLI ETIQUETTES CORBEILLE › EXPORTS STOREPOS` ;
@@ -26,6 +27,7 @@ puis `violations` (appels Drive interdits sur un dossier en lecture seule) et `e
 `test-panier.mjs` le panier et les produits achetés ensemble (cas construits : phrase « plus de clients ou des clients qui achètent plus » dans tous les cas, évidences mises de côté, seuils, idées ; script version 11 : taille des paniers recomptée dans les lignes brutes, résumés « #9 » refaits seulement par le déclencheur ; l'appli : mois recoupés avec les lignes brutes, première paire recoupée ticket par ticket, filtre par rayon, « Souvent acheté avec » sur la fiche, accès depuis Mon objectif, hors ligne).
 `test-pertes.mjs` l'étude des pertes sur les fruits et légumes (cas construits : facture / avoir / bon de livraison ignoré, section Metro, kilos et pièces, sacs de 5 kg, fiche sûre ou rien ; puis les vraies factures Agrifresh et Metro de septembre à novembre dans un FACTURES ACHAT simulé en lecture seule, avec un doublon, un bon de livraison et un relevé à ignorer : banane, tomate et sac d'oignons recoupés avec pdftotext et les lignes de tickets brutes, seconde étude sans relire les PDF, hors ligne) ; il demande `/home/claude/data/factures/pertes/*.pdf` (factures Agrifresh et avoirs, factures Metro des 12 dernières semaines, copiées de FACTURES ACHAT, nommées `AAAA-MM-JJ_AGRIFRESH_FACTURE_<n°>.pdf`, `…_AVOIR_<n°>.pdf`, `AAAA-MM-JJ_METRO_FACTURE_<i>.pdf`) et les tickets de septembre à novembre.
 `test-facture.mjs` et `test-correctifs.mjs` demandent aussi `/home/claude/data/factures/metro-2026-08-15.pdf` et `agrifresh-2026-11-20.pdf` (copiés de FACTURES ACHAT, lecture seule ; `test-facture` lit `/tmp/fac-metro.pdf`).
+`test-trois-telephones.mjs` (script version 12) simule les trois téléphones (Papa 375, Moi 402, Caisse 414 points, trois bases IndexedDB) avec le faux Drive : appareils nommés et liste dans Réglages, personnes partagées sans PIN, « Qui es-tu ? » avec PIN sur Caisse, prix et planche changés en même temps, même prix changé sur deux téléphones, hors ligne puis retour (pastille), suppression contre modification dans les deux sens, « 2 prix changés aujourd'hui par Ahmed », planche imprimée avec le prénom, rayon vide (accueil, Conseil d'achat, « Remis en rayon »), messages lus / non lus par personne, produit joint, tâche cochée, photo réduite à 800 px, option qui cache les ventes, débordements, texte de 18 px et cibles de 48 px aux trois largeurs, appareil coupé (refusé même avec la clé, téléphone effacé, puis rétabli sans rien perdre). Il ne demande que `produits.xlsx` et `ventes.xlsx`.
 `test-identique.mjs` vérifie que la planche d'étiquettes V2 est identique au pixel près à celle de la V1.
 
 Certains tests datent leurs attentes (exports « des 4 dernières semaines ») : si un test échoue seulement à cause de la date, refaire ses fichiers de test.

@@ -66,9 +66,10 @@ function enTeteProduit(p, c, pict = 'pot') {
   return `<div class="produit"><div class="vignette">${icone(pict)}</div><div><h2 class="titre-2">${esc(joli(p.lib))}</h2><div class="note">${esc(rayon(p))}</div></div></div>${pills.length ? `<div class="pastilles">${pills.join('')}</div>` : ''}`;
 }
 
-export function carteMagasin(p, meta, reglages, { pict = 'pot' } = {}) {
+export function carteMagasin(p, meta, reglages, { pict = 'pot', cacherVentes = false } = {}) {
   const c = calculAchat(p, meta, reglages);
   const m = marge(p);
+  if (cacherVentes) return `<div class="carte" style="display:grid;gap:16px">${enTeteProduit(p, c, pict)}<div class="grand-prix"><b>${euros(p.prix)}</b><span class="note">prix en caisse</span></div></div>`;
   return `<div class="carte" style="display:grid;gap:16px">
       ${enTeteProduit(p, c, pict)}
       <div class="grand-prix"><b>${euros(p.prix)}</b><span class="note">prix en caisse</span></div>
@@ -79,17 +80,17 @@ export function carteMagasin(p, meta, reglages, { pict = 'pot' } = {}) {
     </div>`;
 }
 
-export function ecranFicheMagasin(p, meta, reglages, { qui = '', lectureSeule = true, pict = 'pot', extra = '' } = {}) {
+export function ecranFicheMagasin(p, meta, reglages, { qui = '', lectureSeule = true, pict = 'pot', extra = '', actions = '', cacherVentes = false } = {}) {
   const c = calculAchat(p, meta, reglages);
   return `<div class="scr cb">
   ${barreMode('magasin', qui, true)}
   <div class="scr__corps">
-    ${carteMagasin(p, meta, reglages, { pict })}
+    ${carteMagasin(p, meta, reglages, { pict, cacherVentes })}
     ${extra}
-    ${blocVentes(c, 'magasin')}
+    ${cacherVentes ? '' : blocVentes(c, 'magasin')}
   </div>
   <div class="scr__bas">
-    ${lectureSeule ? `<div class="note" style="text-align:center">Pour changer le prix ou imprimer : l'appli actuelle, pour l'instant.</div>` : `<button class="btn btn--principal">${icone('imprimer')}Imprimer l'étiquette</button>`}
+    ${actions || (lectureSeule ? `<div class="note" style="text-align:center">Pour changer le prix ou imprimer : l'appli actuelle, pour l'instant.</div>` : `<button class="btn btn--principal">${icone('imprimer')}Imprimer l'étiquette</button>`)}
     <button class="btn btn--secondaire" data-action="scanner">${icone('scan', 'cb-ico cb-ico--24')}Scanner un autre produit</button>
   </div>
 </div>`;

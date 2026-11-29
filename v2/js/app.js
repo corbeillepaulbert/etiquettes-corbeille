@@ -38,6 +38,18 @@ import { chargerPanier, actionPanier, lignePanier, blocSouventAvec } from './pan
 import { chargerPertes, actionPertes, lignePertes } from './pertes.js';
 import { chargerDecisions } from './decisions.js';
 import { chargerFiches, blocFicheVentes, completerFiche } from './fiche-ventes.js';
+// Version 12 : trois téléphones synchronisés, qui a fait quoi, messages, rayons vides.
+import './partages.js';
+import { demarrer as demarrerSynchro, synchroniser, pastille, surSynchro, reinitialiser as oublierSynchro } from './synchro.js';
+import { chargerQui, utilisateur, nomAppareil as nomApp, nommerAppareil, appareilId, quiNom } from './qui.js';
+import { chargerMessages, tuileMessages, bandeauMessages, actionMessages, envoyerPhotosEnAttente, ecranMessages } from './messages.js';
+import { chargerRuptures, boutonRupture, actionRuptures, ruptures } from './ruptures.js';
+import { blocAppareils, remplirAppareils, blocPersonnes, blocVerrou, brancherVerrou, actionAppareils, actionProtegee, ecranVerrou, gestionCachee } from './appareils.js';
+import { caissiersEnPersonnes } from './caisse.js';
+import { proposerPrix, modifsEnAttente } from './facture.js';
+import { ajouterEtiquettes, retirerEtiquettes } from './etiquettes.js';
+import { fixerAppareil, siCoupe } from './drive.js';
+import { auteur } from './synchro.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -45,7 +57,7 @@ let mode = 'magasin';
 let courant = null; // { produit, qte }
 let ecranCourant = 'accueil';
 let cacheAT = { derniere: null, elements: [] };
-let nomAppareil = '';
+let nomAppareil = ''; // nom de ce téléphone (Papa, Moi, Caisse) : qui.js le garde, cette copie sert aux factures « traitées »
 const heure = iso => iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
 let dernierJournal = '';
 /** Éléments de À traiter, filtrés sur les fournisseurs de la caisse. Le journal sort dans la console à chaque changement. */
@@ -95,17 +107,22 @@ async function accueil() {
       </div></div>`, 'accueil');
     return;
   }
+  const cache = gestionCachee(), nbVides = ruptures().length, u = utilisateur();
+  const enTete = `<div class="acc-qui">${estAdmin() ? `<button class="lien" data-action="qui">${icone('personne', 'cb-ico cb-ico--24')}${u ? esc(u.prenom) : 'Qui es-tu ?'}</button>` : ''}${pastille()}</div>`
+    + bandeauMessages()
+    + (nbVides ? `<button class="ligne" data-action="rup-liste" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico rap-ico--alerte">${icone('alerte')}</div><div class="ligne__txt"><div class="ligne__titre">${nbVides} rayon${nbVides > 1 ? 's' : ''} vide${nbVides > 1 ? 's' : ''}</div><div class="ligne__detail">Signalé${nbVides > 1 ? 's' : ''} par l'équipe</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>` : '');
   const ram = await tuileRamadan(), refaire = aRefaire().length, lundi = new Date().getDay() === 1, invRapport = estAdmin() && await rapportPret().catch(() => false);
   afficher(ecranAccueil({
-    extra: `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
+    extra: tuileMessages() + `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
       + (estAdmin() ? `<button class="tuile tuile--inventaire" data-action="mode" data-mode="inventaire">${icone('inventaire')}<div><b>Inventaire</b><span>${invRapport ? 'Rapport d\'étape prêt' : inventaireCourant() && !inventaireCourant().ferme ? 'En cours : suivi, rapport, clôture' : 'Compter à plusieurs, en direct'}</span></div></button>` : '')
       + `<button class="tuile tuile--semaine" data-action="hebdo">${icone('semaine')}<div><b>Point de la semaine</b><span>${lundi ? "C'est lundi : dépose l'export des 7 derniers jours" : 'Ventes, achats et à faire des 7 derniers jours'}</span></div></button>`,
-    bonjour: 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: estAdmin() ? carteVentes() + ligneRapport() : '',
+    bonjour: 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: enTete + (estAdmin() && !cache ? carteVentes() + ligneRapport() : ''),
     petites: [['etiquettes', 'imprimer', `Étiquettes${refaire ? ` (${refaire} à refaire)` : ''}`], ['factures', 'facture', 'Travailler une facture'], ['liste', 'achat', `Ma liste d'achat${etat.liste.length ? ` (${etat.liste.length})` : ''}`]],
-    liens: [['inconnus', `Produits inconnus${aIdentifier().length ? ` (${aIdentifier().length})` : ''}`], ['donnees', ventesNF() ? 'Mettre à jour les produits' : 'Mettre à jour les ventes'], ['reglages', 'Réglages']]
+    liens: [...(nbPrixAttente() ? [['fac-fichiers', `Fichier d'import (${nbPrixAttente()})`]] : []), ['inconnus', `Produits inconnus${aIdentifier().length ? ` (${aIdentifier().length})` : ''}`], ['donnees', ventesNF() ? 'Mettre à jour les produits' : 'Mettre à jour les ventes'], ['reglages', 'Réglages']]
   }), 'accueil');
 }
 
+const nbPrixAttente = () => Object.values(modifsEnAttente()).filter(m => m.prix != null).length;
 /** Ouvrir Magasin ou Achat : une recherche par nom, la dernière fiche et le bouton Scanner. La caméra ne s'allume jamais d'office. */
 async function ouvrirMode(m) {
   mode = m; courant = null;
@@ -168,10 +185,22 @@ function fiche(p) {
   const c = calculAchat(p, meta(), etat.reglages);
   courant = { produit: p, qte: c.qte };
   const pict = /boisson|lait|ayran|eau|jus|soda|cola/i.test(`${p.lib} ${p.dep} ${p.fam}`) ? 'bouteille' : 'pot';
-  const ventesP = blocFicheVentes(p), extra = ventesP + blocSouventAvec(p);
-  if (mode === 'achat') afficher(ecranFicheAchat(p, meta(), etat.reglages, { qui: navigator.onLine ? '' : 'Hors ligne', pict, extra }));
-  else afficher(ecranFicheMagasin(p, meta(), etat.reglages, { lectureSeule: true, pict, extra }));
+  const cache = gestionCachee(), ventesP = cache ? '' : blocFicheVentes(p);
+  const partage = estInvite() ? '' : boutonRupture(p) + (mode === 'magasin' ? blocPrixFiche(p) : '');
+  const extra = partage + ventesP + (cache ? '' : blocSouventAvec(p));
+  if (mode === 'achat') afficher(ecranFicheAchat(p, meta(), etat.reglages, { qui: navigator.onLine ? '' : 'Hors ligne', pict, extra }), 'fiche');
+  else afficher(ecranFicheMagasin(p, meta(), etat.reglages, { lectureSeule: true, pict, extra, cacherVentes: cache, actions: estInvite() ? '' : `<button class="btn btn--secondaire" data-action="etiquettes">${icone('imprimer', 'cb-ico cb-ico--24')}Voir la planche d'étiquettes</button>` }), 'fiche');
   if (ventesP) completerFiche(p);
+}
+/** Version 12 : changer le prix de vente depuis la fiche (téléphone Caisse compris). Le prix part dans le fichier d'import StorePOS,
+ *  l'étiquette sur la planche ; le prénom est noté. Rien n'est écrit dans StorePOS. */
+function blocPrixFiche(p) {
+  const m = modifsEnAttente()[p.e], a = auteur('modifs', p.e);
+  return `<div class="carte" style="display:grid;gap:8px">
+    ${m && m.prix != null ? `<div class="note">Nouveau prix en attente d'import : <b>${euros(m.prix)}</b>${a && a.par ? ` (${esc(a.par)})` : ''}</div>` : ''}
+    <label class="fort" for="fiche-pv">Changer le prix de vente</label>
+    <div class="duo"><input class="champ" id="fiche-pv" inputmode="decimal" placeholder="${p.prix != null ? euros(p.prix) : 'en €'}" style="font-size:18px"><button class="btn btn--secondaire" data-action="prix-changer" data-e="${esc(p.e)}">Changer</button></div>
+    <div class="note">Le prix part dans le fichier d'import StorePOS (lien « Fichier d'import » sur l'accueil) et l'étiquette sur la planche.</div></div>`;
 }
 
 function inconnu(code) {
@@ -256,13 +285,14 @@ function reglages() {
         <label class="fort" for="drv-url">Adresse (finit par /exec)</label><input class="champ" id="drv-url" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:18px">
         <label class="fort" for="drv-cle">Clé</label><input class="champ" id="drv-cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:18px">
         <button class="btn btn--principal" data-action="relier">Tester et relier</button><div data-msg-drive></div>`}
-      <label class="fort" for="nom-app">Nom de cet appareil</label><input class="champ" id="nom-app" value="${esc(nomAppareil)}" placeholder="iPhone du magasin" style="font-size:18px">
-      <div class="note">Il apparaît à côté des factures marquées « traitées ».</div>
     </div>
+    ${blocAppareils()}
+    ${estAdmin() ? blocPersonnes() + blocVerrou() : ''}
     ${blocCaisse()}
     <div class="note">Version : lot 1 + liaison Drive. Données : ${resumeDonnees()}</div>
   </div>
   <div class="scr__bas"><button class="btn btn--principal" data-action="fin-reglages">Terminé</button></div></div>`, 'reglages');
+  brancherVerrou(nav); remplirAppareils();
 }
 
 const nomVu = x => `${nomFournisseur(x, fournisseursCaisse())} · ${new Date((x.date || String(x.cree).slice(0, 10)) + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
@@ -295,6 +325,15 @@ function pasEncore(quoi) {
   <button class="btn btn--discret" data-action="accueil">Retour</button></div></div>`);
 }
 
+function ecranRuptures() {
+  const L = ruptures();
+  afficher(`<div class="scr cb">${barreMode('magasin', 'Rayons vides', true)}<div class="scr__corps">
+    <h1 class="titre-1">Rayons vides</h1>
+    ${L.length ? L.map(x => `<div class="ligne"><button class="ligne__txt" data-action="ouvrir-fiche" data-e="${esc(x.e)}" style="border:0;background:none;font:inherit;text-align:left;padding:0;min-height:48px"><div class="ligne__titre">${esc(joli(x.lib))}</div><div class="ligne__detail">${esc(x.par || '')} · ${new Date(x.t).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div></button><button class="btn btn--secondaire" data-action="rup-remis" data-e="${esc(x.e)}">Remis en rayon</button></div>`).join('')
+      : '<div class="carte"><div class="titre-2">Aucun rayon vide signalé.</div><div class="note" style="margin-top:8px">Après un scan, touche « Rayon vide » sur la fiche : tous les téléphones le voient.</div></div>'}
+  </div><div class="scr__bas"><button class="btn btn--principal" data-action="scanner">${icone('scan')}Scanner un produit</button><button class="btn btn--discret" data-action="accueil">Retour</button></div></div>`, 'ruptures');
+}
+
 // ---------- toast avec Annuler ----------
 let toastT = null;
 function toast(texte, annuler) {
@@ -314,6 +353,7 @@ app.addEventListener('click', async e => {
   const a = b.dataset.action;
   if (estInventoriste() && !/^(inv-.*|accueil)$/.test(a)) { console.warn('[V2/Inventaire] action refusée :', a); return accueil(); }
   if (a === 'inv-quitter') { await terminerInventaire(true); return; }
+  if (!modeCaisse() && actionProtegee(a, b)) { console.warn('[V2/Verrou] réservé au responsable :', a); return ecranVerrou(nav); }
   if (/^at-/.test(a) || a === 'rafraichir' || a === 'traite' || a === 'a-traiter' || a === 'tester-script') console.log(`[V2/ATraiter] clic « ${a} »${b.dataset.id ? ' facture ' + b.dataset.id : ''}`);
   if (await actionEtiquettes(a, b, nav)) return;
   if (interditEnCaisse(a)) { console.warn('[V2/Caisse] action refusée :', a); return accueil(); }
@@ -326,6 +366,18 @@ app.addEventListener('click', async e => {
   if (await actionAffiches(a, b, nav)) return;
   if (await actionFacture(a, b, nav)) return;
   if (estInvite() && INTERDIT_INVITE.test(a)) { console.warn('[V2/Invité] action refusée :', a); return accueil(); }
+  if (await actionMessages(a, b, nav)) return;
+  if (await actionAppareils(a, b, nav)) return;
+  if (await actionRuptures(a, b, nav, () => { if (ecranCourant === 'fiche' && courant) fiche(courant.produit); else if (ecranCourant === 'ruptures') ecranRuptures(); else if (ecranCourant === 'rapport' || ecranCourant === 'conseil') b.closest('.ligne')?.remove(); else accueil(); })) return;
+  if (a === 'rup-liste') return ecranRuptures();
+  if (a === 'prix-changer') {
+    const e = b.dataset.e, o = etat.produits[e], pv = Number(String(app.querySelector('#fiche-pv')?.value || '').replace(',', '.').replace(/[^\d.]/g, ''));
+    if (!o || !(pv > 0) || pv > 9999) { toast('Écris le nouveau prix, par exemple 2,50'); return; }
+    const defaire = await proposerPrix(e, pv, `Changé sur la fiche par ${quiNom()}`), etq = await ajouterEtiquettes([e]);
+    fiche(o);
+    toast(`${joli(o.lib)} : ${euros(pv)} en attente d'import${etq.length ? ', étiquette ajoutée' : ''}`, async () => { await defaire(); await retirerEtiquettes(etq); if (ecranCourant === 'fiche') fiche(o); });
+    return;
+  }
   if (await actionNoms(a, b, nav)) return;
   if (await actionPrix(a, b, nav)) return;
   if (await actionHebdo(a, b, nav, donneesHebdo)) return;
@@ -431,7 +483,7 @@ app.addEventListener('click', async e => {
     const id = b.dataset.id; b.disabled = true;
     try {
       const meta = await retirerEnCours(id);
-      cacheAT = await marquerTraite(id, true, nomAppareil); aTraiter();
+      cacheAT = await marquerTraite(id, true, quiNom()); aTraiter();
       toast('Facture marquée traitée', async () => { await restaurerEnCours(id, meta); try { cacheAT = await marquerTraite(id, false); } catch (x) { } aTraiter(); });
     }
     catch (x) { b.disabled = false; toast(`Pas enregistré : ${x.message}`); }
@@ -439,12 +491,12 @@ app.addEventListener('click', async e => {
   }
   if (a === 'relier') {
     const zone = app.querySelector('[data-msg-drive]'); zone.innerHTML = '<div class="note">Test de la liaison…</div>';
-    try { await relier(app.querySelector('#drv-url').value, app.querySelector('#drv-cle').value); reglages(); toast('Relié au Drive'); syncFond(true); }
+    try { await relier(app.querySelector('#drv-url').value, app.querySelector('#drv-cle').value); reglages(); toast('Relié au Drive'); syncFond(true); caissiersEnPersonnes().then(() => demarrerSynchro()); }
     catch (x) { zone.innerHTML = `<div class="bandeau bandeau--erreur">${icone('alerte', 'cb-ico cb-ico--24')}<span>${esc(x.message)}</span></div>`; }
     return;
   }
   if (a === 'delier') { await delier(); cacheAT = { derniere: null, elements: [] }; await ecrire('aTraiter', cacheAT); return reglages(); }
-  if (a === 'fin-reglages') { nomAppareil = (app.querySelector('#nom-app')?.value || '').trim().slice(0, 40); await ecrire('nomAppareil', nomAppareil); return accueil(); }
+  if (a === 'fin-reglages') { const n = (app.querySelector('#nom-app')?.value || '').trim().slice(0, 30); if (n !== nomApp()) { await nommerAppareil(n); fixerAppareil({ id: appareilId(), nom: n }); synchroniser().catch(() => { }); } nomAppareil = n; return accueil(); }
   if (a === 'exports-drive') {
     b.disabled = true; b.innerHTML = 'Lecture des exports du Drive…';
     try { const f = await prendreExports({ forcer: true }); donnees(); toast(f.map(r => `${nomImport(r)} : ${r.lignes.toLocaleString('fr-FR')} lignes`).join(' · ') || 'Aucun export trouvé'); }
@@ -490,7 +542,7 @@ ecouterDouchette(code => { if (!document.querySelector('.scan-plein')) resultat(
 
 // ---------- mode invité : fin de session ----------
 // L'invité ne fait que des étiquettes : tout le reste est refusé (et le serveur ne lui donne que les produits).
-const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter)$/;
+const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter|messages|msg-.*|rup-.*|qui|qui-.*|app-.*|pers-.*|verrou-.*|prix-changer)$/;
 let minuteurInvite = null;
 function surveillerInvite() {
   clearInterval(minuteurInvite);
@@ -521,6 +573,32 @@ let confirmerQuitter = false;
 siInventaireFini(() => { if (estInventoriste()) terminerInventaire(); });
 siInconnuChange(() => planifierSync());
 siInviteFini(() => { if (estInvite()) terminerInvite(); });
+// Version 12 : appareil coupé dans les Réglages d'un autre téléphone → le script refuse cet identifiant ; ce téléphone s'efface.
+let coupe = false;
+siCoupe(async () => {
+  if (coupe) return; coupe = true;
+  console.log('[V2/Appareils] appareil coupé : effacement des données');
+  oublierSynchro(); await toutEffacer(); await chargerConfig(); await chargerQui(); await chargerMessages(); await chargerRuptures(); await chargerFacture(); await chargerEtiquettes();
+  afficher(`<div class="scr cb"><div class="scr__corps" style="justify-content:center"><h1 class="titre-1">Appareil coupé</h1><div class="carte"><div class="titre-2">Ce téléphone a été coupé par le responsable.</div><div class="note" style="margin-top:8px">Ses données ont été effacées. Le travail du magasin est gardé dans le Drive. Pour le reprendre, le responsable le rétablit dans Réglages › Appareils connectés, puis saisit la clé ici.</div></div></div><div class="scr__bas"><button class="btn btn--principal" data-action="reglages">Réglages</button></div></div>`, 'coupe');
+  coupe = false;
+});
+// Après chaque synchronisation qui a reçu quelque chose, l'écran ouvert se met à jour (sauf pendant la saisie).
+let tick = 0;
+surSynchro(({ recus, local } = {}) => {
+  if (local || !recus) return;
+  const tape = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (tape || document.querySelector('.scan-plein, .toast-zone')) return;
+  if (ecranCourant === 'accueil') accueil();
+  else if (ecranCourant === 'messages') ecranMessages(nav);
+  else if (ecranCourant === 'ruptures') ecranRuptures();
+});
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || !estAdmin() || !navigator.onLine) return;
+  envoyerPhotosEnAttente();
+  if (++tick % 4) return; // liste d'achat et produits inconnus : une fois par minute (ils ont leur propre document)
+  try { if (await synchroniserListe() && ecranCourant === 'liste') liste(); } catch (x) { }
+  try { await synchroniserInconnus(); } catch (x) { }
+}, 15000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && estInvite() && Date.now() >= finInvite()) terminerInvite(); });
 
 // ---------- synchronisation en fond ----------
@@ -580,8 +658,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerCaisse();
   await chargerLectures();
   cacheAT = await aTraiterEnCache();
-  nomAppareil = await lire('nomAppareil', '');
+  await chargerQui(); nomAppareil = nomApp(); fixerAppareil({ id: appareilId(), nom: nomAppareil });
+  await chargerRuptures(); await chargerMessages();
+  if (estAdmin()) await caissiersEnPersonnes();
   await accueil();
+  demarrerSynchro();
   if (zoneVenue && (estInventoriste() || (estAdmin() && inventaireCourant() && !inventaireCourant().ferme))) { const z = zoneVenue; zoneVenue = ''; allerZone(z, nav); }
   syncFond(true);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { });

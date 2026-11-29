@@ -1,6 +1,7 @@
 // Rapport du matin (semaine 49, partie 4) : un écran qui se lit en 30 secondes, ouvert depuis la carte « Ventes à jour au … ».
 // Calculé une fois par jour à la synchronisation (gérant), à partir des tickets de caisse (ventesJours sur 35 jours, indexProduits),
 // puis gardé sur l'appareil : il reste lisible hors ligne. Les calculs sont dans rapport-calcul.js.
+import { blocRuptures } from './ruptures.js';
 import { etat, lire, ecrire, sauverListe } from './donnees.js';
 import { appel, estAdmin } from './drive.js';
 import { infoVentes, caJoursNF } from './ventes.js';
@@ -111,6 +112,7 @@ export function ecranRapport(nav) {
   if (!R || !R.magasin) {
     nav.afficher(`<div class="scr cb" data-ecran="rapport">${barreMode('magasin', 'Rapport', true)}<div class="scr__corps">
       <h1 class="titre-1">Rapport du matin</h1>
+      ${blocRuptures('Rayons vides signalés par l\'équipe')}
       <div class="carte"><div class="titre-2">Pas encore de rapport.</div><div class="note" style="margin-top:8px">Il se calcule tout seul quand les ventes des tickets de caisse arrivent (appareil du gérant, avec le réseau).</div></div>
     </div><div class="scr__bas">${navigator.onLine && estAdmin() ? '<button class="btn btn--principal" data-action="rap-recalculer">Calculer maintenant</button>' : ''}<button class="btn btn--secondaire" data-action="accueil">Retour à l'accueil</button></div></div>`, 'rapport');
     return;
@@ -120,6 +122,7 @@ export function ecranRapport(nav) {
   <div class="scr__corps">
     <h1 class="titre-1">Rapport du matin</h1>
     <div class="note" style="margin-top:-12px">Ventes à jour au ${esc(jourLong(R.au))}</div>
+    ${blocRuptures('Rayons vides signalés par l\'équipe')}
     ${A.length ? `<div class="rap-alertes">${A.map(a => `<div class="rap-alerte rap-alerte--${a.ton}">${icone(a.ton === 'succes' ? 'courbe' : 'alerte', 'cb-ico cb-ico--24')}<span>${esc(a.texte)}</span></div>`).join('')}</div>` : ''}
     ${section('Le magasin', '', carteJour(R.magasin) + carteSemaine(R.magasin))}
     ${!R.detail ? `<div class="carte"><div class="note">${esc(R.erreur || 'Le détail par produit n\'est pas encore prêt.')} Les ruptures, les hausses, les baisses et les nouveautés arriveront à la prochaine synchronisation.</div></div>` : `
