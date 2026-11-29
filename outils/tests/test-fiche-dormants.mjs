@@ -59,7 +59,7 @@ for (const m of moisFichiers) for (const c of lignes(m)) { const q = parseFloat(
 // ---------- 3. le script (version 10) : heuresProduits ----------
 const { ctx, props } = monDrive({ nf525: NF }); props.CLE_APPLI = CLE; ctx.installer(); ctx.passage15min();
 const post = o => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ cle: CLE, ...o }) } }).texte);
-ok(`ping : version ${post({ action: 'ping' }).version}`, post({ action: 'ping' }).version === 10);
+ok(`ping : version ${post({ action: 'ping' }).version}`, post({ action: 'ping' }).version >= 10);
 const CA = ctx.caJours(), au = CA[CA.length - 1][0];
 // produit test : le plus vendu des 90 derniers jours (hors touches génériques)
 const q90 = {};

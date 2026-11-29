@@ -406,3 +406,16 @@ html,body{margin:0;background:var(--papier)}
   .chiffres .mode,.chiffres .scr__bas,.toast-zone{display:none!important}
   .chiffres .carte{box-shadow:none;border:1px solid var(--trait);break-inside:avoid}
 }
+/* Panier et produits achetés ensemble (semaine 49, partie 7) */
+.pan-phrase{display:grid;gap:var(--espace-2)}
+.pan-graph{height:100px;margin-bottom:var(--espace-1)}
+.pan-table th,.pan-table td{white-space:nowrap}
+.pan-paire{gap:var(--espace-2)}
+.pan-noms{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--espace-2)}
+.pan-plus{font:700 20px/26px var(--font-titre);color:var(--encre-2)}
+.pan-idee{display:flex;gap:var(--espace-2);align-items:flex-start;padding:var(--espace-2) var(--espace-3);border-radius:var(--rayon-m);background:var(--corbeille-clair);color:var(--corbeille);font:600 18px/24px var(--font-texte)}
+.pan-idee .cb-ico{flex:none;margin-top:0}
+.pan-fiche{display:grid;gap:var(--espace-2)}
+.pan-avec{border:0;font:inherit;text-align:left;width:100%;min-height:var(--cible-min);box-shadow:none;background:var(--papier)}
+.pan-table th,.pan-table td{padding:var(--espace-1) var(--espace-1)}
+.pan-table thead th{white-space:nowrap}

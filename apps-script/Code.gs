@@ -32,6 +32,10 @@
  * dans le Drive : l'action heuresProduits lit, à la demande et en lecture seule, les lignes de tickets des 3 derniers mois
  * pour donner les heures de vente d'un produit (meilleure tranche horaire sur sa fiche).
  *
+ * PANIER (version 11) : recoller ce fichier, redéployer (Nouvelle version). Aucune nouvelle autorisation. Le déclencheur de 15 minutes
+ * refait une fois chaque mois de tickets pour ajouter à resume-AAAAMM.json la taille des paniers (tickets de 1, 2, 3 à 5, 6 à 10 et
+ * plus de 10 articles). Pendant ce temps (une à deux heures), tout le reste continue de marcher avec les résumés déjà faits.
+ *
  * CHANGER LA CLÉ : écrire la nouvelle valeur dans la propriété CLE_NOUVELLE, puis exécuter rotationCle().
  * L'ancienne clé reste acceptée 7 jours, le temps de mettre à jour chaque appareil.
  *
@@ -41,7 +45,7 @@
  *  - Le secret n'apparaît jamais dans un journal ni dans une réponse.
  */
 
-const VERSION = 10;
+const VERSION = 11;
 const NOM_FACTURES = 'FACTURES ACHAT';
 const NOM_EXPORTS = 'EXPORTS STOREPOS';
 const NOM_APPLI = 'APPLI ETIQUETTES CORBEILLE';
@@ -693,18 +697,23 @@ const arrondi = (x, n) => Math.round(x * Math.pow(10, n)) / Math.pow(10, n);
  *  Un seul passage sur les lignes du mois donne deux fichiers : jours-AAAAMM.json (ventes par jour et par code-barres, format
  *  de la version 8) et, depuis la version 9, resume-AAAAMM.json (heures, tickets, panier, paires de produits achetés ensemble). */
 const MARQUE_V = '#9';
-function preparerJours(budgetMs) {
+// Version 11 : les résumés sont refaits une fois pour la taille des paniers ; un résumé « #9 » reste lisible en attendant.
+const MARQUE_T = '+11';
+function preparerJours(budgetMs, refaire) {
   const t0 = Date.now(), etat = lireProp('VENTES_MOIS', {});
   let reste = 0;
   const annees = lireProp('ANNEES_A_FAIRE', []);
   for (const m of fichiersMois()) {
-    if (etat[m.mois] === m.maj + MARQUE_V) continue;
+    if (etat[m.mois] === m.maj + MARQUE_V + MARQUE_T) continue;
+    // un mois déjà résumé en version 9 (même fichier de tickets) n'est refait que par le déclencheur, jamais pendant un appel de l'appli
+    if (!refaire && etat[m.mois] === m.maj + MARQUE_V) continue;
     if (Date.now() - t0 > budgetMs) { reste++; continue; }
     const r = resumerMois(m.f.getBlob().getDataAsString('windows-1252').split(/\r?\n/));
     ecrireJson('jours-' + m.mois + '.json', { mois: m.mois, maj: m.maj, jours: r.jours });
     ecrireJson('resume-' + m.mois + '.json', { mois: m.mois, maj: m.maj, ...r.resume });
-    etat[m.mois] = m.maj + MARQUE_V; ecrireProp('VENTES_MOIS', etat);
-    const an = m.mois.slice(0, 4); if (annees.indexOf(an) < 0) { annees.push(an); ecrireProp('ANNEES_A_FAIRE', annees); }
+    const memesJours = etat[m.mois] === m.maj + MARQUE_V; // refait seulement pour la taille des paniers : années et index inchangés
+    etat[m.mois] = m.maj + MARQUE_V + MARQUE_T; ecrireProp('VENTES_MOIS', etat);
+    const an = m.mois.slice(0, 4); if (!memesJours && annees.indexOf(an) < 0) { annees.push(an); ecrireProp('ANNEES_A_FAIRE', annees); }
   }
   return reste;
 }
@@ -728,10 +737,13 @@ function resumerMois(lignes) {
   }
   for (const j of Object.keys(jours)) for (const e of Object.keys(jours[j])) { const v = jours[j][e]; v[0] = arrondi(v[0], 3); v[1] = arrondi(v[1], 2); }
   const paires = {}, eanTickets = {};
+  // taille des paniers (version 11) : tickets de 1, 2, 3 à 5, 6 à 10, plus de 10 articles, et leur CA TTC
+  const tailles = [0, 0, 0, 0, 0], taillesCa = [0, 0, 0, 0, 0];
   let nT = 0;
   for (const k of Object.keys(tickets)) {
     const T = tickets[k]; if (!T.n && Math.abs(T.ca) < 0.005) continue;
     nT++;
+    const ct = T.n <= 1 ? 0 : T.n === 2 ? 1 : T.n <= 5 ? 2 : T.n <= 10 ? 3 : 4; tailles[ct]++; taillesCa[ct] += T.ca;
     const H = heuresJ[T.j] || (heuresJ[T.j] = {}), hh = H[T.h] || (H[T.h] = [0, 0]);
     hh[0] += T.ca; hh[1]++;
     const P = parJour[T.j] || (parJour[T.j] = [0, 0, 0]); P[0]++; P[1] += T.ca; P[2] += T.n;
@@ -752,7 +764,7 @@ function resumerMois(lignes) {
   return { jours, resume: {
     tickets: nT, ca: arrondi(ca, 2), lignes: lignesN, unites: arrondi(unites, 3),
     articlesParTicket: nT ? arrondi(lignesN / nT, 2) : null, panier: nT ? arrondi(ca / nT, 2) : null,
-    heures: heuresJ, parJour, eanTickets, paires: top, pres } };
+    heures: heuresJ, parJour, eanTickets, paires: top, pres, tailles, taillesCa: taillesCa.map(x => arrondi(x, 2)) } };
 }
 
 /** Lundi (AAAAMMJJ) de la semaine d'un jour AAAAMMJJ. */
@@ -787,7 +799,7 @@ function preparerAnnee(an) {
 /** Après les mois : années, index des produits, Ramadan. Chaque étape vérifie le budget de temps. */
 function preparerTout(budgetMs) {
   const t0 = Date.now();
-  const reste = preparerJours(budgetMs);
+  const reste = preparerJours(budgetMs, true);
   const annees = lireProp('ANNEES_A_FAIRE', []);
   let faites = 0;
   while (annees.length && Date.now() - t0 < budgetMs) {
@@ -912,16 +924,19 @@ function heuresProduits(e, nbMois) {
   }
   return { ok: true, du: du ? jourIso(du) : null, au: au ? jourIso(au) : null, mois: F.map(m => m.mois), heures: out };
 }
-/** Chiffres de chaque mois (tickets, CA, articles par ticket, panier moyen, tickets par jour) ; les paires seulement pour 3 mois au plus. */
+/** Chiffres de chaque mois (tickets, CA, articles par ticket, panier moyen, tickets par jour, taille des paniers depuis la
+ *  version 11) ; les paires pour les derniers mois seulement : 3 (paires = true) ou le nombre demandé, 6 au plus. */
 function statsMois(mois, paires) {
+  const nP = paires === true ? 3 : Math.max(0, Math.min(6, Math.floor(Number(paires) || 0)));
   const etat = lireProp('VENTES_MOIS', {}), tous = Object.keys(etat).sort();
   const voulus = Array.isArray(mois) && mois.length ? mois.map(String).filter(m => /^\d{6}$/.test(m)) : tous;
   const out = {}, enAttente = [];
   voulus.slice(-60).forEach((m, i, L) => {
     const R = String(etat[m] || '').indexOf(MARQUE_V) > 0 ? lireJson('resume-' + m + '.json', null) : null;
     if (!R) { enAttente.push(m); return; }
-    out[m] = { tickets: R.tickets, ca: R.ca, lignes: R.lignes, unites: R.unites, articlesParTicket: R.articlesParTicket, panier: R.panier, parJour: R.parJour };
-    if (paires && i >= L.length - 3) { out[m].paires = R.paires; out[m].eanTickets = R.eanTickets; }
+    out[m] = { tickets: R.tickets, ca: R.ca, lignes: R.lignes, unites: R.unites, articlesParTicket: R.articlesParTicket, panier: R.panier, parJour: R.parJour,
+      tailles: R.tailles || null, taillesCa: R.taillesCa || null };
+    if (nP && i >= L.length - nP) { out[m].paires = R.paires; out[m].eanTickets = R.eanTickets; }
   });
   return { ok: true, enAttente, mois: out };
 }
