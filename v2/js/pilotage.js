@@ -177,6 +177,7 @@ export async function ecranObjectif(nav, { forcer = false } = {}) {
     <h1 class="titre-1">Mon objectif</h1>
     <div class="note" style="margin-top:-12px">Chiffre d'affaires TTC des clôtures de caisse, à jour au ${fr(OBJ.au)}.</div>
     ${cartesObjectif(S)}
+    <button class="ligne" data-action="panier" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('achat')}</div><div class="ligne__txt"><div class="ligne__titre">D'où vient l'évolution ?</div><div class="ligne__detail">Plus de clients ou des clients qui achètent plus : clients et panier</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>
     <h2 class="titre-3">Mois par mois depuis ${S.annees[0].annee}</h2>
     <div class="carte">${barres(S.mensuel)}</div>
     <div class="carte obj-table-zone">${tableauMois(S)}</div>

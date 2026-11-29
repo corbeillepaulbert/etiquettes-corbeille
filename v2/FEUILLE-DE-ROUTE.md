@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 03/12/2026 (semaine 49, session 6 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 04/12/2026 (semaine 49, session 7 sur 9). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -24,6 +24,7 @@ Mise à jour du 03/12/2026 (semaine 49, session 6 sur 9). Chaque lot s'utilise s
 | 8 (suite) | Ramadan 2027 approfondi : magasin jour par jour (démarrage des achats, premiers jours, week-ends, 10 derniers jours, veille de l'Aïd, détail par année), fiche Ramadan d'un produit (petite courbe par année, parts début / milieu / fin), calendrier de commande par fournisseur (première commande, réassorts selon la date limite, budget au prix d'achat du catalogue), aide de vente Excel par fournisseur, nouveaux produits à tester, tuile dès J-90 | v2-semaine-49 |
 | NF525 (suite) | Fiche produit enrichie (Magasin et Achat) : ventes 7 / 28 / 90 / 365 jours, courbe des 52 semaines avec l'an dernier, meilleur jour, meilleure tranche horaire (script version 10), dernière et première vente, gardée pour le hors-ligne ; produits dormants (60 et 90 jours, classés par prix d'achat × stock) ; bilan des nouveaux produits (30 premiers jours contre la famille) ; « À ne plus racheter » / « Arrêter » retirés du Conseil d'achat, « Garder », « Annuler » | v2-semaine-49 |
 | NF525 (suite) | Affluence par heure (8 semaines, jour × heure en CA ou clients, heures pleines et creuses, comparée aux mêmes semaines de l'an dernier) ; Mon objectif (CA officiel sur 12 mois glissants et croissance, années 2023 → aujourd'hui, mois par mois, projection de fin d'année présentée comme telle, page imprimable « Mon magasin en chiffres », aucune valeur du fonds calculée) ; classement A/B/C/D (CA, régularité, marge si prix d'achat, tendance sur un an ; une ligne d'explication ; ruptures A d'abord, « Passer en Top vente », recomptage A d'abord, filtre du Conseil d'achat) | v2-semaine-49 |
+| NF525 (suite) | Clients et panier (24 mois : tickets, panier moyen, articles par ticket, part des paniers de 1 ou 2 articles, taille des paniers avec leur part du CA ; phrase « plus de clients ou des clients qui achètent plus » sur 12 mois et sur les 3 derniers mois) ; produits achetés ensemble (3 derniers mois, sans pain, sacs, touches « divers » ni produits présents dans plus d'un ticket sur 10 ; « X fois sur 10 » ; filtre par rayon ; tri fréquents / étonnants ; une idée par paire) ; « Souvent acheté avec » sur la fiche ; script version 11 (taille des paniers) | v2-semaine-49 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
 
 ## À tester sur l'iPhone (avant toute suite)
@@ -78,7 +79,7 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | Mar 01/12 | Rapport du matin, ruptures probables, nouveaux produits (ventesJours, indexProduits) | fait |
 | Mer 02/12 | Fiche produit enrichie (ventesSemaines, heuresProduits : script version 10), produits dormants, bilan des nouveaux produits | fait |
 | Jeu 03/12 | Affluence par heure (heures), suivi de l'objectif, classement A/B/C/D | fait |
-| Ven 04/12 | Panier et produits achetés ensemble (statsMois avec paires) | à faire |
+| Ven 04/12 | Panier et produits achetés ensemble (statsMois avec paires, script version 11 pour la taille des paniers) | fait |
 | Sam 05/12 | Pertes sur les fruits et légumes + remarques du gérant | à faire |
 | Dim 06/12 | Fiche de tests de la semaine, derniers correctifs | à faire |
 
@@ -87,6 +88,8 @@ Dormants et nouveaux produits, choix à confirmer par le gérant : décisions ga
 Rapport du matin, choix à confirmer par le gérant : rupture probable = vendu au moins 8 jours d'ouverture sur 10 pendant les 28 derniers jours, puis plus rien depuis 3 jours d'ouverture (un jour sans clôture = magasin fermé) ; quantité proposée pour la liste = une semaine de ventes habituelles ; « ça monte / ça baisse » = au moins 6 ventes par semaine et un écart d'au moins 50 % ; les touches génériques (EPICERIE TAUX REDUIT, FRUITS DIVERS…) ne sont jamais analysées ; deux libellés proches dont l'un s'effondre et l'autre monte sont signalés comme « sans doute un nouveau code-barres ».
 
 Affluence, objectif et classement, choix à confirmer par le gérant : affluence = moyenne par jour d'ouverture des 8 dernières semaines, heures gardées si au moins un client par semaine, heures creuses sans la première ni la dernière heure ; objectif calculé sur le CA officiel des clôtures (les lignes de tickets oublient environ 0,4 % du CA : lignes sans code-barres), projection = CA depuis le 1er janvier + mêmes jours restants de l'an dernier × la progression depuis le 1er janvier ; classement : score = 45 % rang du CA sur 90 jours + 35 % régularité + 20 % rang de la marge en euros (le CA la remplace sans prix d'achat), A = score ≥ 0,70 et vendu au moins 2 jours sur 5 (≈ 70 produits), B ≥ 0,50, C le reste, D = aucune vente depuis 90 jours (hors fruits et légumes, pain, services) ; un A dont les ventes ont baissé de plus de moitié sur un an passe en B, un C qui double passe en B ; nouveaux produits (moins de 30 jours) pas classés.
+
+Panier et produits achetés ensemble, réglages à choisir par le gérant (première version) : comparaison principale sur 12 mois (les 3 derniers mois en second) ; évidence = produit dans plus d'un ticket sur 10, plus le pain, les sacs de caisse et les touches « divers » ; une paire montrée si au moins 6 tickets ensemble en 3 mois et 2 fois plus souvent que d'habitude ; lot proposé quand chacun est avec l'autre au moins 3 fois sur 10 (jamais de prix proposé).
 
 ## Suite NF525 (après validation sur l'iPhone)
 
