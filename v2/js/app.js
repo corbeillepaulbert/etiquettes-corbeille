@@ -35,6 +35,7 @@ import { chargerSuivi, actionSuivi, lignesSuivi } from './suivi.js';
 import { chargerABC, majABC, actionABC, ligneABC } from './abc.js';
 import { chargerPilotage, actionPilotage, lignesPilotage } from './pilotage.js';
 import { chargerPanier, actionPanier, lignePanier, blocSouventAvec } from './panier.js';
+import { chargerModuleVentes, actionVentes, blocPeriodeFiche, brancherVentes } from './ventes-ecran.js';
 import { chargerPertes, actionPertes, lignePertes } from './pertes.js';
 import { chargerDecisions } from './decisions.js';
 import { chargerFiches, blocFicheVentes, completerFiche } from './fiche-ventes.js';
@@ -126,7 +127,7 @@ async function accueil() {
     return;
   }
   afficher(ecranAccueil({
-    extra: tuileMessages() + `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
+    extra: (estAdmin() && !cache ? `<button class="tuile tuile--ventes" data-action="ventes">${icone('courbe')}<div><b>Ventes</b><span>Chiffre d'affaires produit par produit</span></div></button>` : '') + tuileMessages() + `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
       + (estAdmin() ? `<button class="tuile tuile--inventaire" data-action="mode" data-mode="inventaire">${icone('inventaire')}<div><b>Inventaire</b><span>${invRapport ? 'Rapport d\'étape prêt' : inventaireCourant() && !inventaireCourant().ferme ? 'En cours : suivi, rapport, clôture' : 'Compter à plusieurs, en direct'}</span></div></button>` : '')
       + `<button class="tuile tuile--semaine" data-action="hebdo">${icone('semaine')}<div><b>Point de la semaine</b><span>${lundi ? "C'est lundi : dépose l'export des 7 derniers jours" : 'Ventes, achats et à faire des 7 derniers jours'}</span></div></button>`,
     bonjour: 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: enTete + (estAdmin() && !cache ? carteVentes() + ligneRapport() : ''),
@@ -204,7 +205,7 @@ function fiche(p) {
   const pict = /boisson|lait|ayran|eau|jus|soda|cola/i.test(`${p.lib} ${p.dep} ${p.fam}`) ? 'bouteille' : 'pot';
   const cache = gestionCachee(), ventesP = cache ? '' : blocFicheVentes(p);
   const partage = estInvite() ? '' : boutonRupture(p) + (mode === 'magasin' ? blocPrixFiche(p) : '');
-  const extra = partage + ventesP + (cache ? '' : blocSouventAvec(p));
+  const extra = (cache ? '' : blocPeriodeFiche(p)) + partage + ventesP + (cache ? '' : blocSouventAvec(p));
   const vers = grandAvecNav() ? h => afficher(ecranMaitreDetail({ mode, choisi: p.e, detail: h }), 'fiche') : h => afficher(h, 'fiche');
   if (mode === 'achat') vers(ecranFicheAchat(p, meta(), etat.reglages, { qui: navigator.onLine ? '' : 'Hors ligne', pict, extra }));
   else vers(ecranFicheMagasin(p, meta(), etat.reglages, { lectureSeule: true, pict, extra, cacherVentes: cache, actions: estInvite() ? '' : `<button class="btn btn--secondaire" data-action="etiquettes">${icone('imprimer', 'cb-ico cb-ico--24')}Voir la planche d'étiquettes</button>` }));
@@ -412,6 +413,7 @@ app.addEventListener('click', async e => {
   if (await actionPilotage(a, b, nav)) return;
   if (await actionPanier(a, b, nav)) return;
   if (await actionPertes(a, b, nav)) return;
+  if (await actionVentes(a, b, nav, { ouvrirFiche: p => { mode = 'magasin'; fiche(p); } })) return;
   if (a === 'accueil') return accueil();
   if (a === 'invite-ouvrir') { afficher(ecranDemandeInvite({ etape: 1, nom: await lire('inviteNom', '') }), 'invite'); return; }
   if (a === 'invite-demander' || a === 'invite-renvoyer') {
@@ -567,7 +569,7 @@ ecouterDouchette(code => { if (!document.querySelector('.scan-plein')) resultat(
 
 // ---------- mode invité : fin de session ----------
 // L'invité ne fait que des étiquettes : tout le reste est refusé (et le serveur ne lui donne que les produits).
-const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter|messages|msg-.*|rup-.*|qui|qui-.*|app-.*|pers-.*|verrou-.*|prix-changer)$/;
+const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter|messages|msg-.*|rup-.*|qui|qui-.*|app-.*|pers-.*|verrou-.*|prix-changer|ventes|ven-.*)$/;
 let minuteurInvite = null;
 function surveillerInvite() {
   clearInterval(minuteurInvite);
@@ -675,7 +677,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerEtiquettes();
   await chargerNoms();
   await chargerComptage();
-  await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches(); await chargerABC(); await chargerPilotage(); await chargerPanier(); await chargerPertes();
+  await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches(); await chargerABC(); await chargerPilotage(); await chargerPanier(); await chargerPertes(); await chargerModuleVentes();
   await chargerFacture();
   await chargerAffiches();
   await chargerConseil();
@@ -693,6 +695,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     chercher: q => { rechercherMD(q); const i = app.querySelector('#md-rech'); if (i) { i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); } else ouvrirMode(MD.mode === 'achat' ? 'achat' : 'magasin'); },
     changement: () => accueil()
   });
+  brancherVentes(app, nav);
   await accueil();
   demarrerSynchro();
   if (zoneVenue && (estInventoriste() || (estAdmin() && inventaireCourant() && !inventaireCourant().ferme))) { const z = zoneVenue; zoneVenue = ''; allerZone(z, nav); }

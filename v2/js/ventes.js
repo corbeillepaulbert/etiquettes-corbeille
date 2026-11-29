@@ -74,7 +74,7 @@ export function chiffres() {
 }
 export function carteVentes() {
   const c = chiffres(); if (!c) return '';
-  return `<button class="carte ventes-carte" data-action="rapport" style="text-align:left;border:0;font:inherit;width:100%">
+  return `<button class="carte ventes-carte" data-action="ventes" style="text-align:left;border:0;font:inherit;width:100%">
     <div class="note">Ventes à jour au ${esc(jourLong(c.jour))}</div>
     <div class="ventes-ca">${euros(c.ca)}${c.n1 && c.n1.ecart != null ? ` <span class="ventes-ecart ${c.n1.ecart >= 0 ? 'ventes-ecart--plus' : 'ventes-ecart--moins'}">${signe(c.n1.ecart)}</span>` : ''}</div>
     <div class="note">${c.n1 ? `Il y a un an, même jour : ${euros(c.n1.ca)} · ` : ''}${c.tickets} client${c.tickets > 1 ? 's' : ''}${c.panier ? ` · panier ${euros(c.panier)}` : ''}${c.especes != null ? ` · espèces ${c.especes} %, carte ${c.carte} %` : ''}</div>

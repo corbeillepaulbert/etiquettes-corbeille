@@ -32,6 +32,7 @@ const ITEMS = [
   ['a-traiter', 'facture', 'Factures à traiter', ['atraiter', 'facture'], null, 'aTraiter'],
   ['messages', 'message', 'Messages', ['messages'], null, 'messages'],
   ['rapport', 'classement', 'Rapport du matin', ['rapport']],
+  ['ventes', 'courbe', 'Ventes', ['ventes']],
   ['mode', 'inventaire', 'Inventaire', ['inv-gerant', 'inventaire', 'inv-preparer'], { mode: 'inventaire' }],
   ['affiches', 'fruit', 'Fruits et légumes', ['affiches']],
   ['hebdo', 'semaine', 'Point de la semaine', ['hebdo']],

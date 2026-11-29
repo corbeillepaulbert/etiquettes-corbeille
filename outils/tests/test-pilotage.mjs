@@ -219,7 +219,7 @@ await p.screenshot({ path: OUT + '/8-classement-D.png' });
 
 // --- ruptures du rapport : A d'abord
 await p.evaluate(() => document.querySelector('[data-action="accueil"]').click()); await p.waitForSelector('.ventes-carte');
-await p.click('.ventes-carte'); await p.waitForSelector('[data-ecran="rapport"]');
+await p.click('.rap-resume'); await p.waitForSelector('[data-ecran="rapport"]'); // la carte des ventes ouvre le module Ventes depuis la session 11
 const RAP = await p.evaluate(() => import('/v2/js/rapport.js').then(m => m.rapport()));
 const ordre = await p.$$eval('.rap-ligne .abc', L => L.map(x => x.textContent));
 const rangs = { A: 0, B: 1, C: 2, D: 3 };

@@ -192,7 +192,7 @@ ok('« Arrêter » un nouveau produit, avec « Annuler » ; le bilan n\'est pas 
 await p.goto('http://localhost:8766/v2/'); await p.waitForSelector('.tuile');
 await p.evaluate(() => import('/v2/js/rapport.js').then(m => m.majRapport({ forcer: true })));
 await p.goto('http://localhost:8766/v2/'); await p.waitForSelector('.ventes-carte');
-await p.click('.ventes-carte'); await p.waitForSelector('[data-ecran="rapport"]');
+await p.click('.rap-resume'); await p.waitForSelector('[data-ecran="rapport"]'); // la carte des ventes ouvre le module Ventes depuis la session 11
 ok('rapport du matin : liens vers les dormants et le bilan des nouveaux produits', !!(await p.$('[data-ecran="rapport"] [data-action="dormants"]')) && !!(await p.$('[data-ecran="rapport"] [data-action="nouveaux"]')));
 // invité : interdit
 ok('mode invité : dormants et nouveaux interdits', await p.evaluate(() => fetch('/v2/js/app.js').then(r => r.text()).then(t => /dormants\|dor-\.\*\|nouveaux\|suivi-\.\*/.test(t))));
