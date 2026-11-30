@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="85mm" height="167mm" viewBox="0 0 85 167">
+  
+  <g id="reperes" fill="none" stroke-width=".3">
+    <rect x=".15" y=".15" width="84.7" height="166.7" stroke="#00A0E0" stroke-dasharray="1.5 1"/>
+    <rect x="3" y="3" width="79" height="161" rx="9" stroke="#E5007E"/>
+    <rect x="7" y="7" width="25" height="40" rx="7" stroke="#E5007E" stroke-dasharray="1 .8"/>
+    <g fill="#E5007E" stroke="none" font-family="Inter, sans-serif" font-size="2.2">
+      <text x="5" y="166">fond perdu 3 mm (bleu)</text><text x="9" y="50.5">appareil photo : laisser libre</text>
+      <text x="80" y="161" text-anchor="end">coque 79 × 161 mm</text></g></g>
+</svg>

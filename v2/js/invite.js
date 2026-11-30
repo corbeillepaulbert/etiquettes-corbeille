@@ -2,6 +2,7 @@
 // Au bout de 6 h (ou si le responsable coupe les sessions), tout ce que le téléphone a reçu est effacé.
 import { icone } from './icones.js';
 import { barreMode } from './ecrans.js';
+import { enTeteMarque } from './marque.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -18,6 +19,7 @@ export function bandeauInvite(fin, nom) {
 /** Accueil d'un invité : uniquement les étiquettes (scanner les produits du rayon, faire la planche, l'imprimer). */
 export function ecranAccueilInvite({ fin, nom, donnees, planche = 0 }) {
   return `<div class="scr cb"><div class="scr__corps">
+    ${enTeteMarque()}
     <h1 class="titre-1">Bonjour${nom ? ` ${esc(nom)}` : ''}</h1>
     ${bandeauInvite(fin, nom)}
     <button class="tuile tuile--magasin" data-action="etiquettes">${icone('imprimer')}<div><b>Étiquettes</b><span>${planche ? `${planche} sur la planche` : 'Scanne les produits du rayon, puis imprime'}</span></div></button>
@@ -53,6 +55,7 @@ export function ecranDemandeInvite({ etape = 1, nom = '', minutes = 15, message 
 
 export function ecranInviteFini() {
   return `<div class="scr cb"><div class="scr__corps" style="justify-content:center">
+    ${enTeteMarque()}
     <h1 class="titre-1">Session terminée</h1>
     <div class="carte"><div class="titre-2">Les 6 heures sont passées.</div><div class="note" style="margin-top:8px">Tout ce que l'appli avait reçu a été effacé de ce téléphone. Pour revenir, demande un nouveau lien au responsable du magasin.</div></div>
   </div></div>`;

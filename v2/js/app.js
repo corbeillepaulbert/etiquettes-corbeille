@@ -43,6 +43,7 @@ import { chargerFiches, blocFicheVentes, completerFiche } from './fiche-ventes.j
 // Version 12 : trois téléphones synchronisés, qui a fait quoi, messages, rayons vides.
 import './partages.js';
 import { demarrer as demarrerSynchro, synchroniser, pastille, surSynchro, reinitialiser as oublierSynchro } from './synchro.js';
+import { enTeteMarque } from './marque.js';
 import { chargerQui, utilisateur, nomAppareil as nomApp, nommerAppareil, appareilId, quiNom } from './qui.js';
 import { chargerMessages, tuileMessages, bandeauMessages, actionMessages, envoyerPhotosEnAttente, ecranMessages } from './messages.js';
 import { chargerRuptures, boutonRupture, actionRuptures, ruptures } from './ruptures.js';
@@ -89,7 +90,7 @@ function habillerAide(nom) {
   boutonAide(app, nom);
   if (!(nom === 'accueil' || nom === 'caisse') || !doitProposerDecouverte() || utilisateur() || estInvite() || estInventoriste() || estGrand()) return;
   const corps = app.querySelector('.scr__corps'); if (!corps) return;
-  const apres = corps.querySelector('.acc-qui') || corps.querySelector('.accueil__haut + .note') || corps.querySelector('.accueil__haut');
+  const apres = corps.querySelector('.acc-qui') || corps.querySelector('.accueil__haut + .note') || corps.querySelector('.accueil__haut') || corps.querySelector('.marque-tete');
   if (apres) apres.insertAdjacentHTML('afterend', carteDecouverte()); else corps.insertAdjacentHTML('afterbegin', carteDecouverte());
 }
 
@@ -119,7 +120,7 @@ async function accueil() {
   if (!estRelie() && urlInventaire) { ecranEntrer(nav); return; }
   if (estInvite()) { afficher(ecranAccueilInvite({ fin: finInvite(), nom: nomInvite(), donnees: resumeDonnees(), planche: (await lire('etiqSelection', [])).length }), 'accueil'); return; }
   if (!estRelie() && urlInvitation) {
-    afficher(`<div class="scr cb"><div class="scr__corps"><h1 class="titre-1">Bonjour</h1>
+    afficher(`<div class="scr cb"><div class="scr__corps">${enTeteMarque()}<h1 class="titre-1">Bonjour</h1>
       <div class="note">Tu as reçu un lien d'invitation.</div>
       <button class="tuile tuile--magasin" data-action="invite-ouvrir">${icone('magasin')}<div><b>Mode invité</b><span>Étiquettes pendant 6 heures, avec un code du responsable</span></div></button>
       </div></div>`, 'accueil');
@@ -143,7 +144,7 @@ async function accueil() {
     extra: (estAdmin() && !cache ? `<button class="tuile tuile--ventes" data-action="ventes">${icone('courbe')}<div><b>Ventes</b><span>Chiffre d'affaires produit par produit</span></div></button>` : '') + tuileMessages() + `<button class="tuile tuile--fl" data-action="affiches">${icone('fruit')}<div><b>Fruits et légumes</b><span>Affiches et fiche de caisse</span></div></button>` + ram
       + (estAdmin() ? `<button class="tuile tuile--inventaire" data-action="mode" data-mode="inventaire">${icone('inventaire')}<div><b>Inventaire</b><span>${invRapport ? 'Rapport d\'étape prêt' : inventaireCourant() && !inventaireCourant().ferme ? 'En cours : suivi, rapport, clôture' : 'Compter à plusieurs, en direct'}</span></div></button>` : '')
       + `<button class="tuile tuile--semaine" data-action="hebdo">${icone('semaine')}<div><b>Point de la semaine</b><span>${lundi ? "C'est lundi : dépose l'export des 7 derniers jours" : 'Ventes, achats et à faire des 7 derniers jours'}</span></div></button>`,
-    bonjour: 'Bonjour', date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: enTete + (estAdmin() && !cache ? carteVentes() + ligneRapport() : ''),
+    bonjour: 'Bonjour', appareil: nomApp(), date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: enTete + (estAdmin() && !cache ? carteVentes() + ligneRapport() : ''),
     petites: [['etiquettes', 'imprimer', `Étiquettes${refaire ? ` (${refaire} à refaire)` : ''}`], ['factures', 'facture', 'Travailler une facture'], ['liste', 'achat', `Ma liste d'achat${etat.liste.length ? ` (${etat.liste.length})` : ''}`]],
     liens: [...(nbPrixAttente() ? [['fac-fichiers', `Fichier d'import (${nbPrixAttente()})`]] : []), ['inconnus', `Produits inconnus${aIdentifier().length ? ` (${aIdentifier().length})` : ''}`], ['donnees', ventesNF() ? 'Mettre à jour les produits' : 'Mettre à jour les ventes'], ['reglages', 'Réglages']]
   }), 'accueil');
@@ -448,7 +449,7 @@ app.addEventListener('click', async e => {
     try {
       await validerCode(urlInvitation, demandeInvite?.demande, code);
       urlInvitation = ''; demandeInvite = null; await ecrire('inviteUrl', '');
-      afficher(`<div class="scr cb"><div class="scr__corps" style="justify-content:center"><h1 class="titre-1">Bienvenue</h1><div class="carte"><div class="titre-2">Chargement des produits…</div><div class="note" style="margin-top:8px">Une minute au plus.</div></div></div></div>`, 'invite');
+      afficher(`<div class="scr cb"><div class="scr__corps" style="justify-content:center">${enTeteMarque()}<h1 class="titre-1">Bienvenue</h1><div class="carte"><div class="titre-2">Chargement des produits…</div><div class="note" style="margin-top:8px">Une minute au plus.</div></div></div></div>`, 'invite');
       try { await prendreExports({ forcer: true }); } catch (x) { console.error('[V2/Invité] produits :', x.message); }
       surveillerInvite(); accueil(); toast(`Session ouverte pour ${resteInvite(finInvite())}`);
     } catch (x) { afficher(ecranDemandeInvite({ etape: 2, minutes: demandeInvite?.minutes, erreur: x.message.replace(/^./, c => c.toUpperCase()) + '.' }), 'invite'); }

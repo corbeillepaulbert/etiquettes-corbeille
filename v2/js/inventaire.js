@@ -2,6 +2,7 @@
 // Le gérant envoie au Drive les zones et la liste des produits à compter (code-barres et nom, jamais de prix).
 import { etat, lire, ecrire } from './donnees.js';
 import { barreMode, joli } from './ecrans.js';
+import { enTeteMarque } from './marque.js';
 import { icone } from './icones.js';
 import { appelInv, estAdmin, lienInventaire, entrerInventaire } from './drive.js';
 import { chargerComptage, synchroniser, inventaireCourant, toutesLignes, zones, demarrer, arreter, enAttente, ecranZones } from './comptage.js';
@@ -100,6 +101,7 @@ function ecranGerant(nav, message = '') {
 export function ecranEntrer(nav, { erreur = '', prenom = '' } = {}) {
   nav.afficher(`<div class="scr cb" data-ecran="inv-entrer">${barreMode('inventaire', '', false)}
   <div class="scr__corps">
+    ${enTeteMarque()}
     <h1 class="titre-1">Grand inventaire</h1>
     ${erreur ? `<div class="bandeau bandeau--erreur">${icone('alerte', 'cb-ico cb-ico--24')}<span>${esc(erreur)}</span></div>` : ''}
     <div class="note">Tape ton prénom et le code affiché sur l'écran du gérant.</div>
