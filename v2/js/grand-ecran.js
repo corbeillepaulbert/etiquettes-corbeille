@@ -29,7 +29,7 @@ const ITEMS = [
   ['mode', 'achat', 'Achat', ['achat'], { mode: 'achat' }],
   ['conseil', 'courbe', "Conseil d'achat", ['conseil']],
   ['liste', 'achat', "Ma liste d'achat", ['liste'], null, 'liste'],
-  ['etiquettes', 'imprimer', 'Étiquettes', ['etiquettes', 'etiq-refaire', 'noms'], null, 'refaire'],
+  ['etiquettes', 'imprimer', 'Étiquettes', ['etiquettes', 'etiq-refaire', 'etiq-rayon', 'noms'], null, 'refaire'],
   ['a-traiter', 'facture', 'Factures à traiter', ['atraiter', 'facture'], null, 'aTraiter'],
   ['messages', 'message', 'Messages', ['messages'], null, 'messages'],
   ['rapport', 'classement', 'Rapport du matin', ['rapport']],

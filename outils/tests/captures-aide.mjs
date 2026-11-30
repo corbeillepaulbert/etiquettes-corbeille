@@ -88,6 +88,8 @@ for (const [n, pin] of [['Ahmed', '1234'], ['Nadia', '5678']]) { await p.fill('#
 await p.fill('#cs-resp', '9999'); await p.click('#app [data-action="caisse-resp"]'); await pause(p);
 await act(p, 'fin-reglages');
 await p.evaluate(async () => { const d = await import('/v2/js/donnees.js'); await d.ecrire('decouverteVue', true); });
+// classement A/B/C/D fictif (lettre sur les étiquettes) : 1 à 24 en A, B, C, D tour à tour, le 7 pas encore classé
+await p.evaluate(async codes => { const d = await import('/v2/js/donnees.js'); const classes = {}; codes.forEach((e, i) => { if (i !== 6) classes[e] = { c: 'ABCD'[i % 4], raison: 'exemple' }; }); await d.ecrire('classementABC', { au: '20261206', jo: 80, classes, compte: { A: 6, B: 6, C: 6, D: 5 }, nProduits: 24, calcule: Date.now() }); }, Array.from({ length: 24 }, (_, i) => ean(i + 1)));
 await p.reload(); await p.waitForSelector('.acc-qui'); await pause(p, 2500); await sansToast(p);
 
 // prénom et code
@@ -150,6 +152,18 @@ await p.click('.scan-plein [data-t="fini"]'); await p.waitForSelector('[data-pla
 await capture(p, 'planche-4', ['.planche-vue', '[data-action="etiq-pdf"]']);
 await p.click('[data-action="etiq-pdf"]'); await p.waitForSelector('[data-action="etiq-partager"]', { timeout: 90000 }); await pause(p, 500); await sansToast(p);
 await capture(p, 'planche-5', '[data-action="etiq-partager"]');
+
+// la lettre sur l'étiquette, un rayon trié par lettre, la feuille « Où placer le produit »
+await sansToast(p); await act(p, 'etiq-vue', { v: 'etiquette' }); await p.waitForSelector('[data-apercu]'); await pause(p, 1200);
+await capture(p, 'lettre-1', '[data-apercu]');
+await act(p, 'etiq-vue', { v: 'planche' }); await p.waitForSelector('.etiq-lettre'); await pause(p, 800);
+await capture(p, 'lettre-2', '.etiq-lettre .carte');
+await capture(p, 'lettre-3', '[data-action="etiq-rayon"]');
+await p.click('[data-action="etiq-rayon"]'); await p.click('[data-action="etiq-rayon-choisir"][data-k="ray:EPICERIE"]'); await p.waitForSelector('[data-action="etiq-rayon-preparer"]');
+await capture(p, 'lettre-4', ['.abc-legende', '[data-action="etiq-rayon-preparer"]'], { defiler: false });
+await p.click('[data-action="etiq-rayon-preparer"]'); await p.waitForSelector('[data-planche]'); await pause(p, 2500); await sansToast(p);
+await p.click('[data-action="etiq-legende"]'); await p.waitForSelector('[data-action="etiq-partager"]'); await pause(p, 400);
+await capture(p, 'lettre-5', '[data-action="etiq-partager"]');
 
 // étiquettes à refaire : deux prix changés à un export produits (fictif)
 await p.evaluate(async ([a, c]) => { const d = await import('/v2/js/donnees.js'); const t = new Date().toISOString(); await d.ecrire('etiqChangements', { [a]: { r: 'prix', avant: 2.10, apres: 2.20, date: t }, [c]: { r: 'prix', avant: 3.00, apres: 3.20, date: t } }); }, [ean(10), ean(11)]);

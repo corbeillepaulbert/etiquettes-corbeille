@@ -1,5 +1,5 @@
 // Écran Étiquettes épicerie (lot 2a). Le dessin des étiquettes et le PDF viennent de moteur/etiquettes.js (repris de la V1).
-import { etat, lire, ecrire, trouver, joursVentes } from './donnees.js';
+import { etat, lire, ecrire, trouver, joursVentes, sauverReglages } from './donnees.js';
 import { barreMode, joli } from './ecrans.js';
 import { icone } from './icones.js';
 import { euros } from './calcul.js';
@@ -13,6 +13,8 @@ import { nbNomsARevoir } from './noms.js';
 import { quiNom } from './qui.js';
 import { pastille } from './synchro.js';
 import { estGrand } from './grand-ecran.js';
+import { pagesEtiquettes, dessinerPastille, pageLegende, LETTRES } from './etiquettes-abc.js';
+import { classeDe, pastilleABC, classementABC } from './abc.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const E = { codes: [], noms: {}, force: {}, historique: [], pdf: null, vue: 'planche', page: 0, idx: 0 };
@@ -25,7 +27,7 @@ export async function chargerEtiquettes() {
   E.noms = await lire('etiqNoms', {});
   E.force = await lire('etiqForce', {});
   E.historique = await lire('etiqHistorique', []);
-  await chargerRefaire(() => ({ noms: E.noms, force: E.force }));
+  await chargerRefaire(() => ({ noms: E.noms, force: E.force, lettre: lettreActive() ? classeDe : null }));
 }
 /** Lot 10 : noms imprimés (repris de la V1 : un nom vide revient au nom de caisse nettoyé). */
 export const nomImprime = o => { ctx(); return nameOf(o); };
@@ -57,6 +59,11 @@ export async function passerTop(codes) {
   return async () => { E.force = avantF; E.codes = avantC; E.pdf = null; await sauver(); };
 }
 export async function retirerEtiquettes(codes) { E.codes = E.codes.filter(e => !codes.includes(e)); await sauver(); }
+/** Réglage partagé « Lettre A/B/C/D sur les étiquettes » : coché par défaut. */
+export const lettreActive = () => etat.reglages.lettreABC !== false;
+/** Lettre à imprimer (null si l'option est décochée ou si le produit n'est pas classé sur ce téléphone). */
+const lettreDe = () => lettreActive() ? (o => classeDe(o.e)) : null;
+const fabriquer = l => pagesEtiquettes(l, '', lettreDe());
 function ctx() { configurer({ noms: E.noms, force: E.force, seuil: etat.reglages.seuilTop || 365, jours: joursVentes() }); }
 const liste = () => E.codes.map(e => etat.produits[e]).filter(Boolean);
 
@@ -99,14 +106,16 @@ async function apercu(canvas, o) {
   await polices(); ctx();
   const k = 2; canvas.width = 529 * k; canvas.height = 280 * k;
   const x = canvas.getContext('2d'); x.scale(k, k);
-  (modelOf(o) === 'top' ? labelTop : labelStd)(x, o);
+  const m = modelOf(o); (m === 'top' ? labelTop : labelStd)(x, o);
+  if (lettreActive()) dessinerPastille(x, classeDe(o.e), m);
 }
 
-/** La planche A4 de l'écran est dessinée par pagesGondole, la fonction même qui fabrique le PDF (reprise de la V1). */
+/** La planche A4 de l'écran est dessinée par la fonction même qui fabrique le PDF : pagesGondole (V1) si la lettre est décochée,
+ *  sinon pagesEtiquettes (mêmes pages, pastilles A/B/C/D par-dessus, etiquettes-abc.js). */
 async function planche(canvas, l) {
   await polices(); ctx();
-  const cle = JSON.stringify([E.codes, E.noms, E.force]);
-  if (CACHE.cle !== cle) { CACHE = { cle, pages: await pagesGondole(l, '') }; }
+  const cle = JSON.stringify([E.codes, E.noms, E.force, lettreActive() ? l.map(o => classeDe(o.e)) : 0]);
+  if (CACHE.cle !== cle) { CACHE = { cle, pages: await fabriquer(l) }; }
   const pg = CACHE.pages[Math.min(E.page, CACHE.pages.length - 1)]; if (!pg || !canvas.isConnected) return;
   canvas.width = 1050; canvas.height = Math.round(1050 * pg.h / pg.w);
   canvas.getContext('2d').drawImage(pg.c, 0, 0, canvas.width, canvas.height);
@@ -118,7 +127,7 @@ export function ecranEtiquettes(nav, message = '') {
   const pages = Math.ceil(l.length / 24);
   const w = alertes(l);
   const ligne = (o, i) => `<div class="ligne ligne--tap" data-action="etiq-modifier" data-i="${i}">
-      <div class="ligne__txt"><div class="ligne__titre">${esc(nameOf(o))}</div>
+      <div class="ligne__txt"><div class="ligne__titre">${lettreActive() ? pastilleABC(o.e) + ' ' : ''}${esc(nameOf(o))}</div>
       <div class="ligne__detail">${o.prix != null ? euros(o.prix) : '<span style="color:var(--alerte)">Prix à définir</span>'}${modelOf(o) === 'top' ? ' · Top vente' : ''}${E.force[o.e] ? ' (choisi)' : ''}</div></div>
       ${icone('chevron', 'cb-ico cb-ico--24')}</div>`;
   const histo = E.historique.slice(0, 5).map((h, i) => `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${h.n} étiquette${h.n > 1 ? 's' : ''}</div>
@@ -130,8 +139,9 @@ export function ecranEtiquettes(nav, message = '') {
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${message}</span></div>` : ''}
     ${carteRefaire()}
     ${!estInvite() && Object.keys(etat.produits).length ? (n => n ? `<button class="ligne" data-action="noms" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone('etiquette')}</div><div class="ligne__txt"><div class="ligne__titre">Noms à revoir (${n})</div><div class="ligne__detail">Trop longs ou abrégés</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>` : '')(nbNomsARevoir()) : ''}
-    ${E.pdf ? `<div class="carte" style="display:grid;gap:12px;box-shadow:inset 0 0 0 2px var(--corbeille)"><div class="titre-2">PDF prêt</div>
+    ${E.pdf ? `<div class="carte" style="display:grid;gap:12px;box-shadow:inset 0 0 0 2px var(--corbeille)"><div class="titre-2">${E.pdf.legende ? 'Feuille « Où placer le produit » prête' : 'PDF prêt'}</div>
         <div class="note">${esc(E.pdf.nom)} · ${E.pdf.pages} page${E.pdf.pages > 1 ? 's' : ''} A4. Impression à 100 %, sans ajuster à la page.</div>
+        ${E.pdf.legende ? '<button class="btn btn--discret" data-action="etiq-pdf-fermer">Fermer</button>' : ''}
         <div class="btns-pdf">${typeof navigator.share === 'function' ? `<button class="btn btn--principal" data-action="etiq-partager">${icone('imprimer')}Partager</button>` : ''}
           <button class="btn ${typeof navigator.share === 'function' ? 'btn--secondaire' : 'btn--principal'}" data-action="etiq-enregistrer">${icone('import')}Enregistrer le PDF</button></div></div>` : ''}
     ${l.length ? (E.vue === 'etiquette'
@@ -151,6 +161,7 @@ export function ecranEtiquettes(nav, message = '') {
     <div><label class="fort" for="etiq-q">Ajouter par le nom</label>
       <input class="champ" id="etiq-q" placeholder="ex. pois chiches" autocomplete="off" style="font-size:18px;margin-top:8px"></div>
     <div class="recherche-res" data-res></div>
+    ${carteLettre()}
     ${histo ? `<h2 class="titre-3" style="margin-top:8px">Dernières planches</h2>${histo}` : ''}
   </div>
   <div class="scr__bas">
@@ -175,6 +186,86 @@ export function ecranEtiquettes(nav, message = '') {
   };
 }
 
+// ---------- lettre A/B/C/D (30/11/2026) ----------
+function carteLettre() {
+  if (estInvite()) return '';
+  const on = lettreActive(), abc = classementABC();
+  const lien = (action, ico, titre, detail) => `<button class="ligne" data-action="${action}" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico">${icone(ico)}</div><div class="ligne__txt"><div class="ligne__titre">${titre}</div><div class="ligne__detail">${detail}</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>`;
+  return `<div class="etiq-lettre" style="display:grid;gap:var(--espace-3)"><div class="carte" style="display:grid;gap:var(--espace-2)">
+    <label class="msg-case"><input type="checkbox" data-action="etiq-lettre" ${on ? 'checked' : ''}>Lettre A/B/C/D sur les étiquettes</label>
+    <div class="note">${on ? (abc ? 'La lettre dit où placer le produit : A en face des yeux, B tout en haut, C tout en bas, D à sortir du rayon.' : 'Le classement n’est pas encore calculé sur ce téléphone : aucune lettre ne sera imprimée.') : 'Décochée : les étiquettes sont exactement celles d’avant, sans lettre.'}</div></div>
+    ${on && Object.keys(etat.produits).length ? lien('etiq-rayon', 'etiquette', 'Réimprimer tout un rayon', 'Trié par lettre : A, B, C, D') : ''}
+    ${lien('etiq-legende', 'imprimer', 'Feuille « Où placer le produit »', 'A4 à afficher en réserve')}
+  </div>`;
+}
+
+/** Rayons et familles du catalogue (épicerie étiquetable seulement). */
+function groupesRayon() {
+  const G = new Map();
+  for (const o of Object.values(etat.produits)) {
+    if (estFL(o) || !imprimable(o.e) || o.neuf) continue;
+    for (const [t, v] of [['ray', o.ray], ['fam', o.fam]]) {
+      const k = String(v || '').trim(); if (!k || /cr[eé]ation/i.test(k)) continue;
+      const id = `${t}:${k}`; if (!G.has(id)) G.set(id, { id, t, nom: k, codes: [] }); G.get(id).codes.push(o.e);
+    }
+  }
+  return [...G.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+/** Les produits d'un rayon groupés A, B, C, D, puis sans lettre ; à classe égale, par nom imprimé. */
+export function trierRayon(codes) {
+  ctx();
+  const rang = e => { const c = classeDe(e); return c ? LETTRES.indexOf(c) : 4; };
+  return codes.map(e => etat.produits[e]).filter(Boolean)
+    .map(o => [o, rang(o.e), nameOf(o)]).sort((a, b) => a[1] - b[1] || a[2].localeCompare(b[2], 'fr')).map(x => x[0].e);
+}
+const compteLettres = codes => { const n = { A: 0, B: 0, C: 0, D: 0, sans: 0 }; for (const e of codes) n[classeDe(e) || 'sans']++; return n; };
+let RAYON = null;
+export function ecranRayon(nav) {
+  const G = groupesRayon(), g = RAYON && G.find(x => x.id === RAYON);
+  const bloc = (titre, L) => L.length ? `<h2 class="titre-3">${titre}</h2>${L.map(x => `<button class="ligne" data-action="etiq-rayon-choisir" data-k="${esc(x.id)}" style="border:0;font:inherit;text-align:left;width:100%">
+      <div class="ligne__txt"><div class="ligne__titre">${esc(joli(x.nom))}</div><div class="ligne__detail">${x.codes.length} produit${x.codes.length > 1 ? 's' : ''}</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>`).join('')}` : '';
+  let corps;
+  if (!g) {
+    corps = `<div class="note">Choisis le rayon ou la famille du catalogue StorePOS. Les fruits et légumes ont leurs affiches.</div>
+      ${!classementABC() ? '<div class="bandeau bandeau--alerte">' + icone('info', 'cb-ico cb-ico--24') + '<span>Le classement n’est pas encore calculé sur ce téléphone : les étiquettes sortiront sans lettre.</span></div>' : ''}
+      ${bloc('Rayons', G.filter(x => x.t === 'ray'))}${bloc('Familles', G.filter(x => x.t === 'fam'))}
+      ${G.length ? '' : '<div class="carte"><div class="note">Aucun rayon ni famille dans le catalogue : charge l’export produits.</div></div>'}`;
+  } else {
+    const n = compteLettres(g.codes), tot = g.codes.length, pl = Math.ceil(tot / 24);
+    corps = `<div class="titre-2">${esc(joli(g.nom))}</div>
+      <div class="carte abc-legende">${LETTRES.map(k => `<div class="abc-leg"><span class="abc abc--${k}">${k}</span><div><b>${n[k]} produit${n[k] > 1 ? 's' : ''}</b></div></div>`).join('')}
+        <div class="abc-leg"><span class="abc abc--C">–</span><div><b>${n.sans} sans lettre</b><div class="note">Nouveaux ou pas encore classés : rien n’est imprimé.</div></div></div></div>
+      <div class="note">${tot} étiquette${tot > 1 ? 's' : ''}, ${pl} planche${pl > 1 ? 's' : ''} A4, dans l’ordre A, B, C, D puis sans lettre. Les noms modifiés et les « Top vente » choisis sont gardés.</div>
+      ${E.codes.length ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>La planche en cours (${E.codes.length}) sera remplacée. Tu pourras annuler pendant 6 secondes.</span></div>` : ''}`;
+  }
+  nav.afficher(`<div class="scr cb">${barreMode('magasin', 'Étiquettes', true)}
+  <div class="scr__corps"><h1 class="titre-1">Réimprimer un rayon</h1>${corps}</div>
+  <div class="scr__bas">${g ? `<button class="btn btn--principal" data-action="etiq-rayon-preparer">${icone('etiquette')}Préparer la planche (${g.codes.length})</button><button class="btn btn--secondaire" data-action="etiq-rayon">Choisir un autre rayon</button>` : ''}
+    <button class="btn ${g ? 'btn--discret' : 'btn--principal'}" data-action="etiquettes">Retour à la planche</button></div></div>`, 'etiq-rayon');
+}
+async function preparerRayon(nav) {
+  const g = groupesRayon().find(x => x.id === RAYON); if (!g) return ecranRayon(nav);
+  const avant = E.codes.slice();
+  E.codes = trierRayon(g.codes); E.page = 0; E.pdf = null; await sauver(); RAYON = null;
+  ecranEtiquettes(nav);
+  nav.toast(`${E.codes.length} étiquettes de « ${joli(g.nom)} » sur la planche, triées par lettre`, async () => { E.codes = avant; E.pdf = null; await sauver(); ecranEtiquettes(nav); });
+}
+async function basculerLettre(nav, b) {
+  const avant = lettreActive(); // toujours une valeur écrite (true / false) : le réglage partagé n'est jamais « effacé »
+  const set = async v => { etat.reglages.lettreABC = !!v; E.pdf = null; CACHE.cle = ''; await sauverReglages(); nav.sync && nav.sync(); };
+  await set(!!b.checked); ecranEtiquettes(nav);
+  nav.toast(b.checked ? 'Lettre A/B/C/D sur les étiquettes' : 'Étiquettes sans lettre, comme avant', async () => { await set(avant); ecranEtiquettes(nav); });
+}
+async function creerLegende(nav, b) {
+  b.disabled = true; b.textContent = 'Fabrication de la feuille…';
+  await polices();
+  try {
+    const blob = await buildPdf([pageLegende()]);
+    E.pdf = { nom: 'OU-PLACER-LE-PRODUIT-A-B-C-D.pdf', pages: 1, blob, legende: true };
+    ecranEtiquettes(nav); document.getElementById('app').scrollTop = 0;
+  } catch (x) { ecranEtiquettes(nav, `La feuille n'a pas pu être fabriquée : ${esc(x.message)}`); }
+}
+
 // ---------- lot 9 : étiquettes à refaire ----------
 function carteRefaire() {
   if (estInvite()) return '';
@@ -182,7 +273,7 @@ function carteRefaire() {
   const hors = R.filter(x => !E.codes.includes(x.e)).length;
   return `<div class="carte" style="display:grid;gap:12px;box-shadow:inset 0 0 0 2px var(--abricot)">
     <div class="titre-2">${R.length} étiquette${R.length > 1 ? 's' : ''} à refaire</div>
-    <div class="note">Le rayon ne dit plus la même chose que la caisse : prix changé, nouvelle fiche ou Top vente.</div>
+    <div class="note">Le rayon ne dit plus la même chose que la caisse : prix changé, nouvelle fiche, Top vente ou lettre A/B/C/D.</div>
     ${hors ? `<button class="btn btn--principal" data-action="etiq-refaire-tout">${icone('nouveau', 'cb-ico cb-ico--24')}Mettre ${hors > 1 ? `les ${hors}` : 'la'} sur la planche</button>` : '<div class="note fort">Elles sont toutes sur la planche.</div>'}
     <button class="btn btn--secondaire" data-action="etiq-refaire-voir">Voir pourquoi</button></div>`;
 }
@@ -236,7 +327,7 @@ async function creerPdf(nav, bouton) {
   bouton.disabled = true; bouton.textContent = 'Fabrication du PDF…';
   await polices(); ctx();
   try {
-    const pages = await pagesGondole(l, '');
+    const pages = await fabriquer(l);
     const blob = await buildPdf(pages);
     const d = new Date(), z = n => String(n).padStart(2, '0');
     const nom = `ETIQUETTES-EPICERIE-${String(d.getFullYear()).slice(2)}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.pdf`;
@@ -249,12 +340,12 @@ async function creerPdf(nav, bouton) {
 }
 
 /** Grand écran (Mac, iPad) : impression par la fenêtre du navigateur. Les pages sont les mêmes images que le PDF
- *  (pagesGondole, identiques à la V1), posées à 210 × 297 mm sur une page A4 sans marge (@page margin 0) : rien n'est ajouté ni
+ *  (pagesGondole, identiques à la V1 ; avec la lettre : seuls les pixels des pastilles diffèrent), posées à 210 × 297 mm sur une page A4 sans marge (@page margin 0) : rien n'est ajouté ni
  *  mis à l'échelle. Dans la fenêtre d'impression : « Taille réelle » / échelle 100 %, sans en-têtes ni pieds de page. */
 export async function imprimerPlanche(nav) {
   const l = liste(); if (!l.length) return;
   await polices(); ctx();
-  const pages = await pagesGondole(l, '');
+  const pages = await fabriquer(l);
   document.getElementById('impression')?.remove(); document.getElementById('impression-page')?.remove();
   const zone = document.createElement('div'); zone.id = 'impression'; zone.className = 'impression'; zone.setAttribute('aria-hidden', 'true');
   for (const p of pages) {
@@ -338,6 +429,12 @@ export async function actionEtiquettes(a, b, nav) {
     return true;
   }
   if (a === 'etiq-pdf') { await creerPdf(nav, b); return true; }
+  if (a === 'etiq-lettre') { if (!estInvite()) await basculerLettre(nav, b); return true; }
+  if (a === 'etiq-rayon') { if (!estInvite()) { RAYON = null; ecranRayon(nav); } return true; }
+  if (a === 'etiq-rayon-choisir') { RAYON = b.dataset.k; ecranRayon(nav); document.getElementById('app').scrollTop = 0; return true; }
+  if (a === 'etiq-rayon-preparer') { if (!estInvite()) await preparerRayon(nav); return true; }
+  if (a === 'etiq-legende') { await creerLegende(nav, b); return true; }
+  if (a === 'etiq-pdf-fermer') { E.pdf = null; ecranEtiquettes(nav); return true; }
   if (a === 'etiq-imprimer') { await imprimerPlanche(nav); return true; }
   if (a === 'etiq-partager') { await partager(nav); return true; }
   if (a === 'etiq-enregistrer') { enregistrer(nav); return true; }
