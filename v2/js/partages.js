@@ -1,6 +1,6 @@
 // La liste du travail partagé entre les trois téléphones (version 12). Chaque ligne : collection du Drive → clé IndexedDB du module.
 // Ce qui n'est PAS ici reste propre au téléphone : clé et adresse /exec (« drive »), PIN et mode caisse (« caisse »), personne choisie,
-// caméra, factures en cours de lecture, caches de ventes. La liste d'achat et les produits inconnus gardent leur propre partage
+// caméra, factures en cours de lecture, caches de ventes. Réglages communs : semaines, seuil Top vente, rythmes, lettre A/B/C/D (30/11). La liste d'achat et les produits inconnus gardent leur propre partage
 // (documents « liste-achat » et « inconnus », déjà fusionnés ligne par ligne depuis le lot 1 et le lot 5).
 import { etat, lire } from './donnees.js';
 import { partager } from './synchro.js';
@@ -26,7 +26,7 @@ partager('etiq-ignores', { cle: 'etiqIgnores', recharger: etiq });
 partager('noms-vus', { cle: 'nomsVus', recharger: chargerNoms });                 // noms à revoir
 partager('dluo', { cle: 'dluo', recharger: chargerConseil });                     // dates limites du Conseil d'achat
 partager('ruptures', { cle: 'ruptures', recharger: chargerRuptures });            // rayons vides
-partager('reglages', { cle: 'reglages', type: 'champs', champs: ['semaines', 'seuilTop', 'rythmes'], recharger: async () => { etat.reglages = { ...etat.reglages, ...(await lire('reglages', {})) }; } });
+partager('reglages', { cle: 'reglages', type: 'champs', champs: ['semaines', 'seuilTop', 'rythmes', 'lettreABC'], recharger: async () => { etat.reglages = { ...etat.reglages, ...(await lire('reglages', {})) }; } });
 partager('personnes', { cle: 'personnes', recharger: rechargerPersonnes });
 partager('messages', { cle: 'messages', recharger: chargerMessages });
 partager('lus', { cle: 'lus', recharger: chargerMessages });

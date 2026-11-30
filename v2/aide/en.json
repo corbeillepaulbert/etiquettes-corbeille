@@ -41,11 +41,23 @@
         "On the home screen, tap [[Étiquettes|Labels]].",
         "Tap [[Scanner pour étiqueter|Scan to label]].",
         "Scan the products one after the other, then tap [[Terminé|Done]].",
-        "Check the sheet (24 labels per A4 page), then tap [[Créer le PDF|Create the PDF]].",
+        "Check the sheet (24 labels per A4 page; the black square with a letter tells where to place the product), then tap [[Créer le PDF|Create the PDF]].",
         "Tap [[Partager|Share]], then « Imprimer » (Print) on the iPhone. A4 paper, actual size (100 %)."
       ],
       "reussi": "The « PDF prêt » (PDF ready) card appears, and the sheet is listed in « Dernières planches » (last sheets) with your first name.",
       "astuce": "You can also add a product by its name, under « Ajouter par le nom » (add by name). Tap a label in the list to change or remove it."
+    },
+    "lettre": {
+      "titre": "What the letter on the label means",
+      "etapes": [
+        "Look at the black square with a letter: top right of the label, bottom right on a « Top vente » label.",
+        "A: at eye level. B: at the very top. C: at the very bottom. D: take it off the shelf. No letter: leave the product where it is.",
+        "To redo a whole aisle: in [[Étiquettes|Labels]], tap [[Réimprimer tout un rayon|Reprint a whole aisle]], then choose the aisle.",
+        "Check how many products have each letter, then tap [[Préparer la planche|Prepare the sheet]]. The labels come out in the order A, B, C, D.",
+        "For the stockroom: tap [[Feuille « Où placer le produit »|Sheet « Where to place the product »]], then [[Partager|Share]] to print it and put it up."
+      ],
+      "reussi": "Every product in the aisle is in its place: A at eye level, B at the top, C at the bottom, D removed.",
+      "astuce": "The letter follows the sales. When it changes, the label goes to « À refaire » (to redo): « Classement passé de B à A »."
     },
     "prix": {
       "titre": "Change a selling price",

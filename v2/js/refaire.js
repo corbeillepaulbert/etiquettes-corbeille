@@ -1,6 +1,8 @@
 // Lot 9 : étiquettes intelligentes. L'appli retient ce qui a été imprimé (prix, modèle) et, à chaque export produits,
 // dit quelles étiquettes du rayon ne sont plus justes : prix changé, nouvelle fiche, passage en (ou hors) Top vente.
 // Rien n'est inventé : on compare seulement des prix enregistrés dans StorePOS.
+// 30/11/2026 : une étiquette imprimée avec la lettre du classement (A/B/C/D) est à refaire quand la classe du produit change
+// après un recalcul du classement (« Classement passé de B à A »). Sans lettre imprimée, ou option décochée : rien.
 import { etat, lire, ecrire, siImport, joursVentes } from './donnees.js';
 import { configurer, modelOf, chk } from './moteur/etiquettes.js';
 import { euros } from './calcul.js';
@@ -8,7 +10,7 @@ import { euros } from './calcul.js';
 let IMP = {};   // e -> { prix, modele, date } : la dernière étiquette fabriquée
 let CHG = {};   // e -> { r: 'prix' | 'nouveau' | 'top' | 'plus-top', avant, apres, date } : vu à un import
 let IGN = {};   // e -> signature du motif ignoré
-let REG = () => ({ noms: {}, force: {} });
+let REG = () => ({ noms: {}, force: {}, lettre: null }); // lettre : e → « A »…« D » ou null, absente si l'option est décochée
 
 export async function chargerRefaire(reglages) {
   IMP = await lire('etiqImprime', {}); CHG = await lire('etiqChangements', {}); IGN = await lire('etiqIgnores', {});
@@ -22,8 +24,8 @@ export const etiquetable = o => !!o && !/FRUIT|LEG/i.test(o.dep || '') && /^\d+$
 
 /** Après la fabrication d'un PDF : ces étiquettes sont à jour. */
 export async function noterImpression(liste) {
-  ctx(); const d = new Date().toISOString();
-  for (const o of liste) { IMP[o.e] = { prix: o.prix ?? null, modele: modelOf(o), date: d }; delete CHG[o.e]; delete IGN[o.e]; }
+  ctx(); const d = new Date().toISOString(), lettre = REG().lettre;
+  for (const o of liste) { IMP[o.e] = { prix: o.prix ?? null, modele: modelOf(o), date: d, lettre: (lettre && lettre(o.e)) || null }; delete CHG[o.e]; delete IGN[o.e]; }
   await garder();
 }
 
@@ -52,11 +54,12 @@ siImport(async ({ type, avant, apres, premier, jours }) => {
 /** Les étiquettes du rayon qui ne sont plus justes, avec la raison. */
 export function aRefaire() {
   ctx();
-  const P = etat.produits, out = new Map();
+  const P = etat.produits, out = new Map(), lettre = REG().lettre;
   for (const [e, i] of Object.entries(IMP)) {
     const o = P[e]; if (!etiquetable(o)) continue;
     if (!memePrix(o.prix, i.prix)) out.set(e, { e, o, why: `Imprimée à ${euros(i.prix)}, en caisse ${euros(o.prix)}` });
     else if (modelOf(o) !== i.modele) out.set(e, { e, o, why: modelOf(o) === 'top' ? 'Passe en Top vente' : "N'est plus Top vente" });
+    else if (lettre && i.lettre) { const l = lettre(e); if (l && l !== i.lettre) out.set(e, { e, o, why: `Classement passé de ${i.lettre} à ${l}` }); }
   }
   for (const [e, c] of Object.entries(CHG)) {
     if (out.has(e)) continue;

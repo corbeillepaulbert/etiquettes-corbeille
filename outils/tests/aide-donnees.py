@@ -47,7 +47,8 @@ wp = openpyxl.Workbook(); sp = wp.active; sp.append(ENTETE_P)
 wv = openpyxl.Workbook(); sv = wv.active; sv.append(ENTETE_V)
 for i, (lib, dep, prix, pa, q, stock, four) in enumerate(PRODUITS, start=1):
     e = ean(i); ht = round(prix / 1.055, 6)
-    ligne = [1, e, None, lib, 1, 5.5, dep, None, None, None, None, None, None, None, None, None, four, None, None, 1, 1, pa, '', '', pa, prix, round(prix / pa, 2), round(ht - pa, 2), round((ht - pa) / ht * 100, 2), None, None, '', stock, round(stock * pa, 2), '', '', '', '', '']
+    ray = 'EPICERIE' if dep.startswith('EPICERIE') else 'FRAIS' if dep.startswith('CREMERIE') else 'BOISSONS'  # rayon fictif (« Réimprimer tout un rayon »)
+    ligne = [1, e, None, lib, 1, 5.5, dep, None, None, None, None, ray, None, None, None, None, four, None, None, 1, 1, pa, '', '', pa, prix, round(prix / pa, 2), round(ht - pa, 2), round((ht - pa) / ht * 100, 2), None, None, '', stock, round(stock * pa, 2), '', '', '', '', '']
     sp.append(ligne)
     sv.append([e, None, lib, ht, prix, q, '', round(q * prix, 2), round(q * ht, 2), 5.5, round((ht - pa) / ht * 100, 2), 0, round(q * (ht - pa), 2), stock, pa, '5.5', dep, None, None, four, '', ''])
 wp.save(DOSSIER + '/produits.xlsx'); wv.save(DOSSIER + '/ventes.xlsx')

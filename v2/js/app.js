@@ -586,7 +586,7 @@ ecouterDouchette(code => { if (!document.querySelector('.scan-plein')) resultat(
 
 // ---------- mode invité : fin de session ----------
 // L'invité ne fait que des étiquettes : tout le reste est refusé (et le serveur ne lui donne que les produits).
-const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter|messages|msg-.*|rup-.*|qui|qui-.*|app-.*|pers-.*|verrou-.*|prix-changer|ventes|ven-.*)$/;
+const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|etiq-lettre|etiq-rayon|etiq-rayon-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter|messages|msg-.*|rup-.*|qui|qui-.*|app-.*|pers-.*|verrou-.*|prix-changer|ventes|ven-.*)$/;
 let minuteurInvite = null;
 function surveillerInvite() {
   clearInterval(minuteurInvite);

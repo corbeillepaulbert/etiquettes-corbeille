@@ -41,11 +41,23 @@
         "Sur l'accueil, touche [[Étiquettes]].",
         "Touche [[Scanner pour étiqueter]].",
         "Scanne les produits l'un après l'autre, puis touche [[Terminé]].",
-        "Vérifie la planche (24 étiquettes par feuille A4), puis touche [[Créer le PDF]].",
+        "Vérifie la planche (24 étiquettes par feuille A4 ; le carré noir avec une lettre dit où placer le produit), puis touche [[Créer le PDF]].",
         "Touche [[Partager]], puis « Imprimer » sur l'iPhone. Papier A4, taille réelle (100 %)."
       ],
       "reussi": "La carte « PDF prêt » s'affiche, et la planche est notée dans « Dernières planches » avec ton prénom.",
       "astuce": "Tu peux aussi ajouter un produit par son nom, sous « Ajouter par le nom ». Touche une étiquette de la liste pour la changer ou la retirer."
+    },
+    "lettre": {
+      "titre": "Ce que veut dire la lettre sur l'étiquette",
+      "etapes": [
+        "Regarde le carré noir avec une lettre : en haut à droite de l'étiquette, en bas à droite sur une étiquette « Top vente ».",
+        "A : en face des yeux. B : tout en haut. C : tout en bas. D : à sortir du rayon. Pas de lettre : laisse le produit où il est.",
+        "Pour refaire tout un rayon : dans [[Étiquettes]], touche [[Réimprimer tout un rayon]], puis choisis le rayon.",
+        "Regarde combien de produits ont chaque lettre, puis touche [[Préparer la planche]]. Les étiquettes sortent dans l'ordre A, B, C, D.",
+        "Pour la réserve : touche [[Feuille « Où placer le produit »]], puis [[Partager]] pour l'imprimer et l'afficher."
+      ],
+      "reussi": "Chaque produit du rayon est à sa place : les A en face des yeux, les B en haut, les C en bas, les D retirés.",
+      "astuce": "La lettre suit les ventes. Quand elle change, l'étiquette passe dans « À refaire » (« Classement passé de B à A »)."
     },
     "prix": {
       "titre": "Changer un prix de vente",

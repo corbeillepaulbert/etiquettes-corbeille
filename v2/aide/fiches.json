@@ -5,6 +5,8 @@
       "captures": ["scanner-1.jpg", "scanner-2.jpg", "scanner-3.jpg", "scanner-4.jpg"] },
     { "id": "planche", "ecrans": ["etiquettes", "accueil"], "public": ["invite"],
       "captures": ["planche-1.jpg", "planche-2.jpg", "planche-3.jpg", "planche-4.jpg", "planche-5.jpg"] },
+    { "id": "lettre", "ecrans": ["etiquettes", "etiq-rayon"], "public": [],
+      "captures": ["lettre-1.jpg", "lettre-2.jpg", "lettre-3.jpg", "lettre-4.jpg", "lettre-5.jpg"] },
     { "id": "prix", "ecrans": ["fiche", "facture-fichiers"], "public": [],
       "captures": ["prix-1.jpg", "prix-2.jpg", "prix-3.jpg", "prix-4.jpg"] },
     { "id": "refaire", "ecrans": ["etiquettes", "etiq-refaire"], "public": [],
