@@ -51,7 +51,7 @@ post({ action: 'invEnvoyer', jetonInv: js, appareil: 'samiphone001', lignes: [
   { id: 'sami-00001', e: CRIS, q: 12, z: 'reserve-haut', t: '2026-11-25T15:00:00.000Z' },
   { id: 'sami-00002', e: autre, q: 5, z: 'mur-2', t: ilYa(60) }] });
 // une facture Metro arrive pendant l'inventaire (pas encore lue) ; une autre a été lue (Coca, datée du 25/11)
-metro._f.push(fichier('METRO 2026-11-28.pdf', Buffer.from('%PDF'), { cree: new Date(), ro: true })); ctx.passage15min();
+metro._f.push(fichier(`METRO ${new Date().toISOString().slice(0, 10)}.pdf`, Buffer.from('%PDF'), { cree: new Date(), ro: true })); ctx.passage15min();
 await g.evaluate(c => import('/v2/js/achats-lus.js').then(m => m.noterAchats('test-promocash', { nom: 'PROMOCASH 2026-11-25.pdf', sup: 'PROMOCASH', date: '2026-11-25', driveId: '', lignes: [[c, 24]] })), COCA);
 await g.click('[data-action="accueil"]'); await g.waitForSelector('.tuile');
 await g.click('[data-action="a-traiter"]'); await g.waitForSelector('[data-action="rafraichir"]'); await g.click('[data-action="rafraichir"]'); await g.waitForTimeout(1500);

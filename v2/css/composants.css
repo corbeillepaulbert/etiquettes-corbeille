@@ -508,3 +508,8 @@ textarea.champ{min-height:96px;resize:vertical;font:18px/26px var(--font-texte);
 .ven-l--inconnu .ven-l__nom{color:var(--alerte)}
 .ven-recents{display:grid;gap:var(--espace-2);margin-top:var(--espace-2)}
 .ven-fiche{display:grid;gap:var(--espace-2)}
+/* Mode Achat amélioré (session 10) */
+.cons-ligne--tete{box-shadow:inset 4px 0 0 var(--alerte),var(--ombre-carte)}
+.cons-ligne--tete.cons-ligne--ok{box-shadow:inset 0 0 0 2px var(--succes-vif)}
+.ach-ramadan{background:var(--achat-clair);color:var(--encre);min-height:56px;cursor:pointer}
+.ach-detail .info span{min-width:0}

@@ -146,7 +146,8 @@ console.log('7. journal :'); q.logs.slice(0, 14).forEach(l => console.log('   ' 
 for (const [w, nom] of [[375, 'iPhone'], [1000, 'Mac']]) {
   const m = q; await m.setViewportSize({ width: w, height: w < 600 ? 812 : 800 });
   await m.click('[data-action="accueil"]').catch(() => { });
-  await m.click('[data-action="etiquettes"]'); await m.waitForSelector('#etiq-q');
+  // au-dessus de 700 px (Mac), la navigation latérale remplace les tuiles de l'accueil (grand écran, session 14)
+  await m.click(w > 700 ? '.nav-lat [data-nav*="etiquettes"]' : '[data-action="etiquettes"]'); await m.waitForSelector('#etiq-q');
   if (!(await m.$('[data-action="etiq-pdf"]'))) { await m.fill('#etiq-q', 'pois chiches'); await m.waitForSelector('[data-action="etiq-ajouter"]', { timeout: 20000 }); await m.click('[data-action="etiq-ajouter"] >> nth=0'); await m.waitForSelector('[data-action="etiq-pdf"]'); }
   await m.click('[data-action="etiq-pdf"]'); await m.waitForSelector('[data-action="etiq-enregistrer"]', { timeout: 60000 });
   const boites = await m.$$eval('.btns-pdf .btn', e => e.map(x => { const r = x.getBoundingClientRect(); return { t: x.textContent.trim(), x: Math.round(r.x), y: Math.round(r.y), h: Math.round(r.height) }; }));

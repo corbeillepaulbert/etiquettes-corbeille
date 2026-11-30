@@ -8,7 +8,21 @@ import fs from 'fs';
 import { execFileSync } from 'child_process';
 import { monDrive, violations } from './gas-mock.mjs';
 import * as V from '../../v2/js/ventes-module.js';
-const CLE = 'une-phrase-secrete-tres-longue-pour-le-test', OUT = '/home/claude/rendu/ventes', NF = '/home/claude/nf525-test';
+const CLE = 'une-phrase-secrete-tres-longue-pour-le-test', OUT = '/home/claude/rendu/ventes', SOURCE = '/home/claude/nf525-test';
+// Les attentes sont écrites pour des tickets arrêtés au vendredi 27/11/2026 : copie figée à cette date (refaite si absente),
+// pour que le test ne dépende pas du jour où les données ont été téléchargées.
+const NF = '/home/claude/nf525-fige-20261127', FIN = '20261127';
+if (!fs.existsSync(NF + '/LIGNES_PAR_MOIS/LIGNES_TICKETS_202611.txt')) {
+  fs.mkdirSync(NF + '/LIGNES_PAR_MOIS', { recursive: true });
+  for (const f of ['CA_JOUR_MENSUELLES.csv', 'CA_JOUR_REGLEMENTS.csv']) {
+    const L = fs.readFileSync(`${SOURCE}/${f}`, 'utf8').split(/\r?\n/);
+    fs.writeFileSync(`${NF}/${f}`, [L[0], ...L.slice(1).filter(l => !/^\d{8}/.test(l) || l.slice(0, 8) <= FIN)].join('\n'));
+  }
+  for (const m of ['202510', '202511', '202610', '202611']) {
+    const L = fs.readFileSync(`${SOURCE}/LIGNES_PAR_MOIS/LIGNES_TICKETS_${m}.txt`, 'latin1').split(/\r?\n/);
+    fs.writeFileSync(`${NF}/LIGNES_PAR_MOIS/LIGNES_TICKETS_${m}.txt`, L.filter(l => { const d = l.split(';').find(c => /^20\d{15}$/.test(c)); return !d || d.slice(0, 8) <= FIN; }).join('\r\n'), 'latin1');
+  }
+}
 fs.mkdirSync(OUT, { recursive: true });
 let echecs = 0;
 const ok = (t, c) => { if (!c) echecs++; console.log(c ? 'OK ' : 'ÉCHEC', t); };

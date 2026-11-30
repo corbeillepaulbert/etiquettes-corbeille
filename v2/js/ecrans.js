@@ -96,8 +96,8 @@ export function ecranFicheMagasin(p, meta, reglages, { qui = '', lectureSeule = 
 </div>`;
 }
 
-export function ecranFicheAchat(p, meta, reglages, { qui = '', pict = 'bouteille', extra = '' } = {}) {
-  const c = calculAchat(p, meta, reglages);
+export function ecranFicheAchat(p, meta, reglages, { qui = '', pict = 'bouteille', extra = '', calc = null } = {}) {
+  const c = calc || calculAchat(p, meta, reglages);
   return `<div class="scr cb">
   ${barreMode('achat', qui, true)}
   <div class="scr__corps">

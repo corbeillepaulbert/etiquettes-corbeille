@@ -10,7 +10,8 @@ import { filtrer, fournisseursCaisse } from './fournisseurs.js';
 import { chercher } from './recherche.js';
 import { ouvrirVisionneuse } from './visionneuse.js';
 import { chargerAffiches, actionAffiches } from './affiches.js';
-import { chargerConseil, actionConseil } from './conseil.js';
+import { chargerConseil, actionConseil, dluoDe } from './conseil.js';
+import { chargerAchatPlus, majAchatPlus, calculFicheAchat, blocDetailAchat, v28De, bandeauRamadan } from './achat.js';
 import { actionRamadan, tuileRamadan } from './ramadan.js';
 import { chargerInconnus, actionInconnus, noterInconnu, synchroniserInconnus, aIdentifier, siInconnuChange } from './inconnus.js';
 import { chargerCaisse, actionCaisse, modeCaisse, ecranCaisse, blocCaisse, interditEnCaisse } from './caisse.js';
@@ -212,14 +213,16 @@ function resultat(code) {
 
 function fiche(p) {
   ecrire(mode === 'achat' ? 'dernierAchat' : 'dernierMagasin', p.e);
-  const c = calculAchat(p, meta(), etat.reglages);
-  courant = { produit: p, qte: c.qte };
+  const v28 = mode === 'achat' && !gestionCachee() ? v28De(p.e) : null;
+  const plus = v28 != null ? calculFicheAchat(p, v28, dluoDe(p)) : null; // session 10 : rythme, années d'avant, rupture, carton
+  const c = plus || calculAchat(p, meta(), etat.reglages);
+  courant = { produit: p, qte: c.qte, raison: plus ? plus.b.phrase : null };
   const pict = /boisson|lait|ayran|eau|jus|soda|cola/i.test(`${p.lib} ${p.dep} ${p.fam}`) ? 'bouteille' : 'pot';
   const cache = gestionCachee(), ventesP = cache ? '' : blocFicheVentes(p);
   const partage = estInvite() ? '' : boutonRupture(p) + (mode === 'magasin' ? blocPrixFiche(p) : '');
   const extra = (cache ? '' : blocPeriodeFiche(p)) + partage + ventesP + (cache ? '' : blocSouventAvec(p));
   const vers = grandAvecNav() ? h => afficher(ecranMaitreDetail({ mode, choisi: p.e, detail: h }), 'fiche') : h => afficher(h, 'fiche');
-  if (mode === 'achat') vers(ecranFicheAchat(p, meta(), etat.reglages, { qui: navigator.onLine ? '' : 'Hors ligne', pict, extra }));
+  if (mode === 'achat') vers(ecranFicheAchat(p, meta(), etat.reglages, { qui: navigator.onLine ? '' : 'Hors ligne', pict, calc: plus, extra: (plus ? bandeauRamadan() + blocDetailAchat(p, plus.b) : '') + extra }));
   else vers(ecranFicheMagasin(p, meta(), etat.reglages, { lectureSeule: true, pict, extra, cacherVentes: cache, actions: estInvite() ? '' : `<button class="btn btn--secondaire" data-action="etiquettes">${icone('imprimer', 'cb-ico cb-ico--24')}Voir la planche d'étiquettes</button>` }));
   if (ventesP) completerFiche(p);
 }
@@ -309,9 +312,9 @@ function reglages() {
   <div class="scr__corps">
     <h1 class="titre-1">Réglages</h1>
     <div class="carte" style="display:grid;gap:16px">
-      <div class="titre-3">Tu fais tes achats…</div>
+      <div class="titre-3">Tu fais tes achats… (par défaut)</div>
       ${[1, 2, 3, 4].map(n => `<button class="btn ${n === s ? 'btn--achat' : 'btn--secondaire'}" data-action="semaines" data-n="${n}" style="width:100%">${n === 1 ? 'Chaque semaine' : `Toutes les ${n} semaines`}</button>`).join('')}
-      <div class="note">La quantité proposée couvre la période jusqu'au prochain achat.</div>
+      <div class="note">La quantité proposée couvre la période jusqu'au prochain achat. Chaque fournisseur a son rythme dans le Conseil d'achat ; celui-ci sert pour ceux que tu n'as pas encore réglés.</div>
     </div>
     <div class="carte" style="display:grid;gap:12px">
       <div class="titre-3">Liaison avec le Drive</div>
@@ -554,7 +557,7 @@ app.addEventListener('click', async e => {
     const p = courant.produit, c = calculAchat(p, meta(), etat.reglages);
     const avant = etat.liste.slice();
     const i = etat.liste.findIndex(x => x.e === p.e);
-    const ligne = { e: p.e, lib: p.lib, qte: courant.qte, raison: c.parSemaine != null ? `il en part ${c.parSemaine < 1 ? "moins d'un" : Math.round(c.parSemaine)} par semaine` : '', date: new Date().toISOString() };
+    const ligne = { e: p.e, lib: p.lib, qte: courant.qte, raison: courant.raison || (c.parSemaine != null ? `il en part ${c.parSemaine < 1 ? "moins d'un" : Math.round(c.parSemaine)} par semaine` : ''), date: new Date().toISOString() };
     if (i >= 0) etat.liste[i] = ligne; else etat.liste.push(ligne);
     delete etat.listeSupprimes[p.e];
     await sauverListe(); planifierSync();
@@ -654,7 +657,7 @@ async function syncFond(force = false) {
       const faits = await prendreExports();
       if (faits.length) toast(`Mis à jour depuis le Drive : ${faits.map(r => nomImport(r).toLowerCase()).join(' et ')}`);
     } catch (x) { }
-    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } try { await majRapport(); } catch (x) { console.warn('[V2/Rapport]', x.message); } try { await majABC(); } catch (x) { console.warn('[V2/ABC]', x.message); } }
+    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } try { await majRapport(); } catch (x) { console.warn('[V2/Rapport]', x.message); } try { await majAchatPlus(); } catch (x) { console.warn('[V2/Achat]', x.message); } try { await majABC(); } catch (x) { console.warn('[V2/ABC]', x.message); } }
     try { if (await lire('listeAEnvoyer', false) || force || ecranCourant === 'liste') await synchroniserListe(); } catch (x) { }
     if (!estInvite()) { try { if (await lire('inconnusAEnvoyer', false) || force) await synchroniserInconnus(); } catch (x) { } }
   } finally {
@@ -693,7 +696,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches(); await chargerABC(); await chargerPilotage(); await chargerPanier(); await chargerPertes(); await chargerModuleVentes();
   await chargerFacture();
   await chargerAffiches();
-  await chargerConseil();
+  await chargerConseil(); await chargerAchatPlus();
   await chargerInconnus();
   await chargerCaisse();
   await chargerLectures();

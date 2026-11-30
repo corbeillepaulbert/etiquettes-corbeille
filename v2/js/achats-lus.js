@@ -6,7 +6,7 @@ import { lire, ecrire } from './donnees.js';
 let A = null;
 export async function chargerAchats() { A = await lire('achatsLus', {}); return A; }
 const garder = () => ecrire('achatsLus', A);
-/** Toutes les factures lues : [{ cle, nom, sup, date, driveId, lignes: [[e, q]], valide }]. */
+/** Toutes les factures lues : [{ cle, nom, sup, date, driveId, lignes: [[e, q, prix unitaire, taille du carton]], valide }] (prix et carton depuis la session 10). */
 export const achatsLus = () => Object.values(A || {});
 /** Une facture validée ; renvoie de quoi annuler (le « Annuler » de la validation). */
 export async function noterAchats(cle, f) {

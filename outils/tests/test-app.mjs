@@ -14,7 +14,8 @@ console.log('import ms', Date.now() - t0, await p.textContent('.toast'));
 await p.screenshot({ path: out + '-2-donnees.png' });
 await p.click('[data-action="accueil"]');
 // mode Achat : douchette (frappe rapide)
-await p.click('[data-mode="achat"]'); await p.waitForSelector('.scan-plein');
+// le scan est toujours une action explicite : le mode montre l'état de la tâche, puis « Scanner un produit »
+await p.click('[data-mode="achat"]'); await p.click('.scr__bas [data-action="scanner"]'); await p.waitForSelector('.scan-plein');
 await p.screenshot({ path: out + '-3-scan.png' });
 await p.click('.scan-plein [data-t="taper"]'); await p.fill('.feuille-saisie input', '4040328033096'); await p.click('.feuille-saisie button');
 await p.waitForTimeout(150); await p.screenshot({ path: out + '-4-eclair.png' });
@@ -24,7 +25,7 @@ await p.click('[data-action="plus"]'); console.log('qte', await p.textContent('[
 await p.click('[data-action="ajouter"]'); await p.waitForSelector('.toast'); console.log(await p.textContent('.toast'));
 await p.screenshot({ path: out + '-6-ajoute.png' });
 // mode Magasin
-await p.click('[data-action="accueil"]'); await p.click('[data-mode="magasin"]'); await p.waitForSelector('.scan-plein');
+await p.click('[data-action="accueil"]'); await p.click('[data-mode="magasin"]'); await p.click('.scr__bas [data-action="scanner"]'); await p.waitForSelector('.scan-plein');
 await p.click('.scan-plein [data-t="taper"]'); await p.fill('.feuille-saisie input', '4028900004504'); await p.click('.feuille-saisie button');
 await p.waitForSelector('.grand-prix'); await p.screenshot({ path: out + '-7-magasin.png' });
 // code inconnu
