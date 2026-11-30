@@ -170,6 +170,9 @@ export function calculerRapport({ caJours, jours, index, produits, au }) {
   const r = { au, magasin, ruptures: [], remplaces: [], hausses: [], baisses: [], nouveautes: [], detail: !!jours };
   if (jours) {
     r.ruptures = rupturesProbables({ jours, caJours, au, produits });
+    // mode Achat (session 10) : version plus large (vendu au moins 6 jours d'ouverture sur 10, puis plus rien depuis 4 jours d'ouverture)
+    r.rupturesAchat = rupturesProbables({ jours, caJours, au, produits, minSilence: 4, minPart: 0.6, max: 2000 });
+    r.ouverts28 = joursOuverts(caJours, dec(au, -27), au).length;
     const exclure = new Set(r.ruptures.map(x => x.e));
     if (index) for (const [e, x] of Object.entries(index)) if (x && x[0] > dec(au, -35)) exclure.add(e); // trop récents pour comparer
     Object.assign(r, mouvements({ jours, au, produits, exclure }));

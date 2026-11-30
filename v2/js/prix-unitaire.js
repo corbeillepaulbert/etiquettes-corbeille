@@ -37,7 +37,7 @@ export function corrigerPrix(texte, r, P) {
     const pk = kg.get(s), n = tailleLot(s) || tailleLot(x.des);
     x.cands = [{ pu: x.pu, note: '' }];
     if (pk) x.cands.push({ pu: pk, note: `prix au kilo de la facture (${String(x.pu).replace('.', ',')} € le colis)`, kg: true });
-    if (n) x.cands.push({ pu: Math.round(x.pu / n * 1000) / 1000, note: `lot de ${n} : ${String(x.pu).replace('.', ',')} € ÷ ${n}`, lot: true });
+    if (n) x.cands.push({ pu: Math.round(x.pu / n * 1000) / 1000, note: `lot de ${n} : ${String(x.pu).replace('.', ',')} € ÷ ${n}`, lot: true, n });
     choisirPrix(x, P[x.e]);
   }
   return r.lines;
@@ -52,5 +52,6 @@ export function choisirPrix(x, o) {
   else if (kg && (!o || F.isFL(o))) c = kg;       // fruits et légumes : prix au kilo
   else if (lot) c = lot;                            // un lot se revend à l'unité
   x.pu = c.pu; x.note = c.note; x.puLu = c === x.cands[0] ? undefined : x.cands[0].pu;
+  x.lot = c.lot ? c.n : 0; // taille du carton quand le prix lu était celui du lot (session 10 : arrondi au carton)
   return x;
 }

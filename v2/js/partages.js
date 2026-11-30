@@ -26,7 +26,7 @@ partager('etiq-ignores', { cle: 'etiqIgnores', recharger: etiq });
 partager('noms-vus', { cle: 'nomsVus', recharger: chargerNoms });                 // noms à revoir
 partager('dluo', { cle: 'dluo', recharger: chargerConseil });                     // dates limites du Conseil d'achat
 partager('ruptures', { cle: 'ruptures', recharger: chargerRuptures });            // rayons vides
-partager('reglages', { cle: 'reglages', type: 'champs', champs: ['semaines', 'seuilTop'], recharger: async () => { etat.reglages = { ...etat.reglages, ...(await lire('reglages', {})) }; } });
+partager('reglages', { cle: 'reglages', type: 'champs', champs: ['semaines', 'seuilTop', 'rythmes'], recharger: async () => { etat.reglages = { ...etat.reglages, ...(await lire('reglages', {})) }; } });
 partager('personnes', { cle: 'personnes', recharger: rechargerPersonnes });
 partager('messages', { cle: 'messages', recharger: chargerMessages });
 partager('lus', { cle: 'lus', recharger: chargerMessages });

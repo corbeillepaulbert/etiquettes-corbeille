@@ -355,8 +355,9 @@ export async function actionFacture(a, b, nav) {
     }
     const ajoutees = await ajouterEtiquettes([...new Set(etqAjoutees)]); r.etq = ajoutees.length;
     // lot 7 : les quantités reçues, pour recaler l'inventaire (un achat reçu après le comptage s'ajoute)
-    const recues = new Map(); for (const x of FAC.lignes) if (etat.produits[x.e] && x.q > 0) recues.set(x.e, (recues.get(x.e) || 0) + x.q);
-    const annulerAchats = await noterAchats(FAC.driveId || FAC.nom, { nom: FAC.nom, sup: FAC.sup, date: FAC.date, driveId: FAC.driveId || '', lignes: [...recues.entries()] });
+    // session 10 : avec le prix d'achat unitaire et la taille du carton (historique du prix, arrondi au carton du mode Achat)
+    const recues = new Map(); for (const x of FAC.lignes) if (etat.produits[x.e] && x.q > 0) { const r0 = recues.get(x.e); recues.set(x.e, [x.e, (r0 ? r0[1] : 0) + x.q, typeof x.pu === 'number' ? x.pu : (r0 ? r0[2] : null), x.lot || (r0 ? r0[3] : 0) || 0]); }
+    const annulerAchats = await noterAchats(FAC.driveId || FAC.nom, { nom: FAC.nom, sup: FAC.sup, date: FAC.date, driveId: FAC.driveId || '', lignes: [...recues.values()] });
     FAC.valide = new Date().toISOString(); await garder(); await garderTout();
     const metaEc = FAC.driveId ? await retirerEnCours(FAC.driveId) : null;
     if (FAC.driveId) { try { await marquerTraite(FAC.driveId, true, ''); nav.sync && nav.sync(); } catch (x) { } }
