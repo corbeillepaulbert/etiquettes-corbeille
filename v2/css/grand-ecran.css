@@ -12,9 +12,14 @@ html.grand #app{-webkit-user-select:text;user-select:text}
 html.grand.avec-nav #app{padding-left:var(--nav)}
 html.grand.avec-nav .nav-lat{display:flex;flex-direction:column;gap:var(--espace-2);position:fixed;z-index:40;left:0;top:0;bottom:0;width:var(--nav);padding:calc(env(safe-area-inset-top) + var(--espace-4)) var(--espace-3) calc(env(safe-area-inset-bottom) + var(--espace-4));background:var(--carte);border-right:1px solid var(--trait);overflow-y:auto;box-sizing:border-box}
 .nav-lat *{box-sizing:border-box}
-.nav-lat__haut{display:flex;align-items:baseline;gap:var(--espace-2);padding:0 var(--espace-2) var(--espace-2)}
-.nav-lat__nom{font:700 24px/30px var(--font-titre);color:var(--corbeille)}
-.nav-lat__app{font:600 18px/24px var(--font-texte);color:var(--encre-2)}
+/* marque PILOT (session 18) : la navigation latérale est la seule surface Nuit de l'appli en grand */
+.nav-lat__haut{display:flex;align-items:center;gap:var(--espace-3);margin:calc(-1 * var(--espace-2)) calc(-1 * var(--espace-1)) var(--espace-2);padding:var(--espace-3);border-radius:var(--rayon-m);background:var(--marque-nuit)}
+.nav-lat__haut .marque-logo{width:var(--cible-min);height:var(--cible-min);flex:none}
+.nav-lat__mots{display:flex;flex-direction:column;min-width:0}
+.nav-lat__nom{font:800 24px/28px var(--font-titre);letter-spacing:.06em;color:var(--marque-sur-nuit)}
+.nav-lat__lieu,.nav-lat__app{font:400 18px/22px var(--font-texte);color:var(--marque-sur-nuit-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-lat__app{font-weight:600;color:var(--marque-sur-nuit)}
+.nav-lat__app:empty{display:none}
 .nav-lat__rech{display:flex;align-items:center;gap:var(--espace-2);min-height:var(--cible-min);padding:0 var(--espace-3);border:2px solid var(--trait-controle);border-radius:var(--rayon-m);background:var(--papier);color:var(--encre-2);cursor:text}
 .nav-lat__rech input{flex:1;min-width:0;height:48px;border:0;background:none;outline:0;font:400 18px/24px var(--font-texte);color:var(--encre)}
 .nav-lat__rech:focus-within{outline:3px solid var(--achat);outline-offset:2px}
@@ -29,7 +34,8 @@ html.grand.avec-nav .nav-lat{display:flex;flex-direction:column;gap:var(--espace
 @media (hover:none){.nav-lat__aide{display:none}}
 /* iPad portrait : les icônes seulement (le nom reste lu par VoiceOver et en bulle au survol) */
 @media (max-width:1179px){
-  html.grand .nav-lat__haut,html.grand .nav-lat__aide{display:none}
+  html.grand .nav-lat__aide,html.grand .nav-lat__mots{display:none}
+  html.grand .nav-lat__haut{justify-content:center;margin:0 0 var(--espace-2);padding:var(--espace-2) 0}
   html.grand .nav-lat__txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   html.grand .nav-lat__item{justify-content:center;min-height:var(--cible-principale);padding:0}
   html.grand .nav-lat__compte{position:absolute;top:0;right:0;margin:0;min-width:26px;padding:0 6px}

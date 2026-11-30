@@ -513,3 +513,11 @@ textarea.champ{min-height:96px;resize:vertical;font:18px/26px var(--font-texte);
 .cons-ligne--tete.cons-ligne--ok{box-shadow:inset 0 0 0 2px var(--succes-vif)}
 .ach-ramadan{background:var(--achat-clair);color:var(--encre);min-height:56px;cursor:pointer}
 .ach-detail .info span{min-width:0}
+/* Marque PILOT (session 18) : en-tête de l'accueil et des écrans d'entrée. Logo : js/marque.js. */
+.marque-logo{display:block;flex:none}
+.marque-tete{display:flex;align-items:center;gap:var(--espace-3);min-height:var(--cible-min)}
+.marque-tete .marque-logo{width:var(--marque-tuile);height:var(--marque-tuile);border-radius:var(--rayon-s);overflow:hidden}
+.marque-tete__mots{display:flex;flex-direction:column;min-width:0}
+.marque-tete__nom{font:800 22px/24px var(--font-titre);letter-spacing:.06em;color:var(--encre)}
+.marque-tete__lieu{font:400 18px/22px var(--font-texte);color:var(--encre-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marque-tete__app{margin-left:auto;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--espace-1) var(--espace-3);border-radius:var(--rayon-plein);background:var(--marque-nuit);color:var(--marque-sur-nuit);font:600 18px/24px var(--font-texte)}

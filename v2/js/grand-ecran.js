@@ -3,6 +3,7 @@
 // - navigation latérale fixe à gauche (à la place des tuiles de l'accueil), champ de recherche toujours visible ;
 // - tableau de bord à l'accueil, liste et fiche côte à côte (maître-détail), tableaux triables ;
 // - clavier : « / » pour chercher, Échap pour fermer, flèches dans les listes, Entrée pour ouvrir.
+import { logo } from './marque.js';
 import { icone } from './icones.js';
 import { etat, joursVentes } from './donnees.js';
 import { joli, barreMode } from './ecrans.js';
@@ -50,7 +51,7 @@ export function agir(action, data = {}) {
 export function installer(cb) {
   CB = cb;
   nav = document.createElement('nav'); nav.className = 'nav-lat cb'; nav.setAttribute('aria-label', 'Navigation');
-  nav.innerHTML = `<div class="nav-lat__haut"><b class="nav-lat__nom">Corbeille</b><span class="nav-lat__app" data-nav-app></span></div>
+  nav.innerHTML = `<div class="nav-lat__haut">${logo({ fond: 'nuit', classe: 'marque-logo' })}<div class="nav-lat__mots"><b class="nav-lat__nom">PILOT</b><span class="nav-lat__lieu">Corbeille Paul Bert</span><span class="nav-lat__app" data-nav-app></span></div></div>
     <label class="nav-lat__rech" title="Chercher un produit (touche /)">${icone('loupe', 'cb-ico cb-ico--24')}<input id="nav-rech" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Produit ou code-barres" aria-label="Chercher un produit par son nom ou son code-barres (touche /)"></label>
     <div class="nav-lat__items" data-nav-items></div>
     <div class="nav-lat__aide note">« / » chercher · Échap fermer · ↑ ↓ choisir · Entrée ouvrir</div>`;

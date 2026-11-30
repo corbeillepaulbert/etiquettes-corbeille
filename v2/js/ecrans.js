@@ -1,6 +1,7 @@
 // Écrans de la V2. Les mêmes fonctions servent à l'appli et aux maquettes du teaser.
 import { icone } from './icones.js';
 import { calculAchat, euros, marge } from './calcul.js';
+import { enTeteMarque } from './marque.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -18,9 +19,10 @@ export function barreMode(mode, droite = '', fermer = false) {
   return `<div class="mode mode--${mode}">${icone(mode, 'cb-ico cb-ico--24')}${noms[mode]}<span class="mode__qui">${esc(droite)}</span>${fermer ? `<button class="mode__fermer" data-action="accueil" aria-label="Fermer">${icone('x', 'cb-ico cb-ico--24')}</button>` : ''}</div>`;
 }
 
-export function ecranAccueil({ bonjour = 'Bonjour', date = '', aTraiter = 0, donnees = '', petites = [['factures', 'facture', 'Lire une facture'], ['donnees', 'import', 'Mettre à jour les ventes']], liens = [['reglages', 'Réglages']], extra = '', haut = '' } = {}) {
+export function ecranAccueil({ bonjour = 'Bonjour', date = '', aTraiter = 0, donnees = '', petites = [['factures', 'facture', 'Lire une facture'], ['donnees', 'import', 'Mettre à jour les ventes']], liens = [['reglages', 'Réglages']], extra = '', haut = '', appareil = '', marque = true } = {}) {
   return `<div class="scr cb">
   <div class="scr__corps">
+    ${marque ? enTeteMarque(appareil) : ''}
     <div class="accueil__haut"><h1 class="titre-1">${esc(bonjour)}</h1>${aTraiter ? `<button class="compteur" data-action="a-traiter">${aTraiter} à traiter</button>` : ''}</div>
     ${date ? `<div class="note" style="margin-top:-12px">${esc(date)}</div>` : ''}
     ${haut}

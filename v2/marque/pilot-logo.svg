@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <!-- PILOT · logo B « Scan » (décision du 28/11/2026) : un P taillé dans un code-barres, traversé par le trait du scanner.
+       Fond Nuit #1B1F3B, P blanc #FFFFFF, trait Abricot #E9893F. Sur fond clair (Papier #F7F4EE), le P passe en Encre #16140F
+       (voir pilot-logo-clair.svg). Chaque copie de ce SVG dans une page doit avoir son propre id de clipPath. -->
+  <defs>
+    <clipPath id="pilot-p-maitre" clip-rule="evenodd">
+      <path clip-rule="evenodd" d="M24 14 H56 A26 26 0 0 1 56 66 H42 V86 H24 Z M42 30 H55 A10 10 0 0 1 55 50 H42 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="100" height="100" fill="#1B1F3B"/>
+  <g clip-path="url(#pilot-p-maitre)" fill="#FFFFFF">
+    <rect x="24" y="10" width="6" height="80"/><rect x="32" y="10" width="3" height="80"/><rect x="37" y="10" width="5" height="80"/>
+    <rect x="44" y="10" width="2" height="80"/><rect x="48" y="10" width="6" height="80"/><rect x="56" y="10" width="3" height="80"/>
+    <rect x="61" y="10" width="5" height="80"/><rect x="68" y="10" width="2" height="80"/><rect x="72" y="10" width="5" height="80"/>
+    <rect x="79" y="10" width="3" height="80"/>
+  </g>
+  <rect x="12" y="56" width="76" height="5" rx="2.5" fill="#E9893F"/>
+</svg>

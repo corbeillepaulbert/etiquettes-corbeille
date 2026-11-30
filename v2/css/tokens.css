@@ -65,3 +65,14 @@
   --aide-capture-max:340px;     /* largeur d'une capture d'écran dans une fiche (iPhone) */
   --aide-largeur-max:760px;     /* largeur de l'Aide sur iPad et Mac */
 }
+/* Marque PILOT — ajouté à la main en session 18 (habillage, décision du 28/11/2026), à reporter dans tokens.json
+   et dans le système graphique « Corbeille V2 » au prochain export. Logo : v2/marque/pilot-logo.svg. */
+:root{
+  --marque-nuit:#1B1F3B;        /* fond de marque : icône, écran de démarrage, fond d'écran, coque */
+  --marque-nuit-2:#262B52;      /* Nuit un peu plus clair : dégradé, barres du motif */
+  --marque-abricot:#E9893F;     /* trait du scanner, et rien d'autre de criard (6,2:1 sur Nuit) */
+  --marque-sur-nuit:#FFFFFF;    /* P et texte sur Nuit (contraste 16,1:1) */
+  --marque-sur-nuit-2:#C9CCE0;  /* texte secondaire sur Nuit (contraste 10,1:1) */
+  --marque-p-clair:#16140F;     /* P sur fond clair (Encre sur Papier, 16,8:1) */
+  --marque-tuile:44px;          /* logo de l'en-tête (accueil, entrée invité et inventaire) */
+}
