@@ -1,101 +1,86 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=1080">
-<title>Corbeille — l'appli du magasin</title>
-<link rel="stylesheet" href="../css/tokens.css"><link rel="stylesheet" href="../css/composants.css"><link rel="stylesheet" href="teaser.css">
+<title>PILOT — l'appli de La Corbeille Paul Bert</title>
+<link rel="icon" type="image/svg+xml" href="../icones/favicon.svg">
+<link rel="stylesheet" href="../css/tokens.css"><link rel="stylesheet" href="../css/composants.css"><link rel="stylesheet" href="../css/aide.css"><link rel="stylesheet" href="teaser.css">
 </head><body><div id="pages"></div>
 <script type="module">
-import { ecranAccueil, ecranEclair, ecranFicheMagasin, barreMode, carteMagasin, blocVentes, joli } from '../js/ecrans.js';
+// Plaquette PILOT (session 18) : un titre par bénéfice, une maquette, une phrase. Écrans dessinés avec les fonctions de ../js/ecrans.js
+// et ./maquettes.js (mêmes composants que l'appli), sur des données d'exemple INVENTÉES (./donnees-exemple.js) : la plaquette peut être montrée.
+// PDF A4 et story 1080 × 1920 refaits par : node outils/tests/lancer.mjs plaquette.mjs
+import { ecranAccueil, ecranEclair, ecranFicheMagasin, ecranFicheAchat, ecranVentes } from '../js/ecrans.js';
+import { logo } from '../js/marque.js';
 import { icone } from '../js/icones.js';
-import { calculAchat, euros } from '../js/calcul.js';
-import { META, AYRAN_1L, YAOURT_1KG, AYRAN_25 } from './donnees-exemple.js';
-import { HARISSA, POIS_CHICHES, HUILE_5L, PRINCE, COCA_15, OIGNON_5KG } from './donnees-exemple.js';
-import { blocStock, ecranAchatStock, calculStock, ecranListe, ecranEtiquettes, planche, affiche, ecranFacture, ecranEnvoiCaisse, ecranInconnu, ecranPin, ecranInventaire, ecranMac, tuileRamadan, ecranRamadan } from './maquettes.js';
+import { euros } from '../js/calcul.js';
+import { META, LAIT_FERMENTE, YAOURT, POIS_CHICHES, SEMOULE, HUILE, THE, DATTES, EAU, HARISSA, ETIQUETTES, MENTION } from './donnees-exemple.js';
+import { carteVentes, ecranRapport, blocFicheVentes, ecranDormants, ecranAffluence, ecranObjectif, ecranABC, ecranEnsemble, ecranPertes, ecranInventaire, ecranMessages, ecranRamadan, ecranAide, navLaterale, planche } from './maquettes.js';
 const RAM = (await (await fetch('../donnees/ramadan.json')).json()).ramadans;
+const AIDE = Object.fromEntries(await Promise.all(['fr', 'ar', 'fa'].map(async l => [l, await (await fetch(`../aide/${l}.json`)).json()])));
 const R = { semaines: 1, seuilTop: 365 };
-const AUJ = new Date('2026-11-17T09:00:00');
-const COURT = { jours: 365, dluo: new Date('2026-12-12T09:00:00'), marge: 3, horizonMax: 90, aujourdHui: AUJ };
-const LONG = { jours: 365, dluo: new Date('2028-05-01T09:00:00'), marge: 3, horizonMax: 90, aujourdHui: AUJ };
-const etat = () => `<div class="etat"><span>8:47</span><i></i></div>`;
-const tel = (html, fond = '') => `<div class="tel tel--page"><div class="tel__ecran" style="${fond}">${etat()}${html}</div></div>`;
+const etat = () => `<div class="etat"><span>9:41</span><i></i></div>`;
+const tel = (html, cls = 'tel--page', fond = '') => `<div class="tel ${cls}"><div class="tel__ecran" style="${fond}">${etat()}${html}</div></div>`;
+const tete = (n, t) => `<div class="tete">${logo({ fond: 'nuit' })}<b>PILOT</b><span class="num">${n} / ${t}</span></div>`;
 const pages = [];
-const page = (titre, phrase, corps) => pages.push((n, t) => `<section class="page"><div class="marque"><i></i>Corbeille</div><div class="num">${n} / ${t}</div><div class="entete"><h1 class="titre">${titre}</h1><p class="phrase">${phrase}</p></div>${corps}</section>`);
+const page = (titre, phrase, corps) => pages.push((n, t) => `<section class="page">${tete(n, t)}<div class="entete"><h1 class="titre">${titre}</h1><p class="phrase">${phrase}</p></div>${corps}<div class="pied">${MENTION}</div></section>`);
 const brut = html => pages.push(() => html);
 
-brut(`<section class="page"><div class="marque"><i></i>La Corbeille Paul Bert</div>
-  <div class="couv__blocs"><div class="b1"></div><div class="b2"></div><div class="b3"></div></div><div class="couv__disque"></div>
-  <h1 class="couv__nom">Corbeille</h1><p class="couv__tag">L'appli du magasin. Tu scannes, elle te dit quoi faire.</p>
+// ---------- couverture ----------
+brut(`<section class="page page--nuit"><div class="couv__logo">${logo({ fond: 'nuit' })}</div>
+  <h1 class="couv__nom">PILOT</h1><p class="couv__lieu">La Corbeille Paul Bert</p>
+  <p class="couv__tag">L'appli du magasin. Tu scannes, PILOT te dit quoi faire.</p>
   <div class="couv__pied">iPhone · iPad · Mac</div></section>`);
 
-page('Tout le magasin, dans la poche.', 'Une seule appli pour ce qui prenait des heures au bureau.', `<div class="sommaire">
-  ${[['var(--corbeille)', 'En rayon', 'prix, ventes, étiquettes'], ['var(--achat)', 'À l’achat', 'combien d’un coup'], ['var(--corbeille)', 'Étiquettes', 'planches et affiches'], ['var(--encre)', 'Factures', 'lues, vérifiées'], ['var(--encre)', 'Caisse', 'fichier StorePOS prêt'], ['var(--abricot)', 'Produits nouveaux', 'créés en un geste'], ['var(--inventaire)', 'Inventaire', 'compté au scan'], ['var(--abricot)', 'Ramadan', 'préparé un mois avant'], ['var(--achat)', 'iPhone, iPad, Mac', 'les mêmes mots']].map(([c, t, s]) => `<div><i style="background:${c}"></i>${t}<span>${s}</span></div>`).join('')}</div>`);
+page('Quoi de neuf cette semaine.', 'Seize nouveautés, une par page. Les mêmes mots sur les trois téléphones du magasin.', `<div class="sommaire">
+  ${[['Ventes', 'tirées des tickets de caisse'], ['Rapport du matin', 'ce qu’il faut savoir à 8 h'], ['Fiche produit', '7 jours à un an, meilleure heure'], ['Dormants et nouveaux', 'ce qui dort, ce qui démarre'], ['Affluence', 'les heures pleines'], ['Objectif', 'l’année, mois par mois'], ['A, B, C, D', 'chaque produit a sa lettre'], ['Achetés ensemble', 'le panier, paire par paire'], ['Pertes fruits et légumes', 'acheté contre vendu'], ['Mode Achat', 'combien, et pourquoi'], ['Ramadan 2027', 'le calendrier de commande'], ['Inventaire', 'à plusieurs téléphones'], ['Trois téléphones', 'synchronisés, avec messages'], ['iPad et Mac', 'PILOT en grand'], ['Module Ventes', 'produit par produit'], ['Aide en 3 langues', 'français, arabe, dari']].map(([t, s], i) => `<div><i>${i + 1}</i>${t}<span>${s}</span></div>`).join('')}</div>`);
 
-page('Trois gestes, rien de caché.', 'Magasin, Achat, Inventaire. Tout part de l’accueil, en grand, sans menu à chercher.',
-  tel(ecranAccueil({ bonjour: 'Bonjour', date: 'Mardi 17 novembre', aTraiter: 2 })));
-page('Le scan se voit.', 'Un éclair vert et le nom du produit. Même téléphone en silencieux, on sait que c’est bon.',
-  tel(ecranEclair({ type: 'ok', nom: 'Ayran Suntat 1 L', info: euros(AYRAN_1L.prix), detail: 'Top vente' }), 'background:var(--succes-vif)'));
-page('Le prix, la marge, les ventes.', 'Un produit, tout ce qu’il faut savoir pour décider en rayon. Lisible à bout de bras.',
-  tel(ecranFicheMagasin(YAOURT_1KG, META, R, { lectureSeule: false }).replace(/<div class="achat">[\s\S]*?<div class="fiabilite">[\s\S]*?<\/div>\s*<\/div>/, blocStock(YAOURT_1KG, { ...COURT, dluo: new Date('2026-12-05T09:00:00') }))));
-page('Acheter plus, moins souvent.', 'Combien d’un coup, et jusqu’à quand tu tiens. La date limite fixe la fenêtre : 3 semaines ici.',
-  tel(ecranAchatStock(AYRAN_25, COURT)));
-page('Si la date le permet, trois mois.', 'Sur un produit qui se garde, l’appli remplit ton maximum de stock, pas plus.',
-  tel(ecranAchatStock(HARISSA, LONG)));
-const sc = calculStock(AYRAN_25, COURT), sh = calculStock(HARISSA, LONG), sp = calculStock(POIS_CHICHES, LONG), sy = calculStock(YAOURT_1KG, { ...COURT, dluo: new Date('2026-12-05T09:00:00') });
-page('Une liste, et c’est parti.', 'Chaque produit noté avec sa quantité et sa date de fin. On scanne en rayon chez Metro.',
-  tel(ecranListe([{ lib: AYRAN_25.lib, qte: sc.qte, jusqu: sc.jusqu }, { lib: YAOURT_1KG.lib, qte: sy.qte, jusqu: sy.jusqu }, { lib: HARISSA.lib, qte: sh.qte, jusqu: sh.jusqu }, { lib: POIS_CHICHES.lib, qte: sp.qte, jusqu: sp.jusqu }], sy.jusqu)));
-// ---- Mode Ramadan : le jour de la démo est J-30 du Ramadan 2027 (date de la table embarquée) ----
+page('Les ventes arrivent toutes seules.', 'Lues chaque nuit dans les tickets de la caisse. Plus d’export à faire : le chiffre d’hier t’attend sur l’accueil.',
+  tel(ecranAccueil({ bonjour: 'Bonjour', appareil: 'Moi', date: 'Dimanche 29 novembre', aTraiter: 2, haut: carteVentes() })));
+page('Le rapport du matin.', 'Le chiffre d’hier, la semaine, les rayons qui se vident. Trois alertes au plus, en une minute.', tel(ecranRapport()));
+page('Tout sur un produit.', 'Ses ventes sur 7 jours, 28 jours, un an, comparées à l’an dernier. Son meilleur jour et sa meilleure heure.',
+  tel(ecranFicheMagasin(LAIT_FERMENTE, META, R, { pict: 'bouteille', lectureSeule: false, extra: blocFicheVentes() }).replace(/<div class="achat">[\s\S]*?<div class="fiabilite">[\s\S]*?<\/div>\s*<\/div>/, '')));
+page('Ce qui dort, ce qui démarre.', 'Les produits qui ne partent plus, classés par argent immobilisé. Et le vrai départ des nouveaux.', tel(ecranDormants()));
+page('Les heures pleines, en couleur.', 'Jour par jour, heure par heure, sur 8 semaines. Pour placer les livraisons et les caissiers.', tel(ecranAffluence()));
+page('Ton objectif, mois par mois.', 'Le chiffre officiel des clôtures sur 12 mois, et une projection de fin d’année présentée comme telle.', tel(ecranObjectif()));
+page('A, B, C, D.', 'Chaque produit a sa lettre, et la raison tient en une ligne. Les A d’abord, partout.', tel(ecranABC()));
+page('Ce qui part ensemble.', 'Le panier moyen qui monte ou qui baisse, et les paires de produits achetés ensemble, avec une idée par paire.', tel(ecranEnsemble()));
+page('Les pertes, enfin mesurées.', 'Les factures de fruits et légumes rapprochées de la caisse, produit par produit. Une estimation honnête.', tel(ecranPertes()));
+const CALC = { qte: 48, unite: 'unités · 4 cartons', top: true, fiabilite: 'Calcul sur les tickets de caisse de 2023 à aujourd’hui.', raisons: [
+  { icone: 'courbe', html: 'Les 4 dernières semaines : <b>9 par semaine</b>' }, { icone: 'agenda', html: 'Mêmes semaines les 3 années d’avant : <b>12 par semaine</b> au plus haut (2024), on prend ce chiffre' },
+  { icone: 'achat', html: 'Prochain passage dans <b>4 semaines</b> : arrondi au carton de 12' }], alerte: '' };
+page('Combien en prendre, et pourquoi.', 'Le rythme du moment contre les années d’avant, jusqu’au prochain passage. Et toujours le pourquoi.',
+  tel(ecranFicheAchat(SEMOULE, META, R, { pict: 'pot', calc: CALC })));
 const R27 = RAM.find(r => r.annee === 2027), D27 = new Date(R27.debut + 'T09:00:00'), AID27 = new Date(R27.aid + 'T09:00:00');
-const J30 = new Date(D27.getTime() - 30 * 864e5), JOURS = Math.round((D27 - J30) / 864e5);
-const dateJ30 = J30.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
-page('Le Ramadan, un mois à l’avance.', 'Il recule de 11 jours chaque année. L’appli connaît ses dates et prévient 30 jours avant, sur l’accueil.',
-  tel(ecranAccueil({ bonjour: 'Bonjour', date: dateJ30, aTraiter: 1 }).replace('<div class="duo">', tuileRamadan(JOURS, D27) + '<div class="duo">')));
-const PHARES = [
-  { lib: 'DATTES RAVIERS 500G', prix: 1.99, an: 150, tendance: 10, prevois: 165, garde: 'un an' },
-  { lib: '1L LAIT FERMENTE LABEN', prix: 2.20, an: 310, tendance: 6, prevois: 330, garde: '15 jours', maintenant: 110, enPlusieurs: 2 },
-  { lib: '10 FEUILLES DE BRICK J-C', prix: 1.00, an: 180, tendance: 5, prevois: 190, garde: 'deux mois' },
-  { lib: 'CHORBA IDEAL 110G', prix: 1.90, an: 48, tendance: 15, prevois: 55, garde: 'un an' }
-];
-pages.push((n, t) => `<section class="page"><div class="marque"><i></i>Corbeille</div><div class="num">${n} / ${t}</div><div class="entete"><h1 class="titre">Ramadan contre Ramadan.</h1><p class="phrase">L’an dernier, la tendance du moment, la date limite : une quantité par produit, prête pour la liste.</p></div>${tel(ecranRamadan({ jours: JOURS, debut: D27, aid: AID27, produits: PHARES }))}<div class="ram-exemple">Vrais produits et vrais prix de la caisse. Quantités d’exemple.</div></section>`);
-const ETQ = [{ ...POIS_CHICHES }, { ...HUILE_5L }, { ...PRINCE, top: true }, { ...COCA_15, top: true }, { ...AYRAN_1L, top: true }, { ...YAOURT_1KG, top: true }];
-page('L’étiquette, en vrai.', 'Nom en très gros, prix, prix au kilo, code-barres. On la voit à sa taille avant d’imprimer.',
-  tel(ecranEtiquettes([ETQ[0], ETQ[1], ETQ[2], ETQ[4]])));
-page('24 étiquettes, une feuille A4.', 'Papier simple, sans fond coloré. Les meilleures ventes ont leur bandeau noir.',
-  `<div style="position:absolute;left:90px;top:470px">${planche(ETQ)}</div>`);
-page('Les fruits et légumes ont leur affiche.', 'Origine, catégorie, prix au kilo calculé tout seul. Rien ne s’imprime sans prix ni origine.',
-  `<div style="position:absolute;left:120px;top:520px">${affiche({ nom: 'Oignon jaune', sous: 'Sac de 5 kg', origine: 'France', drapeau: ['#1F3A93', '#FFFFFF', '#D0312D'], prix: OIGNON_5KG.prix, unite: 'le sac', auKilo: OIGNON_5KG.prix / 5 })}</div>
-   <div style="position:absolute;left:120px;right:120px;top:1170px;display:grid;gap:18px">${[['A4 paysage', 'affiche de rayon'], ['A6 à piquer', 'dans les bacs'], ['Liste murale', 'les prix de la semaine'], ['Fiche caisse', 'le code à flasher']].map(([a, b]) => `<div style="display:flex;justify-content:space-between;font:600 34px/44px var(--font-titre);border-bottom:2px solid var(--trait);padding-bottom:14px"><span>${a}</span><span style="font:400 30px/44px var(--font-texte);color:var(--encre-2)">${b}</span></div>`).join('')}</div>`);
-const FAC = [{ lib: AYRAN_1L.lib, quantite: 24, pa: AYRAN_1L.pa0, ok: true, comment: 'par le code-barres' }, { lib: YAOURT_1KG.lib, quantite: 12, pa: YAOURT_1KG.pa0, ok: true, comment: 'appris la dernière fois' }, { lib: 'AYRAN SUNTAT 2L', ok: false, message: 'Pas encore en caisse : scanne-le pour créer sa fiche.' }];
-page('La facture se lit toute seule.', 'Chaque ligne retrouve son produit. Les prix d’achat sont comparés à la caisse.',
-  tel(ecranFacture(FAC, 'Globalfood')));
-page('La caisse à jour, en un fichier.', 'Les changements de la journée partent dans un seul fichier StorePOS. Toujours testé sur une ligne d’abord.',
-  tel(ecranEnvoiCaisse([{ lib: AYRAN_1L.lib, quoi: 'prix d’achat vérifié' }, { lib: YAOURT_1KG.lib, quoi: 'prix d’achat vérifié' }, { lib: 'AYRAN SUNTAT 2L', quoi: 'nouvelle fiche' }])));
-page('Les factures arrivent seules.', 'Posée sur le Drive, une facture apparaît dans « À traiter ». Dext et le comptable ne voient aucune différence.',
-  tel(`<div class="scr cb">${barreMode('magasin', 'À traiter', true)}<div class="scr__corps">
-    <div class="accueil__haut"><h1 class="titre-1">À traiter</h1><span class="compteur">2</span></div><div class="note" style="margin-top:-8px">Drive vérifié à 8:45</div>
-    ${[['Facture Globalfood 17-11.pdf', '2026 › GLOBALFOOD · 17 nov.'], ['Facture DCA 16-11.pdf', '2026 › DCA · 16 nov.']].map(([t, d]) => `<div class="ligne"><div class="ligne__ico">${icone('facture')}</div><div class="ligne__txt"><div class="ligne__titre">${t}</div><div class="ligne__detail">${d}</div></div><button class="btn btn--secondaire">Traitée</button></div>`).join('')}
-    <h2 class="titre-3" style="margin-top:8px">Déjà traitées</h2><div class="ligne"><div class="ligne__ico">${icone('facture')}</div><div class="ligne__txt"><div class="ligne__titre">Facture Metro 14-11.pdf</div><div class="ligne__detail">traitée par iPhone du magasin</div></div><span class="pastille pastille--ok">Traitée</span></div>
-    </div><div class="scr__bas"><button class="btn btn--principal">${icone('import')}Rafraîchir maintenant</button></div></div>`));
-page('Un produit nouveau ? Trois secondes.', 'Le caissier scanne, l’appli trouve le nom, la marque et la photo. Il n’a plus qu’à confirmer.',
-  tel(ecranInconnu('6194049100013')));
-page('Chacun son code à la caisse.', 'Un code à 4 chiffres : on sait qui a fait quoi, sans compte ni mot de passe.',
-  tel(ecranPin()));
-page('L’inventaire au scan.', 'Zone par zone, la quantité au pouce. Tout est enregistré au fil de l’eau, rien ne se perd.',
-  tel(ecranInventaire()));
-page('La même, en plus grand.', 'Sur iPad, les mêmes mots et les mêmes gestes, avec la place en plus.', (() => {
-  const p = YAOURT_1KG, c = calculAchat(p, META, R);
-  const lignes = [['facture', 'Facture Globalfood 17-11.pdf', '3 lignes', '<span class="pastille pastille--alerte">1 à vérifier</span>'], ['achat', 'Liste d’achat', '4 produits notés', '<span class="pastille pastille--ok">Prête</span>']]
-    .map(([i, t, d, s]) => `<div class="ligne"><div class="ligne__ico">${icone(i)}</div><div class="ligne__txt"><div class="ligne__titre">${t}</div><div class="ligne__detail">${d}</div></div>${s}${icone('chevron', 'cb-ico cb-ico--24')}</div>`).join('');
-  return `<div class="ipad ipad--page"><div class="ipad__ecran cb" style="flex-direction:column"><div class="etat" style="padding:0 32px"><span>8:47</span><i></i></div>${barreMode('magasin', 'Ventes et prix', true)}
-    <div class="ipad__grille"><div style="display:grid;gap:20px;align-content:start">${carteMagasin(p, META, R)}<button class="btn btn--principal">${icone('imprimer')}Imprimer l'étiquette</button></div><div>${blocStock(YAOURT_1KG, { ...COURT, dluo: new Date('2026-12-05T09:00:00') })}</div></div>
-    <div style="padding:0 28px 28px;display:grid;gap:12px"><h3 class="titre-3">À traiter</h3>${lignes}</div></div></div>`;
-})());
-page('Au bureau, sur le Mac.', 'La liste à gauche, la facture à droite, le clavier pour tout. Une vraie fenêtre dans le Dock.',
-  `<div class="mac" style="top:560px"><div class="mac__cadre">${ecranMac(FAC)}</div><div class="mac__pied"></div></div>`);
-page('Sérieuse, par principe.', 'Ce que l’appli ne fera jamais, même pressée.', `<div class="piliers">
-  ${[['var(--corbeille)', 'check', 'Aucun prix inventé', 'Seuls les prix de la caisse s’impriment.'], ['var(--achat)', 'frais', 'Rien d’irréversible', 'Chaque geste a son « Annuler ».'], ['var(--inventaire)', 'import', 'Marche sans réseau', 'Allée de Metro ou réserve : tout continue.'], ['var(--encre)', 'facture', 'Les factures ne bougent pas', 'Le Drive et le comptable restent comme avant.']].map(([c, i, t, s]) => `<div class="pilier"><div class="pilier__ico" style="background:${c}">${icone(i)}</div><div><b>${t}</b><span>${s}</span></div></div>`).join('')}</div>`);
-brut(`<section class="page"><div class="marque"><i></i>La Corbeille Paul Bert</div>
-  <div class="couv__blocs" style="top:200px"><div class="b1"></div><div class="b2"></div><div class="b3"></div></div><div class="couv__disque" style="top:680px"></div>
-  <h1 class="couv__nom">Corbeille</h1><p class="couv__tag">Pensée pour le plus petit des iPhone, et pour les mains du magasin.</p>
-  <div class="couv__pied">iPhone · iPad · Mac</div></section>`);
+page('Ramadan 2027, préparé tôt.', 'Le magasin jour par jour des Ramadans passés, et un calendrier de commande par fournisseur selon la date limite.',
+  tel(ecranRamadan({ jours: Math.round((D27 - new Date('2026-11-29T09:00:00')) / 864e5), debut: D27, aid: AID27 })));
+page('L’inventaire, à plusieurs.', 'Chacun compte sur son téléphone avec le code du jour. Le gérant suit les zones et tranche les écarts en direct.', tel(ecranInventaire()));
+pages.push((n, t) => `<section class="page">${tete(n, t)}<div class="entete"><h1 class="titre">Trois téléphones, un seul magasin.</h1><p class="phrase">Papa, Moi et Caisse voient la même planche, les mêmes prix, les mêmes rayons vides. Et ils se parlent.</p></div>
+  <div class="trois">${[['Papa', 375, 'Pois chiches 1 kg · rayon vide'], ['Moi', 402, ''], ['Caisse', 414, '']].map(([a], i) => i === 1 ? tel(ecranMessages(), 'tel--trois') : tel(ecranAccueil({ bonjour: 'Bonjour', appareil: a, date: 'Dimanche 29 novembre', aTraiter: i === 0 ? 2 : 0, petites: [['etiquettes', 'imprimer', 'Étiquettes'], ['liste', 'achat', "Ma liste d'achat"]], haut: '<div class="msg-bandeau bandeau">' + icone('message', 'cb-ico cb-ico--24') + '<span><b>1 message</b> · Samira : plus de pois chiches.</span></div>' }), 'tel--trois')).join('')}</div>
+  <div class="trois__noms"><span>Papa</span><span>Moi</span><span>Caisse</span></div><div class="pied">${MENTION}</div></section>`);
+pages.push((n, t) => `<section class="page">${tete(n, t)}<div class="entete"><h1 class="titre">PILOT en grand.</h1><p class="phrase">Sur l’iPad et le Mac : la navigation à gauche, la liste et la fiche côte à côte, le clavier pour tout.</p></div>
+  <div class="ipad ipad--page"><div class="ipad__ecran cb">${navLaterale('Tableau de bord', 'iPad')}<div class="ipad__contenu"><div class="etat" style="padding:0 28px"><span>9:41</span><i></i></div>
+    <div style="padding:8px 28px 28px;display:grid;gap:20px"><h1 class="titre-1">Bonjour</h1>
+    <div class="ipad__grille" style="padding:0">${carteVentes()}<div class="carte" style="display:grid;gap:8px"><div class="titre-3">Rapport du matin</div><div class="rap-alerte rap-alerte--erreur">${icone('alerte', 'cb-ico cb-ico--24')}<span>Semoule : rayon vide ?</span></div><div class="rap-alerte rap-alerte--succes">${icone('courbe', 'cb-ico cb-ico--24')}<span>Thé vert : +60 %</span></div></div></div>
+    <div class="carte" style="display:grid;gap:0;padding:0 16px">${[[POIS_CHICHES, 12], [HUILE, 8], [THE, 6], [DATTES, 24]].map(([p, q]) => `<div class="ligne" style="box-shadow:none;border-bottom:1px solid var(--trait);border-radius:0"><div class="ligne__txt"><div class="ligne__titre">${p.lib.toLowerCase().replace(/^./, c => c.toUpperCase())}</div><div class="ligne__detail">${euros(p.prix)} · liste d’achat</div></div><b style="font:700 24px/1 var(--font-titre);color:var(--achat)">${q}</b></div>`).join('')}</div>
+  </div></div></div></div><div class="pied">${MENTION}</div></section>`);
+const VEN = {
+  per: { libelle: 'Novembre 2026', jusqua: 'jusqu’au samedi 28' }, types: [['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année'], ['libre', 'Du … au …']], type: 'mois', libre: {}, precOk: true, suivOk: false,
+  comparaisons: [['avant', 'Mois d’avant'], ['n1', 'L’an dernier']], cmpMode: 'n1', cmp: { libelle: 'novembre 2025, mêmes jours' },
+  res: { officiel: true, ca: 33840, ecartPct: 5.2, ecart: 1672, caB: 32168, clients: 2610, clientsB: 2540, panier: 12.97, panierB: 12.66, vendus: 1480, vendusB: 1432, sansCode: 0 },
+  groupes: [['', 'Produits'], ['dep', 'Départements'], ['four', 'Fournisseurs']], groupe: '', filtres: {}, nbFiltres: 0, filtresOuverts: false, tris: [['ca', 'CA'], ['q', 'Quantité'], ['hausse', 'Hausse']], tri: 'ca', avecCmp: true, valeurs: {}, chips: [],
+  lignes: [[EAU, 1180, 1966], [LAIT_FERMENTE, 905, 476], [HUILE, 790, 304], [THE, 610, 174]].map(([p, ca, q], i) => ({ connu: true, lib: p.lib, e: p.e, ca, q, part: ca / 338.4, ecartPct: [4, 12, -3, 60][i], ecart: 0 })), reste: 0, nb: 1480, tot: { ca: 33840, caB: 32168 }, auFr: 'samedi 28 novembre'
+};
+page('Les ventes, produit par produit.', 'Un jour, une semaine, un mois ou une période libre, comparés à l’an dernier. Filtres, regroupements, export Excel.', tel(ecranVentes(VEN)));
+pages.push((n, t) => `<section class="page">${tete(n, t)}<div class="entete"><h1 class="titre">L’aide, dans la langue de chacun.</h1><p class="phrase">Douze fiches courtes en français, en arabe et en dari, avec les captures de PILOT. Les noms des boutons restent en français.</p></div>
+  <div class="trois">${[['fr', 'Français', 'ltr'], ['ar', 'العربية', 'rtl'], ['fa', 'دری', 'rtl']].map(([l, nom, d]) => tel(ecranAide(AIDE[l], nom, d), 'tel--trois')).join('')}</div>
+  <div class="trois__noms"><span>Français</span><span>العربية</span><span>دری</span></div><div class="pied">${MENTION}</div></section>`);
+page('L’étiquette ne change pas.', 'La planche A4 de 24 reste identique au pixel près à celle d’aujourd’hui : la marque n’y touche jamais.',
+  `<div style="position:absolute;left:90px;top:520px">${planche(ETIQUETTES)}</div>`);
+page('Sérieuse, par principe.', 'Ce que PILOT ne fera jamais, même pressé.', `<div class="piliers">
+  ${[['check', 'Aucun prix inventé', 'Seuls les prix de la caisse s’affichent et s’impriment.'], ['frais', 'Rien d’irréversible', 'Chaque changement a son « Annuler ».'], ['import', 'Marche sans réseau', 'Allée du grossiste ou réserve : tout continue.'], ['facture', 'Les factures ne bougent pas', 'Le Drive et le comptable restent comme avant.']].map(([i, t, s]) => `<div class="pilier"><div class="pilier__ico">${icone(i)}</div><div><b>${t}</b><span>${s}</span></div></div>`).join('')}</div>`);
+brut(`<section class="page page--nuit"><div class="couv__logo">${logo({ fond: 'nuit' })}</div>
+  <h1 class="couv__nom">PILOT</h1><p class="couv__lieu">La Corbeille Paul Bert</p>
+  <p class="couv__tag">Pensée pour le plus petit des iPhone, et pour les mains du magasin.</p>
+  <div class="couv__pied">${MENTION}</div></section>`);
 const T = pages.length;
 document.getElementById('pages').innerHTML = pages.map((f, i) => f(i + 1, T)).join('');
 document.body.dataset.pret = '1';

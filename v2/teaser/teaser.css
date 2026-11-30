@@ -1,58 +1,68 @@
-@page{size:1080px 1920px;margin:0}
-body{margin:0;background:#E9E4DA}
-.page{width:1080px;height:1920px;position:relative;overflow:hidden;background:var(--papier);page-break-after:always;break-after:page;font-family:var(--font-texte);color:var(--encre)}
+/* Plaquette PILOT (session 18). Pages au format A4 (1080 × 1527 px, imprimées à 210 × 297 mm) et story 1080 × 1920.
+   Couleurs : uniquement les variables de ../css/tokens.css (marque : --marque-*). */
+@page{size:A4;margin:0}
+body{margin:0;background:var(--trait)}
+.page{width:1080px;height:1527px;position:relative;overflow:hidden;background:var(--papier);page-break-after:always;break-after:page;font-family:var(--font-texte);color:var(--encre)}
 .page:last-child{page-break-after:auto;break-after:auto}
-.marque{position:absolute;left:96px;top:96px;display:flex;align-items:center;gap:14px;font:700 34px/1 var(--font-titre)}
-.marque i{width:22px;height:22px;border-radius:50%;background:var(--abricot);display:block}
-.num{position:absolute;right:96px;top:100px;font:600 28px/1 var(--font-texte);color:var(--encre-2)}
-.entete{position:absolute;left:96px;right:96px;top:190px}
-.titre{font:700 72px/78px var(--font-titre);letter-spacing:-1.5px;margin:0}
-.phrase{font:400 36px/50px var(--font-texte);color:var(--encre-2);margin:20px 0 0}
-.tel{position:absolute;background:#16140F;border-radius:64px;padding:14px;box-shadow:0 30px 60px #16140F33,0 8px 18px #16140F1F}
+.tete{position:absolute;left:80px;right:80px;top:64px;display:flex;align-items:center;gap:16px}
+.tete .marque-logo{width:52px;height:52px;border-radius:12px;overflow:hidden}
+.tete b{font:800 30px/1 var(--font-titre);letter-spacing:.06em}
+.num{margin-left:auto;font:600 26px/1 var(--font-texte);color:var(--encre-2)}
+.entete{position:absolute;left:80px;right:80px;top:160px}
+.titre{font:800 62px/68px var(--font-titre);letter-spacing:-1px;margin:0}
+.phrase{font:400 32px/44px var(--font-texte);color:var(--encre-2);margin:18px 0 0}
+.pied{position:absolute;left:80px;right:80px;bottom:30px;font:400 20px/24px var(--font-texte);color:var(--encre-2);text-align:center}
+/* téléphone */
+.tel{position:absolute;background:var(--encre);border-radius:64px;padding:14px;box-shadow:0 30px 60px #16140F33,0 8px 18px #16140F1F}
 .tel__ecran{width:375px;height:812px;border-radius:50px;overflow:hidden;background:var(--papier);position:relative;display:flex;flex-direction:column}
-.tel__ecran>.scr,.tel__ecran>.eclair{flex:1;height:auto;min-height:0}
+.tel__ecran>.scr,.tel__ecran>.eclair,.tel__ecran>.aide-boite{flex:1;height:auto;min-height:0}
+.tel__ecran .scr{overflow:hidden}
 .tel__ecran .fab{bottom:24px}
 .tel__ecran .scr__bas{padding-bottom:28px}
-.tel--page{left:50%;bottom:90px;transform:translateX(-50%) scale(1.5);transform-origin:bottom center}
+.tel--page{left:50%;bottom:70px;transform:translateX(-50%) scale(1.2);transform-origin:bottom center}
 .etat{flex:none}
-/* couverture */
-.couv__blocs{position:absolute;right:-60px;top:250px;width:760px}
-.couv__blocs div{height:150px;border-radius:44px;margin-bottom:28px;position:relative}
-.couv__blocs div::after{content:"";position:absolute;left:56px;top:56px;height:38px;border-radius:19px;background:#FFFFFF38}
-.couv__blocs .b1{background:var(--corbeille);margin-left:0}.couv__blocs .b1::after{width:280px}
-.couv__blocs .b2{background:var(--achat);margin-left:90px}.couv__blocs .b2::after{width:200px}
-.couv__blocs .b3{background:var(--inventaire);margin-left:180px}.couv__blocs .b3::after{width:330px}
-.couv__disque{position:absolute;right:120px;top:730px;width:150px;height:150px;border-radius:50%;background:var(--abricot)}
-.couv__nom{position:absolute;left:96px;bottom:430px;font:800 196px/.92 var(--font-titre);letter-spacing:-6px;margin:0}
-.couv__tag{position:absolute;left:100px;right:96px;bottom:290px;font:400 44px/58px var(--font-texte);color:var(--encre-2);margin:0}
-.couv__pied{position:absolute;left:100px;bottom:130px;font:600 30px/1 var(--font-texte);color:var(--encre)}
+/* trois téléphones côte à côte */
+.trois{position:absolute;left:0;right:0;top:450px;height:900px}
+.trois .tel--trois{top:0;transform:scale(.84);transform-origin:top left}
+.trois .tel--trois:nth-child(1){left:24px}.trois .tel--trois:nth-child(2){left:371px}.trois .tel--trois:nth-child(3){left:718px}
+.trois__noms{position:absolute;left:28px;right:28px;top:1230px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font:700 28px/1 var(--font-titre)}
+/* couverture (Nuit) */
+.page--nuit{background:var(--marque-nuit);color:var(--marque-sur-nuit)}
+.couv__logo{position:absolute;left:50%;top:300px;width:440px;height:440px;transform:translateX(-50%)}
+.couv__logo .marque-logo{width:100%;height:100%}
+.couv__nom{position:absolute;left:0;right:0;top:790px;text-align:center;font:800 170px/1 var(--font-titre);letter-spacing:.06em;margin:0}
+.couv__lieu{position:absolute;left:0;right:0;top:985px;text-align:center;font:500 44px/1 var(--font-texte);color:var(--marque-sur-nuit-2);margin:0}
+.couv__tag{position:absolute;left:120px;right:120px;top:1110px;text-align:center;font:400 38px/52px var(--font-texte);margin:0}
+.couv__pied{position:absolute;left:0;right:0;bottom:90px;text-align:center;font:600 28px/1 var(--font-texte);color:var(--marque-sur-nuit-2)}
 /* iPad */
-.ipad{position:absolute;background:#16140F;border-radius:46px;padding:20px;box-shadow:0 30px 60px #16140F33}
-.ipad__ecran{width:820px;height:1180px;border-radius:28px;overflow:hidden;background:var(--papier);display:flex}
-.ipad--page{left:50%;bottom:80px;transform:translateX(-50%) scale(1.06);transform-origin:bottom center}
-.lat{width:280px;background:var(--carte);border-right:1px solid var(--trait);padding:28px 16px;display:flex;flex-direction:column;gap:8px}
-.lat__marque{display:flex;align-items:center;gap:10px;font:700 26px/1 var(--font-titre);padding:0 12px 20px}
-.lat__marque i{width:14px;height:14px;border-radius:50%;background:var(--abricot)}
-.lat__item{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border-radius:14px;font:600 19px/24px var(--font-texte)}
-.lat__item--actif{background:var(--corbeille-clair);color:var(--corbeille)}
+.ipad{position:absolute;background:var(--encre);border-radius:46px;padding:20px;box-shadow:0 30px 60px #16140F33}
+.ipad__ecran{width:1080px;height:1180px;border-radius:28px;overflow:hidden;background:var(--papier);display:flex}
+.ipad--page{left:50%;bottom:80px;transform:translateX(-50%) scale(.82);transform-origin:bottom center}
+.lat{width:300px;flex:none;background:var(--carte);border-right:1px solid var(--trait);padding:24px 14px;display:flex;flex-direction:column;gap:6px}
+.lat__marque{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:14px;border-radius:var(--rayon-m);background:var(--marque-nuit);color:var(--marque-sur-nuit)}
+.lat__marque .marque-logo{width:48px;height:48px;flex:none}
+.lat__marque div{display:grid}
+.lat__marque b{font:800 24px/28px var(--font-titre);letter-spacing:.06em}
+.lat__marque span{font:400 18px/22px var(--font-texte);color:var(--marque-sur-nuit-2)}
+.lat__item{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:14px;font:600 19px/24px var(--font-texte)}
+.lat__item .cb-ico{color:var(--corbeille)}
+.lat__item--actif{background:var(--corbeille);color:#fff}.lat__item--actif .cb-ico{color:#fff}
 .lat__item .pastille{margin-left:auto}
-.ipad__contenu{flex:1;display:flex;flex-direction:column}
-.ipad__grille{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:28px}
-/* story */
-.story{width:1080px;height:1920px;position:relative;overflow:hidden;background:var(--papier);font-family:var(--font-texte);color:var(--encre)}
-.story__nom{position:absolute;left:0;right:0;top:110px;text-align:center;font:800 132px/1 var(--font-titre);letter-spacing:-4px;margin:0}
-.story__tag{position:absolute;left:50px;right:50px;top:262px;text-align:center;font:400 33px/44px var(--font-texte);color:var(--encre-2);margin:0}
-.story__grille{position:absolute;left:50%;top:410px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,331px);gap:64px 72px}
-.story__cellule{position:relative;width:331px;height:690px}
-.story__cellule .tel{transform:scale(1);transform-origin:top left;left:0;top:0}
-.story__cellule .tel{transform:scale(.82)}
-.story__etiq{position:absolute;left:50%;top:-26px;transform:translateX(-50%);z-index:3;background:var(--encre);color:#fff;font:700 26px/1 var(--font-titre);padding:14px 26px;border-radius:999px;white-space:nowrap}
-.story__pied{position:absolute;left:0;right:0;bottom:56px;text-align:center;font:600 30px/1 var(--font-texte);color:var(--encre-2)}
-/* ---- maquettes des prochains lots ---- */
-.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.trio__case{background:var(--carte);border-radius:var(--rayon-m);box-shadow:var(--ombre-carte);padding:12px 8px;text-align:center}
-.trio__case b{display:block;font:700 36px/40px var(--font-titre)}
-.trio__case span{font:400 16px/20px var(--font-texte);color:var(--encre-2)}
+.ipad__contenu{flex:1;display:flex;flex-direction:column;min-width:0}
+.ipad__grille{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+/* sommaire */
+.sommaire{position:absolute;left:80px;right:80px;top:400px;display:grid;gap:14px}
+.sommaire div{display:flex;align-items:center;gap:22px;font:700 32px/40px var(--font-titre)}
+.sommaire i{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 22px/1 var(--font-texte);font-style:normal;background:var(--marque-nuit);color:var(--marque-sur-nuit)}
+.sommaire span{font:400 24px/32px var(--font-texte);color:var(--encre-2);margin-left:auto;text-align:right}
+/* principes */
+.piliers{position:absolute;left:80px;right:80px;top:420px;display:grid;gap:26px}
+.pilier{display:flex;gap:28px;align-items:flex-start;background:var(--carte);border-radius:36px;padding:34px 40px;box-shadow:var(--ombre-carte)}
+.pilier__ico{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;flex:none;background:var(--marque-nuit)}
+.pilier__ico .cb-ico{width:44px;height:44px;color:var(--marque-sur-nuit)}
+.pilier b{display:block;font:700 40px/46px var(--font-titre);letter-spacing:-.5px}
+.pilier span{display:block;font:400 30px/40px var(--font-texte);color:var(--encre-2);margin-top:6px}
+/* étiquettes (même dessin qu'avant ; la vraie planche est celle du moteur de la V1) */
 .ean{width:150px;height:auto;display:block}
 .etiq{width:300px;height:160px;background:#fff;border:1px dashed #B9B2A6;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;position:relative;font-family:var(--font-texte);color:#16140F}
 .etiq--top{padding-left:44px}.etiq--top::before{content:"TOP VENTE";position:absolute;left:0;top:0;bottom:0;width:30px;background:#16140F;color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);font:800 13px/30px var(--font-texte);text-align:center;letter-spacing:2px}
@@ -61,64 +71,22 @@ body{margin:0;background:#E9E4DA}
 .etiq__prix{font:800 40px/40px var(--font-titre);letter-spacing:-1px}
 .etiq__unite{font:500 14px/18px var(--font-texte)}
 .etiq .ean{width:118px}
-.planche{width:900px;background:#fff;padding:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;box-shadow:0 30px 60px #16140F26;transform-origin:top left}
-.planche .etiq{width:100%;height:154px}
-.affiche{width:840px;height:594px;background:#fff;box-shadow:0 30px 60px #16140F26;border-radius:8px;position:relative;padding:40px 48px;box-sizing:border-box;font-family:var(--font-texte);color:#16140F}
-.affiche__illus{position:absolute;right:48px;top:40px;width:200px;height:200px}
-.affiche__illus svg{width:100%;height:100%}
-.affiche__nom{font:800 84px/86px var(--font-titre);letter-spacing:-2px}
-.affiche__sous{font:500 30px/38px var(--font-texte);color:var(--encre-2)}
-.affiche__origine{display:flex;align-items:center;gap:14px;margin-top:22px;font:600 26px/32px var(--font-texte)}
-.drapeau{display:inline-flex;width:54px;height:36px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px #0002}.drapeau i{flex:1}
-.affiche__prix{position:absolute;left:48px;bottom:74px;font:800 150px/150px var(--font-titre);letter-spacing:-5px}
-.affiche__unite{position:absolute;left:52px;bottom:36px;font:600 28px/34px var(--font-texte)}
-.progres{height:12px;border-radius:6px;background:var(--trait);overflow:hidden}.progres i{display:block;height:100%;background:var(--corbeille)}
-.pin{display:flex;justify-content:center;gap:18px}.pin i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--encre)}.pin i.plein{background:var(--encre)}
-.clavier{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.compteur-inv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--inventaire-clair);border-radius:var(--rayon-l);padding:16px;color:var(--inventaire);font:400 18px/24px var(--font-texte)}
-.compteur-inv b{font:700 30px/1 var(--font-titre)}
-.quatre{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-/* Mac */
-.mac{position:absolute;left:50%;transform:translateX(-50%) scale(.72);transform-origin:top center}
-.mac__cadre{background:#16140F;border-radius:26px 26px 0 0;padding:18px 18px 22px}
-.mac__ecran{width:1280px;height:800px;background:var(--papier);display:flex;overflow:hidden;border-radius:8px}
-.mac__pied{height:26px;background:#C9C3B8;border-radius:0 0 30px 30px;margin:0 -80px;box-shadow:0 30px 50px #16140F33}
-.mac__liste{width:340px;border-right:1px solid var(--trait);background:var(--carte)}
-.mac__item{padding:14px 20px;border-bottom:1px solid var(--trait);display:grid;gap:2px}.mac__item b{font:600 18px/22px var(--font-texte)}.mac__item span{font:400 15px/20px var(--font-texte);color:var(--encre-2)}
-.mac__item--actif{background:var(--corbeille-clair);box-shadow:inset 4px 0 0 var(--corbeille)}
-.mac__detail{flex:1;padding:28px 32px;display:flex;flex-direction:column;gap:20px}
-.mac__tableau{background:var(--carte);border-radius:var(--rayon-l);box-shadow:var(--ombre-carte);overflow:hidden}
-.mac__entete,.mac__ligne{display:grid;grid-template-columns:1fr 70px 140px 140px 48px;align-items:center;padding:0 20px;min-height:56px;font:400 17px/22px var(--font-texte)}
-.mac__entete{font-weight:600;color:var(--encre-2);border-bottom:1px solid var(--trait);min-height:44px}
-.mac__ligne{border-bottom:1px solid var(--trait)}.mac__ligne--alerte{background:var(--alerte-fond);color:var(--alerte)}
-.mac__ligne .cb-ico{color:var(--succes)}.mac__ligne--alerte .cb-ico{color:var(--alerte)}
-/* pages de texte */
-.piliers{position:absolute;left:96px;right:96px;top:420px;display:grid;gap:28px}
-.pilier{display:flex;gap:28px;align-items:flex-start;background:var(--carte);border-radius:36px;padding:36px 40px;box-shadow:var(--ombre-carte)}
-.pilier__ico{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;flex:none}
-.pilier__ico .cb-ico{width:44px;height:44px;color:#fff}
-.pilier b{display:block;font:700 40px/46px var(--font-titre);letter-spacing:-.5px}
-.pilier span{display:block;font:400 30px/40px var(--font-texte);color:var(--encre-2);margin-top:6px}
-.sommaire{position:absolute;left:96px;right:96px;top:540px;display:grid;gap:22px}
-.sommaire div{display:flex;align-items:center;gap:28px;font:600 40px/48px var(--font-titre)}
-.sommaire i{width:28px;height:28px;border-radius:50%;flex:none}
-.sommaire span{font:400 28px/36px var(--font-texte);color:var(--encre-2);margin-left:auto;text-align:right}
-.bientot{display:inline-block;margin-left:16px;vertical-align:middle;font:700 24px/1 var(--font-texte);background:var(--abricot);color:var(--encre);padding:10px 18px;border-radius:999px;letter-spacing:0}
-/* Mode Ramadan */
-.tuile--ramadan{background:var(--abricot);color:var(--encre)}
-.tuile--ramadan .cb-ico{color:var(--encre)}
-.ram-alerte{display:flex;align-items:center;gap:var(--espace-4);background:var(--encre);color:#fff;border-radius:var(--rayon-l);padding:var(--espace-4)}
+.planche{width:900px;background:#fff;padding:24px;display:grid;grid-template-columns:repeat(3,1fr);box-shadow:0 30px 60px #16140F26;box-sizing:border-box}
+.planche .etiq{width:100%;height:110px;padding:8px 10px}.planche .etiq--top{padding-left:40px}
+.planche .etiq__nom{font-size:20px;line-height:22px}.planche .etiq__prix{font-size:30px;line-height:30px}.planche .etiq .ean{width:96px}
+/* Ramadan */
+.ram-alerte{display:flex;align-items:center;gap:var(--espace-4);background:var(--marque-nuit);color:var(--marque-sur-nuit);border-radius:var(--rayon-l);padding:var(--espace-4)}
 .ram-alerte b{display:block;font:700 24px/28px var(--font-titre)}
-.ram-alerte span{display:block;font:400 18px/24px var(--font-texte);color:#FFFFFFCC}
-.ram-lune{width:40px;height:40px;color:var(--abricot);flex:none}
-.ram-ligne{display:grid;gap:4px;padding:12px var(--espace-4)}
-.ram-haut{display:flex;justify-content:space-between;gap:var(--espace-3);align-items:baseline}
-.ram-nom{font:600 18px/22px var(--font-texte)}
-.ram-prix{font:700 18px/22px var(--font-titre);white-space:nowrap}
-.ram-phrase{font:400 18px/24px var(--font-texte)}
-.ram-phrase b{font:700 22px/24px var(--font-titre)}
-.ram-y{color:var(--achat)}
-.ram-detail{font:400 18px/22px var(--font-texte);color:var(--encre-2)}
-.ram-dluo{display:flex;gap:8px;align-items:center;background:var(--alerte-fond);color:var(--alerte);border-radius:var(--rayon-s);padding:6px 10px;font:600 18px/22px var(--font-texte)}
-.ram-dluo .cb-ico{width:22px;height:22px;flex:none}
-.ram-exemple{position:absolute;left:96px;right:96px;bottom:40px;font:400 24px/30px var(--font-texte);color:var(--encre-2);text-align:center}
+.ram-alerte span{display:block;font:400 18px/24px var(--font-texte);color:var(--marque-sur-nuit-2)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+/* story 1080 × 1920 */
+.story{width:1080px;height:1920px;position:relative;overflow:hidden;background:var(--marque-nuit);font-family:var(--font-texte);color:var(--marque-sur-nuit)}
+.story__marque{position:absolute;left:0;right:0;top:96px;display:flex;justify-content:center;align-items:center;gap:28px}
+.story__marque .marque-logo{width:150px;height:150px}
+.story__nom{font:800 128px/1 var(--font-titre);letter-spacing:.06em;margin:0}
+.story__tag{position:absolute;left:60px;right:60px;top:290px;text-align:center;font:400 30px/40px var(--font-texte);color:var(--marque-sur-nuit-2);margin:0}
+.story__grille{position:absolute;left:50%;top:420px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,316px);gap:78px 90px}
+.story__cellule{position:relative;width:316px;height:658px}
+.story__cellule .tel{left:0;top:0;transform:scale(.78);transform-origin:top left;box-shadow:0 30px 60px #00000055}
+.story__etiq{position:absolute;left:50%;top:-28px;transform:translateX(-50%);z-index:3;background:var(--marque-sur-nuit);color:var(--encre);font:700 26px/1 var(--font-titre);padding:14px 26px;border-radius:999px;white-space:nowrap}
+.story__pied{position:absolute;left:0;right:0;bottom:36px;text-align:center;font:400 24px/1 var(--font-texte);color:var(--marque-sur-nuit-2)}
