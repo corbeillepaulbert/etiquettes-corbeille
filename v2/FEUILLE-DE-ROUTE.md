@@ -1,6 +1,6 @@
 # Corbeille V2 (PILOT) — feuille de route
 
-Mise à jour du 06/12/2026 (semaine 49, session 16 : mode Achat amélioré). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
+Mise à jour du 06/12/2026 (semaine 49, session 17 : fiche de tests de la semaine et derniers correctifs). Chaque lot s'utilise seul ; la V1 reste en production tant que la V2 ne la remplace pas.
 
 ## Fait
 
@@ -32,9 +32,11 @@ Mise à jour du 06/12/2026 (semaine 49, session 16 : mode Achat amélioré). Cha
 | Aide | Aide intégrée en 4 langues (français, arabe, persan « فارسی / دری », anglais), seule l'Aide est traduite : bouton « ? » dans la barre de chaque écran (Caisse et inventaire compris), « Aide » à côté de « Bonjour » et dans la navigation du grand écran ; 12 fiches courtes (titre-verbe, 3 à 6 étapes, une capture réelle de PILOT par étape avec le bouton entouré, « Quand c'est réussi ») : scanner et lire un prix, planche d'étiquettes, changer un prix de vente (fichier d'import du gérant), refaire une étiquette, produit inconnu en caisse, rayon vide, messages (produit, photo, tâche), prénom et code sur le téléphone Caisse, compter pendant l'inventaire, sans réseau, « Annuler », à qui demander ; « Pour cet écran » d'abord ; seulement les fiches de ce que le téléphone sait faire (mode caisse, invité, inventaire) ; arabe et persan de droite à gauche, noms des boutons en français avec la traduction à côté ; langue gardée par téléphone et par personne (synchronisée avec les personnes) ; « Traduction à faire relire » et « Signaler une erreur de traduction » (message au responsable, « Annuler ») ; « Découvrir PILOT en 1 minute » (scanner, étiquettes, prix) proposé à la première ouverture, rejouable ; textes dans v2/aide/fr.json, ar.json, fa.json, en.json ; captures (données fictives) refaites par outils/tests/captures-aide.mjs ; marche hors ligne | v2-semaine-49 |
 | Achat | Mode Achat amélioré (sans changer le script) : quantité = le plus haut entre le rythme des 4 dernières semaines et les mêmes semaines à venir des 3 années d'avant (tickets, la plus haute des trois, Ramadan signalé), jusqu'au prochain passage chez le fournisseur ; garde-fous : rupture probable (rythme d'avant, en tête du Conseil, dernière facture lue où il apparaît), vraie baisse (années d'avant ignorées), produit nouveau (rythme seul), date limite (plafond, « à prendre plus souvent ») ; la fiche et le Conseil disent quel chiffre a été pris et pourquoi, années par année ; arrondi au carton (taille du lot lue sur les factures validées) ; rythme par fournisseur (chaque semaine à toutes les 4 semaines, partagé entre les téléphones) et ce que change un rythme plus long (unités en plus par passage, produits à date limite courte) ; dormants et « à ne plus racheter » hors du Conseil, réaffichables ; ruptures probables, rayons vides et produits A en tête ; 3 derniers prix d'achat lus sur les factures ; bandeau du Ramadan 60 jours avant | v2-semaine-49 |
 | — | Correctifs de la fiche de tests du 21/11 : prix unitaires Metro (lots, prix au kilo, cartons), À traiter plus rapide (script v6), « Traitée » qui ne disparaît plus, zoom aux doigts, étiquettes au doigt, tuile Fruits et légumes, factures Agrifresh dans les affiches | #16 |
+| — | Fin de semaine 49 (session 17) : tous les tests relancés sur les tickets réels du 28/11 ; correctifs : PILOT restait blanc hors ligne (fichiers du mode Achat absents du cache, nouveau garde-fou `test-cache-hors-ligne.mjs`), une impression depuis l'iPhone (« Mon magasin en chiffres ») renvoyait à l'accueil ; revue de Code.gs (aucun appel interdit) ; V1 inchangée ; fiche de tests de la semaine (Claude Docs) | v2-semaine-49 |
 
 ## À tester sur l'iPhone (avant toute suite)
 
+- **Fiche de tests de la semaine 49** (document Claude Docs « PILOT — fiche de tests de la semaine 49 ») : 14 étapes dans l'ordre, de « recoller Code.gs (version 12) » à l'affichage sur les 3 téléphones, case OK / pas OK et remarque par ligne. Remarques en commentaire de la PR de la semaine.
 - Les lots 2b, 5, 6 et 8 n'ont été testés que dans Chrome avec un faux Drive.
 - Exports à déposer dans EXPORTS STOREPOS, dates dans le nom du fichier : Vente PLU de chaque Ramadan (23/03 → 20/04/2023, 11/03 → 09/04/2024, 01/03 → 29/03/2025, 18/02 → 19/03/2026) et des 4 et 8 dernières semaines.
 - Conseil d'achat : deux choix par défaut à confirmer (usage chez soi la veille comme sur place ; « À ne pas prendre » = aucune vente sur 8 semaines ou baisse de plus de 70 %).
@@ -69,6 +71,7 @@ Mise à jour du 06/12/2026 (semaine 49, session 16 : mode Achat amélioré). Cha
 | 4 | Fichier d'import StorePOS complet (modes 1/2/3 pour toutes les fiches, pas seulement les inconnus) | à faire |
 | — | PILOT dans l'appli : nom, icône, couleur indigo (si validé) | à décider |
 | 7 | **Inventaire connecté en mode invité** (voir plus haut) | fait (parties 1, 2a et 2b) ; reste : essai à 5 téléphones, puis l'inventaire de décembre |
+| — | **Stock après inventaire** (janvier) : une fois l'inventaire de décembre importé dans StorePOS, retirer le stock en rayon de la quantité proposée par le mode Achat et dire « il t'en reste pour N jours » dans le Conseil | à faire en janvier |
 | — | Bascule : la V2 remplace la V1 à la racine, copie de la V1 gardée quelques semaines | après les tests iPhone |
 
 Ramadan, choix à confirmer par le gérant : les 3 semaines d'avant restent au rythme normal (Conseil d'achat), seule la dernière semaine avant entre dans la première commande ; réception « au plus tard » la veille de chaque moment (délai de livraison du fournisseur à ajouter) ; un produit sans vente pendant le dernier Ramadan ou depuis un an n'est plus proposé.
@@ -98,7 +101,8 @@ Idée de la maquette non retenue pour l'instant : dates courtes (alerte 10 jours
 | Dim 06/12 (3 h) | Module Ventes (aucune remarque du gérant en commentaire des PR) | fait |
 | Dim 06/12 (4 h 30) | Aide en 4 langues (français, arabe, persan, anglais) ; aucune remarque du gérant en commentaire des PR | fait |
 | Dim 06/12 (6 h) | Mode Achat amélioré (aucune remarque du gérant en commentaire des PR) | fait |
-| Dim 06/12 | 9 h 17 fiche de tests et correctifs, 11 h 20 habillage PILOT (refaire alors les captures de l'Aide : `node outils/tests/lancer.mjs captures-aide.mjs`) | à faire |
+| Dim 06/12 (9 h 17) | Fiche de tests de la semaine, relance de tous les tests, revue de Code.gs, 2 correctifs (hors ligne, impression) ; aucune remarque du gérant en commentaire des PR | fait |
+| Dim 06/12 (11 h 20) | Habillage PILOT (logo, plaquette, fond d'écran, coque) ; refaire alors les captures de l'Aide : `node outils/tests/lancer.mjs captures-aide.mjs` | à faire |
 
 Dormants et nouveaux produits, choix à confirmer par le gérant : décisions gardées sur le téléphone du gérant (pas partagées) ; dormants sans fruits et légumes, pain ni touches « divers », « jamais vendu » = aucune vente depuis juillet 2022 ; nouveau produit comparé à la médiane des produits de sa famille vendus depuis plus d'un an et encore ces 60 derniers jours (« Ne prend pas » sous un tiers, « Départ lent » sous deux tiers, « Très bon départ » au-dessus d'une fois et demie) ; meilleur jour seulement s'il dépasse les autres de 15 %.
 

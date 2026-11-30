@@ -66,7 +66,13 @@ export function installer(cb) {
     if (/^\d{8,14}$/.test(q)) { e.preventDefault(); champ.value = ''; CB.ouvrirCode(q); }
     else if (q.length >= 2) { e.preventDefault(); const r = document.querySelector('.md tr[data-e]'); if (r) r.click(); }
   });
-  mq.addEventListener('change', () => { racine.classList.toggle('grand', estGrand()); CB.changement(); });
+  // Pendant une impression, la largeur de la feuille A4 (≈ 794 px) fait passer la règle « grand écran » : on n'y touche pas,
+  // sinon l'écran imprimé (« Mon magasin en chiffres » depuis l'iPhone) était remplacé par l'accueil. On rattrape après.
+  let impression = false;
+  const basculer = () => { if (racine.classList.contains('grand') === estGrand()) return; racine.classList.toggle('grand', estGrand()); CB.changement(); };
+  window.addEventListener('beforeprint', () => { impression = true; });
+  window.addEventListener('afterprint', () => { impression = false; setTimeout(basculer, 0); });
+  mq.addEventListener('change', () => { if (impression || window.matchMedia('print').matches) return; basculer(); });
   document.addEventListener('keydown', clavier);
   app.addEventListener('click', clicListe, true);
   app.addEventListener('input', e => { if (e.target.id === 'md-rech') { MD.q = e.target.value; MD.n = 150; redessinerListe(); } });

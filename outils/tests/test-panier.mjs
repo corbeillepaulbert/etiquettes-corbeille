@@ -79,7 +79,7 @@ const ok = (t, c) => { if (!c) echecs++; console.log(c ? 'OK ' : 'ÉCHEC', t); }
 // ---------- 2. script version 11 ----------
 const { ctx, props } = monDrive({ nf525: NF }); props.CLE_APPLI = CLE; ctx.installer(); ctx.passage15min();
 const post = o => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ cle: CLE, ...o }) } }).texte);
-ok(`ping : version ${post({ action: 'ping' }).version}`, post({ action: 'ping' }).version === 11);
+ok(`ping : version ${post({ action: 'ping' }).version}`, post({ action: 'ping' }).version >= 11);
 const lignes = m => new TextDecoder('windows-1252').decode(fs.readFileSync(`${NF}/LIGNES_PAR_MOIS/LIGNES_TICKETS_${m}.txt`)).split(/\r?\n/);
 function brut(m) {
   const T = {};

@@ -116,3 +116,4 @@ Appli de La Corbeille Paul Bert. Deux versions cohabitent sur le même site GitH
 3. Scanner un produit en mode Achat et en mode Magasin, puis un code inconnu.
 4. Couper le réseau, relancer l'appli : tout doit encore marcher.
 5. Ouvrir la V1 : elle doit être inchangée, y compris hors ligne.
+6. Tout nouveau fichier dans `v2/js/` va dans la liste `COEUR` de `v2/sw.js` (et `V` change) : `node outils/tests/test-cache-hors-ligne.mjs` le vérifie (sinon PILOT reste blanc hors ligne).
