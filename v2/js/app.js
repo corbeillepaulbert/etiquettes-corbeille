@@ -90,7 +90,7 @@ function habillerAide(nom) {
   boutonAide(app, nom);
   if (!(nom === 'accueil' || nom === 'caisse') || !doitProposerDecouverte() || utilisateur() || estInvite() || estInventoriste() || estGrand()) return;
   const corps = app.querySelector('.scr__corps'); if (!corps) return;
-  const apres = corps.querySelector('.acc-qui') || corps.querySelector('.accueil__haut + .note') || corps.querySelector('.accueil__haut');
+  const apres = corps.querySelector('.acc-qui') || corps.querySelector('.accueil__haut + .note') || corps.querySelector('.accueil__haut') || corps.querySelector('.marque-tete');
   if (apres) apres.insertAdjacentHTML('afterend', carteDecouverte()); else corps.insertAdjacentHTML('afterbegin', carteDecouverte());
 }
 
