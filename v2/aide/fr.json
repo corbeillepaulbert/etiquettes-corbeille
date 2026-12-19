@@ -116,7 +116,18 @@
         "Appuie longtemps sur un message : [[Répondre]], [[Supprimer pour moi]] (sur ton téléphone seulement) ou [[Supprimer pour tout le monde]]."
       ],
       "reussi": "Ton message est à droite. Une coche : il est parti. Deux coches bleues : il est lu, ou écouté.",
-      "astuce": "Le téléphone ne sonne pas quand l'appli est fermée. Pour un message urgent, appuie longtemps dessus, puis touche [[Envoyer aussi sur WhatsApp]]."
+      "astuce": "Quand l'appli est fermée, le téléphone sonne si les notifications sont activées : regarde la fiche « Activer les notifications ». Pour un message très urgent, appuie longtemps dessus, puis touche [[Envoyer aussi sur WhatsApp]]."
+    },
+    "notifications": {
+      "titre": "Activer les notifications",
+      "etapes": [
+        "Ouvre PILOT depuis son icône sur l'écran d'accueil du téléphone, pas dans Safari. En bas de l'accueil de PILOT, touche [[Réglages]].",
+        "Descends jusqu'à « Notifications » et touche [[Activer les notifications sur ce téléphone]]. L'iPhone te pose une question : touche « Autoriser ».",
+        "Touche [[Envoyer une notification de test]] : le téléphone sonne quelques secondes après.",
+        "Pour que personne ne lise tes messages sur l'écran verrouillé, décoche « Montrer le texte dans la notification »."
+      ],
+      "reussi": "« Activées sur ce téléphone » s'affiche en vert. Quand un message ou une tâche arrive, le téléphone sonne ; touche la notification, la bonne conversation s'ouvre.",
+      "astuce": "Fais-le une fois sur chaque téléphone. Il ne sonne pas ? Regarde le mode silencieux, le volume et le mode Concentration de l'iPhone."
     },
     "prenom": {
       "titre": "Choisir ton prénom et ton code sur le téléphone Caisse",

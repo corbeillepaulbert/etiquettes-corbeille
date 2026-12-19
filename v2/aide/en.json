@@ -116,7 +116,18 @@
         "Press and hold a message: [[Répondre|Reply]], [[Supprimer pour moi|Delete for me]] (on your phone only) or [[Supprimer pour tout le monde|Delete for everyone]]."
       ],
       "reussi": "Your message is on the right. One tick: it has left. Two blue ticks: it has been read, or listened to.",
-      "astuce": "The phone does not ring when the app is closed. For an urgent message, press and hold it, then tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
+      "astuce": "When the app is closed, the phone rings if notifications are turned on: see the guide « Turn on notifications ». For a very urgent message, press and hold it, then tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
+    },
+    "notifications": {
+      "titre": "Turn on notifications",
+      "etapes": [
+        "Open PILOT from its icon on the phone's home screen, not in Safari. At the bottom of the PILOT home screen, tap [[Réglages|Settings]].",
+        "Scroll down to « Notifications » and tap [[Activer les notifications sur ce téléphone|Turn on notifications on this phone]]. The iPhone asks you a question: tap « Autoriser » (Allow).",
+        "Tap [[Envoyer une notification de test|Send a test notification]]: the phone rings a few seconds later.",
+        "So that nobody reads your messages on the locked screen, untick « Montrer le texte dans la notification » (show the text in the notification)."
+      ],
+      "reussi": "« Activées sur ce téléphone » (turned on for this phone) appears in green. When a message or a task arrives, the phone rings; tap the notification and the right conversation opens.",
+      "astuce": "Do it once on each phone. It does not ring? Check silent mode, the volume and the iPhone's Focus mode."
     },
     "prenom": {
       "titre": "Choose your first name and your code on the Till phone",

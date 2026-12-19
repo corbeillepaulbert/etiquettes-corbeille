@@ -17,6 +17,8 @@
       "captures": ["rayon-vide-1.jpg", "rayon-vide-2.jpg", "rayon-vide-3.jpg", "rayon-vide-4.jpg"] },
     { "id": "messages", "ecrans": ["messages"], "public": [],
       "captures": ["messages-1.jpg", "messages-2.jpg", "messages-3.jpg", "messages-4.jpg", "messages-5.jpg", "messages-6.jpg", "messages-7.jpg", "messages-8.jpg"] },
+    { "id": "notifications", "ecrans": ["reglages", "messages"], "public": [],
+      "captures": ["notifications-1.jpg", "notifications-2.jpg", "notifications-3.jpg", "notifications-4.jpg"] },
     { "id": "prenom", "ecrans": ["qui", "accueil"], "public": [],
       "captures": ["prenom-1.jpg", "prenom-2.jpg", "prenom-3.jpg", "prenom-4.jpg"] },
     { "id": "inventaire", "ecrans": ["inv-*"], "public": ["inventaire"],
