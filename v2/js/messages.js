@@ -65,7 +65,8 @@ async function poser(id, x) { ENVOL[id] = x; M = { ...M, [id]: x }; majFil(); tr
 async function retirer(id) { const Q = { ...M }; delete Q[id]; M = Q; majFil(); await changer('messages', v => { delete v[id]; }); majFil(); pousser(); }
 /** Envoi tout de suite (le message, puis sa photo ou son vocal). */
 const pousser = () => synchroniser().then(envoyerMediasEnAttente).catch(() => { });
-const porte = (type, id) => Object.values(M).some(x => !x.efface && (type === 'photo' ? x.photo : x.audio) === id);
+const PREPARES = new Set();     // photos et vocaux rangés juste avant leur message : l'envoi automatique ne doit pas les croire abandonnés
+const porte = (type, id) => PREPARES.has(id) || Object.values(M).some(x => !x.efface && (type === 'photo' ? x.photo : x.audio) === id);
 export async function envoyerMediasEnAttente() {
   await preparer();
   // seulement juste après une synchronisation réussie : un message supprimé ailleurs entre-temps n'envoie plus rien
@@ -307,8 +308,8 @@ async function envoyerTexte() {
   BR[ou] = null; avis = ''; plus = false; colle = true;
   proposerAnnuler(id, () => { BR[ou] = { ...b, texte }; });
   majSaisie(true);
-  if (photo) await ajouterMedia('photo', x.photo, photo.jpeg);
-  await poser(id, x);
+  if (photo) { PREPARES.add(x.photo); await ajouterMedia('photo', x.photo, photo.jpeg); }
+  const fini = poser(id, x); PREPARES.delete(x.photo); await fini;
 }
 async function envoyerVocal() {
   const b = B(), v = b.vocal, ou = fil; if (!v) return;
@@ -317,10 +318,11 @@ async function envoyerVocal() {
   if (!b64 || b64.length > TAILLE_AUDIO_MAX) { avis = b64 ? 'Ce vocal est trop lourd. Refais-le plus court.' : 'L\'enregistrement est vide. Réessaie.'; b.vocal = null; majSaisie(); return; }
   if (b.rep) x.rep = { id: b.rep };
   b.vocal = null; b.rep = ''; avis = ''; colle = true;
+  PREPARES.add(audio);
   try { await ajouterMedia('audio', audio, { b64, mime: v.mime, duree: v.duree }); }
-  catch (e) { b.vocal = v; avis = 'La mémoire du téléphone est pleine : le vocal n\'a pas pu être gardé.'; majSaisie(); return; }
+  catch (e) { PREPARES.delete(audio); b.vocal = v; avis = 'La mémoire du téléphone est pleine : le vocal n\'a pas pu être gardé.'; majSaisie(); return; }
   proposerAnnuler(id, () => { const c = brouillon(ou); c.vocal = v; if (x.rep) c.rep = x.rep.id; });
-  const fini = poser(id, x); majSaisie(); await fini;
+  const fini = poser(id, x); PREPARES.delete(audio); majSaisie(); await fini;
 }
 
 // ---------- enregistrer un vocal ----------
@@ -464,8 +466,8 @@ async function effacerPourTous(id) {
   const vide = medias.length ? setTimeout(async () => { for (const m of medias) await oublierMedia(m.slice(0, 5), m.slice(6)); try { await synchroniser(); await appel('mediaVider'); } catch (e) { /* le déclencheur du script le fera */ } }, ANNULER_MS + 1500) : null;
   NAV.toast('Message supprimé pour tout le monde', async () => {
     clearTimeout(vide);
-    for (const m of medias) { const v = await local(m.slice(0, 5), m.slice(6)); if (v) await ajouterMedia(m.slice(0, 5), m.slice(6), v); } // renvoyé si besoin : il n'était peut-être pas encore parti
-    await poser(id, { ...x, retabli: marque });
+    for (const m of medias) { const v = await local(m.slice(0, 5), m.slice(6)); if (v) { PREPARES.add(m.slice(6)); await ajouterMedia(m.slice(0, 5), m.slice(6), v); } } // renvoyé si besoin : il n'était peut-être pas encore parti
+    const fini = poser(id, { ...x, retabli: marque }); for (const m of medias) PREPARES.delete(m.slice(6)); await fini;
   });
   await poser(id, n);
 }

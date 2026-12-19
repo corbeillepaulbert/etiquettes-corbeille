@@ -200,6 +200,12 @@ verifier(clav.bas === 536 && clav.fin, 'clavier de l\'iPhone ouvert : la saisie 
 await PAPA.evaluate(() => { delete visualViewport.height; delete visualViewport.offsetTop; document.activeElement.blur(); visualViewport.dispatchEvent(new Event('resize')); }); await PAPA.waitForTimeout(150);
 verifier(await PAPA.$eval('.msg-ecran', e => !e.style.height && !e.classList.contains('msg-ecran--clavier')), 'clavier refermé : plein écran');
 
+// l'envoi automatique tourne sans arrêt pendant qu'on envoie un vocal et une photo : rien ne doit sortir de la file avant d'être parti
+await messages(CAISSE); await CAISSE.evaluate(async () => { const m = await import('/v2/js/messages.js'); window.__boucle = setInterval(() => m.envoyerMediasEnAttente(), 1); });
+const av1 = fichiers(/^audio-/).length, av2 = fichiers(/^photo-/).length; for (let i = 0; i < 4; i++) { await vocal(CAISSE, 800); await CAISSE.click('[data-action="msg-vocal-oui"]'); await CAISSE.waitForTimeout(150); }
+await CAISSE.setInputFiles('[data-msg-photo]', { name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') }); await CAISSE.waitForSelector('.msg-joint img'); await CAISSE.click('[data-action="msg-envoyer"]'); await CAISSE.waitForTimeout(800); await CAISSE.evaluate(() => clearInterval(window.__boucle)); await tous();
+verifier(fichiers(/^audio-/).length === av1 + 4 && fichiers(/^photo-/).length === av2 + 1, 'envoi automatique au même instant : 4 vocaux et une photo, aucun perdu', `${fichiers(/^audio-/).length - av1} vocaux, ${fichiers(/^photo-/).length - av2} photo`);
+
 console.log('\n10. Le vrai MediaRecorder de Chrome (faux micro)');
 await messages(CAISSE); await CAISSE.evaluate(() => { window.__micro.vrai = true; }); await vocal(CAISSE, 2200); await CAISSE.click('[data-action="msg-vocal-oui"]'); await CAISSE.waitForTimeout(800); await tous();
 const reel = await CAISSE.evaluate(() => window.__micro.options), dern = Object.values(marques()).filter(x => x.v?.audio).sort((x, y) => y.t - x.t)[0].v, fr = contenu(fichiers(new RegExp(dern.audio))[0]);
