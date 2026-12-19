@@ -45,7 +45,7 @@ import './partages.js';
 import { demarrer as demarrerSynchro, synchroniser, pastille, surSynchro, reinitialiser as oublierSynchro } from './synchro.js';
 import { enTeteMarque } from './marque.js';
 import { chargerQui, utilisateur, nomAppareil as nomApp, nommerAppareil, appareilId, quiNom } from './qui.js';
-import { chargerMessages, tuileMessages, bandeauMessages, actionMessages, envoyerPhotosEnAttente, ecranMessages } from './messages.js';
+import { chargerMessages, tuileMessages, bandeauMessages, actionMessages, envoyerMediasEnAttente } from './messages.js';
 import { chargerRuptures, boutonRupture, actionRuptures, ruptures } from './ruptures.js';
 import { blocAppareils, remplirAppareils, blocPersonnes, blocVerrou, brancherVerrou, actionAppareils, actionProtegee, ecranVerrou, gestionCachee } from './appareils.js';
 import { caissiersEnPersonnes } from './caisse.js';
@@ -628,17 +628,16 @@ siCoupe(async () => {
 });
 // Après chaque synchronisation qui a reçu quelque chose, l'écran ouvert se met à jour (sauf pendant la saisie).
 let tick = 0;
-surSynchro(({ recus, local } = {}) => {
+surSynchro(({ recus, local } = {}) => { // l'écran Messages se met à jour lui-même, bulle par bulle, même pendant la saisie
   if (local || !recus) return;
   const tape = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (tape || document.querySelector('.scan-plein, .toast-zone')) return;
   if (ecranCourant === 'accueil') accueil();
-  else if (ecranCourant === 'messages') ecranMessages(nav);
   else if (ecranCourant === 'ruptures') ecranRuptures();
 });
 setInterval(async () => {
   if (document.visibilityState !== 'visible' || !estAdmin() || !navigator.onLine) return;
-  envoyerPhotosEnAttente();
+  envoyerMediasEnAttente();
   if (++tick % 4) return; // liste d'achat et produits inconnus : une fois par minute (ils ont leur propre document)
   try { if (await synchroniserListe() && ecranCourant === 'liste') liste(); } catch (x) { }
   try { await synchroniserInconnus(); } catch (x) { }

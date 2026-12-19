@@ -27,6 +27,11 @@ export async function ecrireSansSuivi(cle, valeur) {
     t.oncomplete = () => r(); t.onerror = () => j(t.error);
   });
 }
+/** Enlève une clé propre au téléphone (une photo ou un vocal d'un message supprimé). */
+export async function oublier(cle) {
+  const d = await db();
+  return new Promise((r, j) => { const t = d.transaction(MAGASIN, 'readwrite'); t.objectStore(MAGASIN).delete(cle); t.oncomplete = () => r(); t.onerror = () => j(t.error); });
+}
 // Les clés partagées entre les téléphones sont suivies : chaque écriture est notée par synchro.js (élément, date, auteur).
 const SUIVIS = [];
 export function siEcriture(fn) { SUIVIS.push(fn); }

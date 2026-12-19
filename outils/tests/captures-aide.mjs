@@ -34,7 +34,12 @@ const CAMERA = () => {
   };
   dessiner();
   const flux = cv.captureStream(10); setInterval(dessiner, 200);
-  const md = navigator.mediaDevices || {}; md.getUserMedia = async () => flux; md.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'x', label: 'Caméra arrière' }];
+  const md = navigator.mediaDevices || {}; md.getUserMedia = async c => {
+    if (!c || !c.audio) return flux;
+    const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(), v = a.createOscillator(), vg = a.createGain(), w = a.createOscillator(), wg = a.createGain(), d = a.createMediaStreamDestination(); // une « voix » fictive
+    o.frequency.value = 180; g.gain.value = 0.12; v.frequency.value = 0.9; vg.gain.value = 0.1; w.frequency.value = 2.3; wg.gain.value = 0.08; v.connect(vg).connect(g.gain); w.connect(wg).connect(g.gain); o.connect(g).connect(d); o.start(); v.start(); w.start(); await a.resume();
+    return d.stream;
+  }; md.enumerateDevices = async () => [{ kind: 'videoinput', deviceId: 'x', label: 'Caméra arrière' }];
   try { Object.defineProperty(navigator, 'mediaDevices', { value: md }); } catch (e) { }
 };
 
@@ -178,13 +183,18 @@ await capture(p, 'refaire-3', '[data-action="etiq-refaire-tout"]');
 await p.click('[data-action="etiq-refaire-tout"]'); await p.waitForSelector('[data-action="etiq-pdf"]'); await pause(p, 2000); await sansToast(p);
 await capture(p, 'refaire-4', '[data-action="etiq-pdf"]');
 
-// messages
+// messages (écran comme WhatsApp, script version 13)
 await act(p, 'accueil'); await p.waitForSelector('.tuile--messages');
 await capture(p, 'messages-1', '.tuile--messages');
 await act(p, 'messages'); await p.waitForSelector('#msg-texte');
-await p.fill('#msg-texte', 'Il ne reste que 2 paquets de pois chiches au rayon épicerie.');
-await capture(p, 'messages-2', ['.msg-fils', '#msg-texte']);
-await p.click('[data-action="msg-produit"]'); await p.waitForSelector('.scan-plein'); await taperCode(p, POIS); await p.waitForSelector('.msg__produit--joint');
+await p.fill('#msg-texte', 'Il ne reste que 2 paquets de pois chiches.');
+await capture(p, 'messages-2', ['.msg-fils', '#msg-texte', '[data-action="msg-envoyer"]'], { defiler: false });
+await p.click('[data-action="msg-envoyer"]'); await p.waitForSelector('.msg--moi'); await pause(p, 6500); // « Annuler l'envoi » disparaît
+await p.evaluate(async () => { const d = await import('/v2/js/donnees.js'); await d.ecrireSansSuivi('microExplique', true); });
+await p.click('[data-msg-micro]'); await p.waitForSelector('[data-action="msg-vocal-oui"]'); await pause(p, 7300);
+await capture(p, 'messages-3', ['[data-action="msg-vocal-non"]', '[data-action="msg-vocal-oui"]'], { defiler: false });
+await p.click('[data-action="msg-vocal-oui"]'); await p.waitForSelector('.msg--moi [data-voc]'); await pause(p, 6500);
+await capture(p, 'messages-4', ['[data-action="msg-vocal"]', '[data-action="msg-vitesse"]'], { defiler: false });
 const photo = '/home/claude/rendu/aide-photo-rayon.jpg';
 execFileSync('python3', ['-c', `from PIL import Image, ImageDraw
 im = Image.new('RGB', (1200, 900), '#E8E2D6'); d = ImageDraw.Draw(im)
@@ -193,24 +203,28 @@ for i, x in enumerate(range(60, 1150, 120)):
     if i in (3, 4, 5): continue
     d.rectangle([x, 120, x + 90, 250], fill=['#C8553D', '#2E6E9E', '#D9A441'][i % 3]); d.rectangle([x, 390, x + 90, 520], fill=['#2E6E9E', '#D9A441', '#C8553D'][i % 3])
 im.save('${photo}', quality=85)`]);
-await p.setInputFiles('[data-msg-photo]', photo); await p.waitForSelector('.msg__photo img');
-await capture(p, 'messages-3', ['[data-action="msg-produit"]', 'label.btn:has([data-msg-photo])']);
+await p.click('[data-action="msg-plus"]'); await p.click('[data-action="msg-produit"]'); await p.waitForSelector('.scan-plein'); await taperCode(p, POIS); await p.waitForSelector('.msg__produit--joint');
+await p.setInputFiles('[data-msg-photo]', photo); await p.waitForSelector('.msg-joint .msg__photo img'); await p.click('[data-action="msg-plus"]');
+await capture(p, 'messages-5', ['label.msg-rond:has([data-msg-photo])', '[data-action="msg-plus"]', '[data-action="msg-produit"]'], { defiler: false });
 await p.click('[data-msg-tache]'); await p.waitForSelector('#msg-pour'); await p.selectOption('#msg-pour', { label: 'Nadia' });
-await capture(p, 'messages-4', ['label.msg-case:has([data-msg-tache])', '#msg-pour']);
-await p.click('[data-action="msg-envoyer"]'); await p.waitForSelector('.msg-liste .msg'); await pause(p, 800); await sansToast(p);
-await capture(p, 'messages-5', ['.msg-liste .msg >> nth=-1', '.scr__bas [data-action="msg-envoyer"]']);
-await p.click('.msg-liste .msg >> nth=-1 >> [data-action="msg-fait"]'); await pause(p, 600); await sansToast(p);
-await capture(p, 'messages-6', '.msg-liste .msg >> nth=-1 >> .msg__tache');
+await capture(p, 'messages-6', ['label.msg-case:has([data-msg-tache])', '#msg-pour']);
+await p.fill('#msg-texte', 'Remets des pois chiches en rayon.'); await p.click('[data-action="msg-envoyer"]'); await p.waitForSelector('.msg [data-action="msg-fait"]'); await pause(p, 6800);
+await capture(p, 'messages-7', '.msg [data-action="msg-fait"]');
+await p.click('.msg [data-action="msg-fait"]'); await pause(p, 600); await sansToast(p);
+await p.locator('.msg--moi', { hasText: '2 paquets' }).click({ button: 'right' }); await p.waitForSelector('.msg-menu'); await pause(p, 300);
+await capture(p, 'messages-8', ['[data-action="msg-repondre"]', '[data-action="msg-effacer-moi"]', '[data-action="msg-effacer-tous"]'], { defiler: false });
+await p.click('.msg-menu .btn--discret');
 
 // à qui demander
 await act(p, 'accueil'); await p.waitForSelector('.aide-rond');
 await capture(p, 'qui-demander-1', '.aide-rond');
-await act(p, 'messages'); await p.waitForSelector('#msg-texte');
-await pause(p, 1200); await p.evaluate(() => { document.querySelector('#app .scr__corps').scrollTop = 0; });
+await act(p, 'messages'); await p.waitForSelector('#msg-texte'); await pause(p, 800);
 await capture(p, 'qui-demander-2', p.locator('[data-action="msg-fil"]', { hasText: 'Karim' }), { defiler: false });
 await p.click('[data-action="msg-fil"]:has-text("Karim")'); await p.fill('#msg-texte', 'Le code PIN de Nadia ne marche plus sur le téléphone Caisse.');
-await p.click('[data-action="msg-envoyer"]'); await p.waitForSelector('.msg-liste .msg'); await pause(p, 600); await sansToast(p);
-await capture(p, 'qui-demander-3', '.msg-liste .msg >> nth=-1 >> a.btn');
+await p.click('[data-action="msg-envoyer"]'); await p.waitForSelector('.msg-liste .msg'); await pause(p, 600);
+await p.locator('.msg--moi').last().click({ button: 'right' }); await p.waitForSelector('.msg-menu a');
+await capture(p, 'qui-demander-3', '.msg-menu a', { defiler: false });
+await p.click('.msg-menu .btn--discret');
 
 // produit inconnu
 await act(p, 'mode', { mode: 'magasin' }); await p.click('.scr__bas [data-action="scanner"]'); await p.waitForSelector('.scan-plein');
@@ -219,7 +233,7 @@ await capture(p, 'inconnu-1', ['#app h1', '#app .scr__corps .carte']);
 await act(p, 'accueil'); await p.waitForSelector('#app [data-action="inconnus"]');
 await capture(p, 'inconnu-2', '#app .scr__corps [data-action="inconnus"]');
 await act(p, 'messages'); await p.click('[data-action="msg-fil"]:has-text("Karim")'); await p.waitForSelector('#msg-texte');
-await p.fill('#msg-texte', 'Produit pas en caisse : quel prix ?'); await p.click('[data-action="msg-produit"]'); await p.waitForSelector('.scan-plein'); await taperCode(p, INCONNU); await p.waitForSelector('.msg__produit--joint');
+await p.fill('#msg-texte', 'Produit pas en caisse : quel prix ?'); await p.click('[data-action="msg-plus"]'); await p.click('[data-action="msg-produit"]'); await p.waitForSelector('.scan-plein'); await taperCode(p, INCONNU); await p.waitForSelector('.msg__produit--joint');
 await capture(p, 'inconnu-3', ['.msg__produit--joint', '#msg-texte']);
 await p.click('[data-action="msg-sans-produit"]'); await p.fill('#msg-texte', '');
 
