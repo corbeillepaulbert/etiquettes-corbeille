@@ -104,17 +104,19 @@
       "astuce": "No need to write a message as well: the empty shelf report is enough."
     },
     "messages": {
-      "titre": "Send a message, attach a product or a photo, tick a task",
+      "titre": "Send a written or voice message or a photo, reply, delete",
       "etapes": [
         "On the home screen, tap [[Messages|Messages]].",
-        "Choose who to write to: [[Magasin|Shop]] (everyone) or a first name. Write your message.",
-        "To show a product: [[Joindre un produit|Attach a product]] and scan it. For a photo: [[Joindre une photo|Attach a photo]]. Take photos of products or shelves, never of people.",
-        "To ask for something: tick « C'est une chose à faire » (it is a task) and choose « Pour qui ? » (for whom?).",
-        "Tap [[Envoyer|Send]]: your message reaches every phone in the shop, with your first name.",
-        "When the task is done, tap [[Fait|Done]] under the message: your first name and the time appear."
+        "Choose who to write to: [[Magasin|Shop]] (everyone) or a first name. Write your message and tap [[Envoyer|Send]] (the green arrow).",
+        "To speak instead of writing: tap the green microphone, speak, then tap [[Envoyer|Send]]. Mistake? Tap [[Supprimer l'enregistrement|Delete the recording]]. 2 minutes at most.",
+        "To listen to a voice message: tap the triangle. Tap « ×1 » to go faster.",
+        "Photo: tap the camera. Product: tap « + », then [[Joindre un produit|Attach a product]] and scan it. Take photos of products or shelves, never of people.",
+        "To ask for something: tap « + », tick « C'est une chose à faire » (it is a task) and choose « Pour qui ? » (for whom?).",
+        "When the task is done, tap [[Fait|Done]] under the message: your first name and the time appear.",
+        "Press and hold a message: [[Répondre|Reply]], [[Supprimer pour moi|Delete for me]] (on your phone only) or [[Supprimer pour tout le monde|Delete for everyone]]."
       ],
-      "reussi": "Your message is in the thread with your first name. A finished task shows « fait par » (done by) and the first name.",
-      "astuce": "The phone does not ring when the app is closed. For an urgent message, also tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
+      "reussi": "Your message is on the right. One tick: it has left. Two blue ticks: it has been read, or listened to.",
+      "astuce": "The phone does not ring when the app is closed. For an urgent message, press and hold it, then tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
     },
     "prenom": {
       "titre": "Choose your first name and your code on the Till phone",
@@ -165,15 +167,24 @@
       "etapes": [
         "First this help: tap the [[Aide|Help]] button (or « ? » at the top of the screen).",
         "Price, unknown product, PIN code, phone not working: the manager. Write to them in [[Messages|Messages]] by tapping their first name.",
-        "Urgent: under your message, tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
+        "Urgent: press and hold your message, then tap [[Envoyer aussi sur WhatsApp|Also send on WhatsApp]]."
       ],
       "reussi": "Your message has left with your first name: the manager sees it on their phone.",
       "astuce": "Shelves, deliveries, counting: the floor lead (référent terrain). Till and morning checklist: the head cashier (caissier principal). Purchase prices: Papa."
     }
   },
   "decouverte": [
-    { "titre": "Scan", "texte": "Tap [[Magasin|Shop]] then [[Scanner un produit|Scan a product]]: the till price shows in large numbers." },
-    { "titre": "Labels", "texte": "[[Étiquettes|Labels]], then [[Scanner pour étiqueter|Scan to label]]: the sheet fills up. [[Créer le PDF|Create the PDF]] and print." },
-    { "titre": "Prices", "texte": "On the product page, type the new price and tap [[Changer|Change]]. It goes into the manager's import file, and the label onto the sheet." }
+    {
+      "titre": "Scan",
+      "texte": "Tap [[Magasin|Shop]] then [[Scanner un produit|Scan a product]]: the till price shows in large numbers."
+    },
+    {
+      "titre": "Labels",
+      "texte": "[[Étiquettes|Labels]], then [[Scanner pour étiqueter|Scan to label]]: the sheet fills up. [[Créer le PDF|Create the PDF]] and print."
+    },
+    {
+      "titre": "Prices",
+      "texte": "On the product page, type the new price and tap [[Changer|Change]]. It goes into the manager's import file, and the label onto the sheet."
+    }
   ]
 }

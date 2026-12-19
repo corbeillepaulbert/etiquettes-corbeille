@@ -155,8 +155,8 @@ await accueil(PAPA); await PAPA.click('[data-action="messages"]'); await PAPA.fi
 await PAPA.click('[data-action="msg-envoyer"]'); await PAPA.waitForSelector('.msg--moi');
 // message à Ahmed, avec un produit joint, en tâche pour Ahmed
 await PAPA.click(`[data-action="msg-fil"][data-f="${idAhmed}"]`); await PAPA.fill('#msg-texte', 'Remets des pois chiches en rayon');
-await PAPA.click('[data-action="msg-produit"]'); await PAPA.waitForSelector('.scan-plein'); await taper(PAPA, X); await PAPA.waitForSelector('.msg__produit--joint');
-await PAPA.check('[data-msg-tache]'); await PAPA.waitForSelector('#msg-pour');
+await PAPA.click('[data-action="msg-plus"]'); await PAPA.click('[data-action="msg-produit"]'); await PAPA.waitForSelector('.scan-plein'); await taper(PAPA, X); await PAPA.waitForSelector('.msg__produit--joint');
+await PAPA.click('[data-action="msg-plus"]'); await PAPA.check('[data-msg-tache]'); await PAPA.waitForSelector('#msg-pour');
 await PAPA.click('[data-action="msg-envoyer"]'); await PAPA.waitForTimeout(300);
 await PAPA.screenshot({ path: out + '-5-messages-375.png' });
 await tous(...T);
@@ -178,13 +178,13 @@ await accueil(PAPA); await PAPA.click('[data-action="messages"]'); await PAPA.cl
 verifier(/fait par Ahmed/.test(await PAPA.textContent('.msg-liste')), 'Papa voit la tâche « fait par Ahmed »');
 await CAISSE.click(`.msg__produit[data-e="${X}"]`); await CAISSE.waitForSelector('#fiche-pv');
 verifier(true, 'la carte produit ouvre la fiche');
-const wa = await PAPA.getAttribute('.msg__actions a', 'href');
+await PAPA.click('.msg-liste .msg', { button: 'right' }); const wa = await PAPA.getAttribute('.msg-menu a', 'href'); await PAPA.click('.msg-menu .btn--discret');
 verifier(/^https:\/\/wa\.me\/\?text=/.test(wa) && decodeURIComponent(wa).includes('Remets des pois chiches'), '« Envoyer aussi sur WhatsApp » avec le texte');
 // photo
 await accueil(MOI); await MOI.click('[data-action="messages"]');
 const png = await MOI.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1600; const g = c.getContext('2d'); g.fillStyle = '#c33'; g.fillRect(0, 0, 2400, 1600); g.fillStyle = '#fff'; g.fillRect(200, 200, 800, 600); return c.toDataURL('image/png').split(',')[1]; });
 await MOI.setInputFiles('[data-msg-photo]', { name: 'rayon.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-await MOI.waitForSelector('.msg-ecrire .msg__photo img'); await MOI.fill('#msg-texte', 'Le rayon thé'); await MOI.click('[data-action="msg-envoyer"]'); await MOI.waitForTimeout(800);
+await MOI.waitForSelector('.msg-joint .msg__photo img'); await MOI.fill('#msg-texte', 'Le rayon thé'); await MOI.click('[data-action="msg-envoyer"]'); await MOI.waitForTimeout(800);
 await tous(...T);
 const fichiersPhoto = appli._d.find(d => d.getName() === 'APPLI V2')._f.filter(f => /^photo-/.test(f.getName()));
 const dim = fichiersPhoto.length ? await MOI.evaluate(j => new Promise(r => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = 'data:image/jpeg;base64,' + j; }), JSON.parse(fichiersPhoto[0]._c.toString()).jpeg) : null;

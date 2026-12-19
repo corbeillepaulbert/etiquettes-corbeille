@@ -13,6 +13,7 @@ const COLL = {};        // nom -> { cle, type, id, ordre, champs, recharger }
 const PAR_CLE = {};     // cle IndexedDB -> nom
 const ST = {};          // nom -> { version, meta: {id: {t, par, app, sup}}, base: {id: texte} }
 let ATT = {};           // nom -> { id: élément à envoyer }
+let vScript = 0;         // version de Code.gs vue à la dernière réponse
 let charge = false, enCours = false, dernier = null, derniereErreur = '', suite = false;
 const ECOUTE = [];
 export const surSynchro = fn => ECOUTE.push(fn);
@@ -55,6 +56,8 @@ export function reinitialiser() { charge = false; for (const k of Object.keys(ST
 const garderEtat = nom => ecrireSansSuivi('sync:' + nom, ST[nom]);
 const garderAttente = () => ecrireSansSuivi('sync:attente', ATT);
 export const nbEnAttente = () => Object.values(ATT).reduce((n, x) => n + Object.keys(x).length, 0);
+export const estEnAttente = (nom, id) => !!(ATT[nom] && ATT[nom][id]);
+export const versionScript = () => vScript;
 export const derniereSynchro = () => dernier;
 export const erreurSynchro = () => derniereErreur;
 /** Auteur et date du dernier changement d'un élément (prix modifié par Ahmed à 14 h 02…). */
@@ -78,7 +81,7 @@ async function noterLocal(cle, valeur) {
     if (id in els) continue;
     const m = { ...marque(id), sup: 1 }, ancien = s.base[id];
     s.meta[id] = m; delete s.base[id]; att[id] = { ...m };
-    if (nom === 'messages') { try { const p = JSON.parse(ancien).photo; if (p) att[id].photo = p; } catch (x) { } }
+    if (nom === 'messages') { try { const p = JSON.parse(ancien); if (p.photo) att[id].photo = p.photo; if (p.audio) att[id].audio = p.audio; } catch (x) { } } // le script videra la photo ou le vocal
     n++;
   }
   if (!n) return;
@@ -87,6 +90,11 @@ async function noterLocal(cle, valeur) {
   planifier(1500);
 }
 siEcriture(noterLocal);
+
+/** Un seul à la fois : une modification de ce téléphone et ce qui arrive des autres ne se croisent jamais. Sans cela, un message reçu
+ *  pendant qu'on en envoie un serait absent de ce qu'on écrit, et pris pour une suppression. */
+let tour = Promise.resolve();
+export function exclusif(fn) { const r = tour.then(fn); tour = r.catch(() => { }); return r; }
 
 let minuteur = null;
 export function planifier(ms = 1500) { clearTimeout(minuteur); minuteur = setTimeout(() => synchroniser().catch(() => { }), ms); }
@@ -97,7 +105,7 @@ export async function synchroniser() {
   await chargerEtat();
   if (enCours) { suite = true; return { ok: false, raison: 'déjà en cours' }; }
   if (!navigator.onLine) { derniereErreur = 'hors ligne'; prevenir({}); return { ok: false, raison: 'hors ligne' }; }
-  enCours = true;
+  enCours = true; dernierTour = performance.now();
   let recus = 0;
   try {
     for (let tour = 0; tour < 6; tour++) {
@@ -109,11 +117,12 @@ export async function synchroniser() {
       const versions = {}; for (const nom of Object.keys(COLL)) versions[nom] = ST[nom].version || 0;
       const r = await appel('partage', { versions, envoi: nb ? envoi : undefined });
       if (!r || !r.ok) { derniereErreur = r && r.coupe ? 'appareil coupé' : r && r.erreur === 'action inconnue' ? 'le script du Drive doit passer en version 12' : (r && r.erreur) || 'le Drive refuse'; prevenir({}); return { ok: false, raison: derniereErreur }; }
+      vScript = Number(r.version) || vScript;
       // ce qui est parti n'attend plus (sauf si le téléphone l'a encore changé pendant l'envoi)
       for (const [nom, ids] of Object.entries(envoyes)) for (const [id, t] of Object.entries(ids)) if (ATT[nom] && ATT[nom][id] && ATT[nom][id].t === t) delete ATT[nom][id];
       for (const nom of Object.keys(ATT)) if (!Object.keys(ATT[nom]).length) delete ATT[nom];
       await garderAttente();
-      recus += await appliquer(r.changements || {});
+      recus += await exclusif(() => appliquer(r.changements || {}));
       if (!nbEnAttente()) break;
     }
     dernier = new Date().toISOString(); derniereErreur = '';
@@ -155,14 +164,16 @@ async function appliquer(changements) {
 }
 
 // ---------- boucle : à l'ouverture, toutes les 15 s quand l'appli est au premier plan, après chaque modification ----------
-let boucle = null;
+// L'écran Messages demande mieux pendant qu'on s'en sert : toutes les 5 s (`presser`, avec ses limites pour le quota du script).
+let boucle = null, dernierTour = -1e9, presse = () => false;
+export function presser(fn) { presse = fn; }
 export async function demarrer() {
   clearInterval(boucle);
   if (!estAdmin()) return;
   // premier passage (ou données d'avant la version 12) : tout ce qui est sur ce téléphone et pas encore partagé part au Drive
   await chargerEtat();
-  for (const [nom, c] of Object.entries(COLL)) await noterLocal(c.cle, await lire(c.cle, c.type === 'objet' || c.type === 'champs' ? {} : []));
-  boucle = setInterval(() => { if (document.visibilityState === 'visible') synchroniser().catch(() => { }); }, 15000);
+  for (const [nom, c] of Object.entries(COLL)) await exclusif(async () => noterLocal(c.cle, await lire(c.cle, c.type === 'objet' || c.type === 'champs' ? {} : [])));
+  boucle = setInterval(() => { if (document.visibilityState === 'visible' && !enCours && (performance.now() - dernierTour > 14000 || presse())) synchroniser().catch(() => { }); }, 5000);
   synchroniser().catch(() => { });
 }
 window.addEventListener('online', () => planifier(300));
@@ -173,7 +184,7 @@ export function pastille() {
   if (!estAdmin()) return '';
   const n = nbEnAttente(), hors = !navigator.onLine || derniereErreur === 'hors ligne';
   const h = dernier ? new Date(dernier).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
-  const [cls, txt] = hors ? ['attente', n ? `Hors ligne · ${n} en attente` : 'Hors ligne'] : n ? ['attente', `En attente (${n})`] : derniereErreur ? ['attente', 'Pas synchronisé'] : ['ok', h ? `À jour · ${h}` : 'À jour'];
+  const [cls, txt] = hors ? ['attente', n ? `Hors ligne · ${n} en attente` : 'Hors ligne'] : n ? ['attente synchro--envoi', `En attente (${n})`] : derniereErreur ? ['attente', 'Pas synchronisé'] : ['ok', h ? `À jour · ${h}` : 'À jour'];
   return `<span class="synchro synchro--${cls}" data-synchro role="status">${txt}</span>`;
 }
 export function rafraichirPastille() { const z = document.querySelector('[data-synchro]'); if (z) z.outerHTML = pastille(); }

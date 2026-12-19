@@ -42,6 +42,11 @@
  * des messages dans photo-<id>.json (APPLI V2, effacées au bout de 90 jours). Chaque téléphone a un identifiant : Réglages ›
  * Appareils connectés › « Couper cet appareil » fait refuser cet identifiant, même avec la clé.
  *
+ * MESSAGES VOCAUX (version 13) : recoller ce fichier, puis Déployer › Gérer les déploiements › Modifier › Nouvelle version.
+ * Aucune nouvelle autorisation. Un message vocal est un fichier audio-<id>.json de APPLI V2 (2 minutes au plus), comme les photos.
+ * « Supprimer pour tout le monde » remplace le message par une marque datée (« Message supprimé ») et vide sa photo ou son vocal.
+ * Photos et vocaux sont vidés au bout de 90 jours. Tant que ce script n'est pas redéployé, l'appli marche comme avant, sans vocaux.
+ *
  * CHANGER LA CLÉ : écrire la nouvelle valeur dans la propriété CLE_NOUVELLE, puis exécuter rotationCle().
  * L'ancienne clé reste acceptée 7 jours, le temps de mettre à jour chaque appareil.
  *
@@ -51,7 +56,7 @@
  *  - Le secret n'apparaît jamais dans un journal ni dans une réponse.
  */
 
-const VERSION = 12;
+const VERSION = 13;
 const NOM_FACTURES = 'FACTURES ACHAT';
 const NOM_EXPORTS = 'EXPORTS STOREPOS';
 const NOM_APPLI = 'APPLI ETIQUETTES CORBEILLE';
@@ -90,6 +95,11 @@ const ID_APPAREIL = /^[a-z0-9-]{8,40}$/;
 const ID_PHOTO = /^[a-z0-9-]{8,40}$/;
 const TAILLE_ELEMENT = 20000; // un élément (un message, un prix…) : 20 000 caractères au plus
 const TAILLE_PHOTO = 450000;  // photo réduite à 800 px en JPEG : environ 100 à 200 ko en base64
+const TAILLE_AUDIO = 2600000; // vocal de 2 minutes : environ 800 ko en base64 à 40 kb/s ; limite = 2 minutes à 128 kb/s
+const DUREE_AUDIO = 125;      // secondes (2 minutes, et un peu de marge pour l'arrêt de l'enregistrement)
+const TYPES_AUDIO = new Set(['audio/mp4', 'audio/webm', 'audio/ogg', 'audio/aac']);
+const NOM_MEDIA = /^(photo|audio)-[a-z0-9-]{8,40}$/;
+const DELAI_VIDER_MS = 6000;  // « Annuler » pendant 6 secondes : avant cela, la photo ou le vocal d'un message supprimé reste
 
 const props = () => PropertiesService.getScriptProperties();
 
@@ -152,6 +162,9 @@ function doPost(e) {
       case 'partage': return repondre(partage(req.versions, req.envoi, appareil));
       case 'photoEcrire': return repondre(photoEcrire(req.id, req.jpeg));
       case 'photoLire': return repondre(photoLire(req.id));
+      case 'audioEcrire': return repondre(audioEcrire(req.id, req.audio, req.mime, req.duree));
+      case 'audioLire': return repondre(audioLire(req.id));
+      case 'mediaVider': return repondre({ ok: true, vides: viderMedias(15000) });
       case 'appareils': return repondre({ ok: true, appareils: listeAppareils(), moi: appareil ? appareil.id : '' });
       case 'appareilCouper': return repondre(appareilCouper(req.id, req.coupe, appareil));
       case 'lire': return repondre({ ok: true, ...lireDoc(req.doc) });
@@ -550,11 +563,19 @@ const nomPartage = nom => 'partage-' + nom + '.json';
 function elementPropre(e) {
   if (!e || typeof e !== 'object' || !(Number(e.t) > 0)) return null;
   const x = { t: Math.round(Number(e.t)), par: String(e.par || '').slice(0, 30), app: String(e.app || '').slice(0, 40) };
-  if (e.sup) { x.sup = 1; if (ID_PHOTO.test(String(e.photo || ''))) x.photo = String(e.photo); }
+  if (e.sup) { x.sup = 1; for (const k of ['photo', 'audio']) if (ID_PHOTO.test(String(e[k] || ''))) x[k] = String(e[k]); }
   else { const texte = JSON.stringify(e.v === undefined ? null : e.v); if (texte.length > TAILLE_ELEMENT) return null; x.v = JSON.parse(texte); }
   return x;
 }
 const plusRecent = (a, b) => !b || a.t > b.t || (a.t === b.t && String(a.app) > String(b.app));
+/** Message « supprimé pour tout le monde » (v.efface) : la suppression gagne toujours, même contre un téléphone resté hors ligne qui
+ *  coche « Fait » plus tard. Seul « Annuler » la défait (v.retabli = date de cette suppression). */
+function fusionMessage(x, avant) {
+  if (!avant || !avant.v || x.sup || !x.v) return x;
+  if (avant.v.efface && !x.v.efface && x.v.retabli !== avant.v.efface.t) return plusRecent(x, avant) ? { t: x.t + 1, par: avant.par, app: avant.app, v: avant.v } : x;
+  if (x.v.efface && !avant.v.efface && avant.v.retabli !== x.v.efface.t && avant.t >= x.t) x.t = avant.t + 1;
+  return x;
+}
 /** Fusion élément par élément : la modification la plus récente gagne ; une suppression est une marque datée, pas un effacement.
  *  Chaque élément gardé porte n = la version du fichier où il a été écrit : un téléphone ne reçoit que ce qui a changé depuis sa version. */
 function partage(versions, envoi, appareil) {
@@ -574,7 +595,8 @@ function partage(versions, envoi, appareil) {
         const lot = envoi[nom] || {};
         for (const id of Object.keys(lot).slice(0, 5000)) {
           if (!ID_ELEMENT.test(id) || ID_RESERVE.has(id)) continue;
-          const x = elementPropre(lot[id]); if (!x) continue;
+          let x = elementPropre(lot[id]); if (!x) continue;
+          if (nom === 'messages') x = fusionMessage(x, d.el[id]);
           if (!plusRecent(x, d.el[id])) continue;
           if (!change) { d.version++; change = true; }
           x.n = d.version; d.el[id] = x;
@@ -595,46 +617,99 @@ function partage(versions, envoi, appareil) {
   }
   return { ok: true, version: VERSION, changements: out, appareil: appareil ? appareil.id : '' };
 }
-/** Déclencheur : oublie les marques de plus de 60 jours, les messages et lectures de plus de 90 jours, et vide leurs photos. */
+/** Déclencheur : oublie les marques de plus de 60 jours, les messages et lectures de plus de 90 jours, et vide leurs photos et vocaux.
+ *  Les fichiers sont vidés d'abord, sans verrou et dans un temps compté ; un message dont la photo ou le vocal n'a pas encore pu être
+ *  vidé est gardé jusqu'au passage suivant : aucun fichier plein n'est oublié dans le dossier. */
 function purgerPartage() {
+  viderMedias(60000);
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(5000)) return;
   try {
-    const V = lireProp('PARTAGE_V', {}), m = Date.now(), photos = [];
+    const V = lireProp('PARTAGE_V', {}), m = Date.now();
     for (const nom of COLLECTIONS) {
       if (!V[nom]) continue;
       const d = lireJson(nomPartage(nom), null); if (!d) continue;
-      const vieux = nom === 'messages' || nom === 'lus' ? m - JOURS_MESSAGES * 864e5 : 0;
       let change = false;
       for (const id of Object.keys(d.el)) {
         const x = d.el[id];
-        if ((x.sup && x.t < m - JOURS_MARQUES * 864e5) || (vieux && x.t < vieux)) {
-          if (nom === 'messages' && x.v && x.v.photo) photos.push(x.v.photo);
-          delete d.el[id]; change = true;
-        } else if (nom === 'messages' && x.sup && x.photo) { photos.push(x.photo); delete x.photo; change = true; }
+        if (elementVieux(nom, x, m) && !(nom === 'messages' && mediasDe(x).length)) { delete d.el[id]; change = true; }
       }
       if (change) ecrireJson(nomPartage(nom), d); // la version ne bouge pas : les téléphones font le même ménage de leur côté
     }
-    for (const id of photos) { try { const f = fichierPhoto(id); if (f) f.setContent('{"efface":true}'); } catch (x) { } }
   } finally { verrou.releaseLock(); }
 }
-function fichierPhoto(id) { const it = dossierV2().getFilesByName('photo-' + id + '.json'); return it.hasNext() ? it.next() : null; }
-/** Photo d'un message : un fichier JSON dans APPLI V2 (jamais ailleurs), JPEG en base64, déjà réduit par le téléphone. */
-function photoEcrire(id, jpeg) {
-  id = String(id || ''); jpeg = String(jpeg || '');
-  if (!ID_PHOTO.test(id) || jpeg.length > TAILLE_PHOTO || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(jpeg)) return { ok: false, erreur: 'photo refusée' };
+function elementVieux(nom, x, m) {
+  return !!((x.sup && x.t < m - JOURS_MARQUES * 864e5) || ((nom === 'messages' || nom === 'lus') && x.t < m - JOURS_MESSAGES * 864e5));
+}
+/** Les fichiers (photo-<id>, audio-<id>) qu'un élément de la collection « messages » porte encore. */
+function mediasDe(x) {
+  const v = x.v || {}, l = [];
+  for (const k of ['photo', 'audio']) for (const id of [x[k], v[k]]) if (id) l.push(k + '-' + id);
+  if (Array.isArray(v.vider)) for (const n of v.vider) l.push(String(n));
+  return l.filter(n => NOM_MEDIA.test(n));
+}
+/** Vide (setContent) les photos et vocaux des messages supprimés ou trop vieux. Appelé par l'appli 7 secondes après une suppression, et par
+ *  le déclencheur. Le choix est fait ici, d'après les messages : l'appli ne peut pas demander de vider un fichier précis. */
+function viderMedias(budgetMs) {
+  const debut = Date.now(), d = lireJson(nomPartage('messages'), null); if (!d) return 0;
+  const aVider = x => mediasDe(x).length && (x.sup || (x.v && x.v.efface && x.t < debut - DELAI_VIDER_MS) || elementVieux('messages', x, debut));
+  const faits = new Set();
+  for (const id of Object.keys(d.el)) {
+    if (!aVider(d.el[id])) continue;
+    for (const nom of mediasDe(d.el[id])) {
+      if (Date.now() - debut > budgetMs) break;
+      try { const f = fichierMedia(nom); if (f) f.setContent('{"efface":true}'); faits.add(nom); } catch (x) { console.error('média : ' + x.message); } // retenté au prochain passage
+    }
+  }
+  if (!faits.size) return 0;
   const verrou = LockService.getScriptLock();
   verrou.waitLock(20000);
+  try { // les messages ont pu changer pendant ce temps : on relit, et on ne retire que les fichiers vraiment vidés
+    const e = lireJson(nomPartage('messages'), null); if (!e) return faits.size;
+    let change = false;
+    for (const id of Object.keys(e.el)) {
+      const x = e.el[id]; if (!aVider(x)) continue;
+      for (const k of ['photo', 'audio']) { if (x[k] && faits.has(k + '-' + x[k])) { delete x[k]; change = true; } if (x.v && x.v[k] && faits.has(k + '-' + x.v[k])) { delete x.v[k]; change = true; } }
+      if (x.v && Array.isArray(x.v.vider)) { const reste = x.v.vider.filter(n => !faits.has(n) && NOM_MEDIA.test(String(n))); if (reste.length !== x.v.vider.length) { if (reste.length) x.v.vider = reste; else delete x.v.vider; change = true; } }
+    }
+    if (change) ecrireJson(nomPartage('messages'), e); // la version ne bouge pas
+  } finally { verrou.releaseLock(); }
+  return faits.size;
+}
+function fichierMedia(nom) { const it = dossierV2().getFilesByName(nom + '.json'); return it.hasNext() ? it.next() : null; }
+/** Range une photo ou un vocal : un fichier JSON dans APPLI V2, jamais ailleurs (le verrou évite deux fichiers du même nom). */
+function ecrireMedia(nom, contenu) {
+  const texte = JSON.stringify(contenu), verrou = LockService.getScriptLock();
+  verrou.waitLock(20000);
   try {
-    const texte = JSON.stringify({ id, jpeg, t: new Date().toISOString() }), f = fichierPhoto(id);
-    if (f) f.setContent(texte); else dossierV2().createFile('photo-' + id + '.json', texte, 'application/json');
+    const f = fichierMedia(nom);
+    if (f) f.setContent(texte); else dossierV2().createFile(nom + '.json', texte, 'application/json');
     return { ok: true };
   } finally { verrou.releaseLock(); }
 }
+function lireMedia(nom) { const f = fichierMedia(nom); if (!f) return null; try { return JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (x) { return {}; } }
+/** Photo d'un message : JPEG en base64, déjà réduit par le téléphone. */
+function photoEcrire(id, jpeg) {
+  id = String(id || ''); jpeg = String(jpeg || '');
+  if (!ID_PHOTO.test(id) || jpeg.length > TAILLE_PHOTO || !/^\/9j\/[A-Za-z0-9+/=]+$/.test(jpeg)) return { ok: false, erreur: 'photo refusée' };
+  return ecrireMedia('photo-' + id, { id, jpeg, t: new Date().toISOString() });
+}
 function photoLire(id) {
   id = String(id || ''); if (!ID_PHOTO.test(id)) return { ok: false };
-  const f = fichierPhoto(id); if (!f) return { ok: false, erreur: 'photo introuvable' };
-  try { const d = JSON.parse(f.getBlob().getDataAsString('UTF-8')); return d.jpeg ? { ok: true, jpeg: d.jpeg } : { ok: false, erreur: 'photo effacée (plus de 90 jours)' }; } catch (x) { return { ok: false }; }
+  const d = lireMedia('photo-' + id); if (!d) return { ok: false, erreur: 'photo introuvable' };
+  return d.jpeg ? { ok: true, jpeg: d.jpeg } : d.efface ? { ok: false, erreur: 'photo effacée' } : { ok: false };
+}
+/** Message vocal (version 13) : 2 minutes au plus, taille et type contrôlés ici aussi. */
+function audioEcrire(id, audio, mime, duree) {
+  id = String(id || ''); audio = String(audio || ''); mime = String(mime || '').split(';')[0]; duree = Number(duree);
+  if (!ID_PHOTO.test(id) || !TYPES_AUDIO.has(mime) || !audio || !/^[A-Za-z0-9+/]+={0,2}$/.test(audio)) return { ok: false, erreur: 'vocal refusé' };
+  if (!(duree > 0) || duree > DUREE_AUDIO || audio.length > TAILLE_AUDIO) return { ok: false, erreur: 'vocal refusé : trop long (2 minutes au plus)' };
+  return ecrireMedia('audio-' + id, { id, mime, duree, audio, t: new Date().toISOString() });
+}
+function audioLire(id) {
+  id = String(id || ''); if (!ID_PHOTO.test(id)) return { ok: false };
+  const d = lireMedia('audio-' + id); if (!d) return { ok: false, erreur: 'vocal introuvable' };
+  return d.audio ? { ok: true, audio: d.audio, mime: d.mime, duree: d.duree } : d.efface ? { ok: false, erreur: 'vocal effacé' } : { ok: false };
 }
 
 // ---------------------------------------------------------------- mode invité (aucune écriture dans le Drive : tout est dans les propriétés du script)

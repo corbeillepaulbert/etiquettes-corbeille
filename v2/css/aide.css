@@ -32,7 +32,7 @@
 .aide-ligne__titre{flex:1}
 .aide-ligne .cb-ico{color:var(--corbeille)}
 .aide-ligne--decouvrir{box-shadow:inset 0 0 0 2px var(--corbeille)}
-.aide-bouton{display:inline-block;font-family:var(--font-texte);font-weight:700;color:var(--corbeille);white-space:nowrap;unicode-bidi:isolate}
+.aide-bouton{display:inline-block;font-family:var(--font-texte);font-weight:700;color:var(--corbeille);white-space:normal;unicode-bidi:isolate}
 .aide-titre .aide-bouton,.aide-ligne .aide-bouton{white-space:normal}
 .aide-trad{color:var(--encre-2)}
 .aide-etapes{list-style:none;margin:0;padding:0;display:grid;gap:var(--espace-5)}
