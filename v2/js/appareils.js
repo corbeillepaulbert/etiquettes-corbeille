@@ -30,7 +30,7 @@ export async function remplirAppareils() {
   try {
     const r = await appel('appareils');
     if (!r || !r.ok) { z.innerHTML = '<div class="note">Le script doit être en version 12 (Tester la connexion Apps Script).</div>'; return; }
-    z.innerHTML = r.appareils.map(a => `<div class="ligne" style="box-shadow:none;padding:0;min-height:56px"><div class="ligne__ico">${icone('telephone')}</div><div class="ligne__txt"><div class="ligne__titre">${esc(a.nom || 'Appareil')}${a.id === appareilId() ? ' (ce téléphone)' : ''}</div><div class="ligne__detail">${a.coupe ? 'Coupé : refusé même avec la clé' : `Vu ${esc(quand(a.vu))}`}</div></div>
+    z.innerHTML = r.appareils.map(a => `<div class="ligne" style="box-shadow:none;padding:0;min-height:56px"><div class="ligne__ico">${icone('telephone')}</div><div class="ligne__txt"><div class="ligne__titre">${esc(a.nom || 'Appareil')}${a.id === appareilId() ? ' (ce téléphone)' : ''}</div><div class="ligne__detail">${a.coupe ? 'Coupé : refusé même avec la clé' : `Vu ${esc(quand(a.vu))}${a.notif === undefined ? '' : a.notif ? ' · notifications activées' : ' · sans notifications'}`}</div></div>
       ${a.id === appareilId() ? '' : a.coupe ? `<button class="btn btn--secondaire" data-action="app-retablir" data-id="${esc(a.id)}">Rétablir</button>` : `<button class="btn btn--discret" data-action="app-couper" data-id="${esc(a.id)}" data-n="${esc(a.nom)}">Couper cet appareil</button>`}</div>`).join('')
       || '<div class="note">Aucun appareil.</div>';
   } catch (x) { z.innerHTML = `<div class="note">${navigator.onLine ? esc(x.message) : 'Pas de réseau : la liste s\'affichera au retour du réseau.'}</div>`; }

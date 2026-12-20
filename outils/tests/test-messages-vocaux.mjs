@@ -117,7 +117,7 @@ verifier(!poste('audioEcrire', { id: idT, audio: 'QUJD', mime: 'audio/mp4', dure
 verifier(!poste('audioEcrire', { id: idT, audio: 'A'.repeat(2600004), mime: 'audio/mp4', duree: 60 }).ok, 'trop lourd : refusé');
 verifier(!poste('audioEcrire', { id: idT, audio: 'QUJD', mime: 'text/html', duree: 5 }).ok && !poste('audioEcrire', { id: '../x', audio: 'QUJD', mime: 'audio/mp4', duree: 5 }).ok && !poste('audioEcrire', { id: idT, audio: '<b>', mime: 'audio/mp4', duree: 5 }).ok, 'type, identifiant ou contenu bizarre : refusé');
 verifier(!JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ action: 'audioLire', id: idT }) } }).texte).ok && !poste('audioLire', { id: idT }).ok, 'rien sans la clé, « introuvable » sinon');
-verifier(poste('ping', {}).version === 13, 'script version 13');
+verifier(poste('ping', {}).version >= 13, 'script version 13 ou plus');
 
 console.log('\n4. Hors ligne puis retour');
 await CAISSE.evaluate(() => 0); await messages(CAISSE); CAISSE.c.horsLigne = true; await CAISSE.c.setOffline(true);

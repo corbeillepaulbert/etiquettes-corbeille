@@ -47,6 +47,14 @@
  * « Supprimer pour tout le monde » remplace le message par une marque datée (« Message supprimé ») et vide sa photo ou son vocal.
  * Photos et vocaux sont vidés au bout de 90 jours. Tant que ce script n'est pas redéployé, l'appli marche comme avant, sans vocaux.
  *
+ * NOTIFICATIONS (version 14) : les téléphones sonnent quand un message ou une tâche arrive. Dans cet ordre :
+ *  1. Paramètres du projet › Propriétés du script : NOTIF_URL = l'adresse du relais (https://pilot-notif.….workers.dev) et NOTIF_CLE = une
+ *     phrase secrète de 24 caractères ou plus, la même que le secret NOTIF_CLE du relais chez Cloudflare. Jamais ailleurs.
+ *  2. Recoller ce fichier, l'enregistrer, exécuter UNE FOIS installer() et accepter la nouvelle autorisation « Se connecter à un service
+ *     externe » (sans elle, Google refuserait aussi le reste de l'appli après le redéploiement).
+ *  3. Déployer › Gérer les déploiements › Modifier › Nouvelle version.
+ * Les abonnements des téléphones sont dans notif-abonnements.json (APPLI V2). Sans NOTIF_URL ou NOTIF_CLE, tout le reste marche comme avant.
+ *
  * CHANGER LA CLÉ : écrire la nouvelle valeur dans la propriété CLE_NOUVELLE, puis exécuter rotationCle().
  * L'ancienne clé reste acceptée 7 jours, le temps de mettre à jour chaque appareil.
  *
@@ -56,7 +64,7 @@
  *  - Le secret n'apparaît jamais dans un journal ni dans une réponse.
  */
 
-const VERSION = 13;
+const VERSION = 14;
 const NOM_FACTURES = 'FACTURES ACHAT';
 const NOM_EXPORTS = 'EXPORTS STOREPOS';
 const NOM_APPLI = 'APPLI ETIQUETTES CORBEILLE';
@@ -100,6 +108,17 @@ const DUREE_AUDIO = 125;      // secondes (2 minutes, et un peu de marge pour l'
 const TYPES_AUDIO = new Set(['audio/mp4', 'audio/webm', 'audio/ogg', 'audio/aac']);
 const NOM_MEDIA = /^(photo|audio)-[a-z0-9-]{8,40}$/;
 const DELAI_VIDER_MS = 6000;  // « Annuler » pendant 6 secondes : avant cela, la photo ou le vocal d'un message supprimé reste
+
+// Notifications (version 14) : le relais Cloudflare « pilot-notif » (notif-worker/worker.js), seul service extérieur appelé par ce script.
+const FICHIER_NOTIF = 'notif-abonnements.json';
+const NOTIF_MAX = 30;                // téléphones abonnés, au plus
+const NOTIF_CLE_MIN = 24;
+const NOTIF_TEXTE = 60;              // début du message montré dans la notification
+const NOTIF_GROUPE_MS = 10000;       // messages envoyés à la suite : une seule sonnerie, la notification est mise à jour
+const NOTIF_AGE_MAX_MS = 24 * 3600e3; // un message resté hors ligne plus d'un jour arrive sans sonner
+const NOTIF_PAUSE_MS = 60000;        // relais en panne : on ne l'attend pas à chaque message
+const SERVICES_PUSH = /^https:\/\/(([\w-]+\.)*push\.apple\.com|fcm\.googleapis\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)\/[\x21-\x7e]{1,900}$/;
+const ID_PERSONNE = /^[A-Za-z0-9_-]{1,60}$/;
 
 const props = () => PropertiesService.getScriptProperties();
 
@@ -165,7 +184,11 @@ function doPost(e) {
       case 'audioEcrire': return repondre(audioEcrire(req.id, req.audio, req.mime, req.duree));
       case 'audioLire': return repondre(audioLire(req.id));
       case 'mediaVider': return repondre({ ok: true, vides: viderMedias(15000) });
-      case 'appareils': return repondre({ ok: true, appareils: listeAppareils(), moi: appareil ? appareil.id : '' });
+      case 'appareils': return repondre({ ok: true, appareils: avecNotif(listeAppareils()), moi: appareil ? appareil.id : '' });
+      case 'notifEtat': return repondre(notifEtat(appareil));
+      case 'notifAbonner': return repondre(notifAbonner(appareil, req.abonnement, req.personne, req.texte));
+      case 'notifDesabonner': return repondre(notifDesabonner(appareil));
+      case 'notifTester': return repondre(notifTester(appareil));
       case 'appareilCouper': return repondre(appareilCouper(req.id, req.coupe, appareil));
       case 'lire': return repondre({ ok: true, ...lireDoc(req.doc) });
       case 'ecrire': return repondre(ecrireDoc(req.doc, req.valeur, req.version));
@@ -554,7 +577,8 @@ function appareilCouper(id, coupe, moi) {
     if (!A[id]) return { ok: false, erreur: 'appareil inconnu' };
     if (coupe) { A[id].coupe = new Date().toISOString(); } else delete A[id].coupe;
     ecrireProp('APPAREILS', A);
-    return { ok: true, appareils: listeAppareils() };
+    if (coupe) { try { retirerAbonnements((x, k) => k === id); } catch (x) { console.error('notifications : abonnement du téléphone coupé pas encore retiré'); } } // il est de toute façon écarté à l'envoi
+    return { ok: true, appareils: avecNotif(listeAppareils()) };
   } finally { verrou.releaseLock(); }
 }
 
@@ -584,6 +608,7 @@ function partage(versions, envoi, appareil) {
   const fichierPartage = nom => charges[nom] || (charges[nom] = lireJson(nomPartage(nom), { version: 0, el: {} }));
   const aEcrire = envoi && typeof envoi === 'object' ? Object.keys(envoi).filter(n => COLLECTIONS.indexOf(n) >= 0) : [];
   let V = lireProp('PARTAGE_V', {});
+  const neufs = []; // messages jamais vus : ceux qui feront sonner les autres téléphones
   if (aEcrire.length) {
     const verrou = LockService.getScriptLock();
     verrou.waitLock(30000);
@@ -598,6 +623,7 @@ function partage(versions, envoi, appareil) {
           let x = elementPropre(lot[id]); if (!x) continue;
           if (nom === 'messages') x = fusionMessage(x, d.el[id]);
           if (!plusRecent(x, d.el[id])) continue;
+          if (nom === 'messages' && !d.el[id] && x.v && !x.v.efface) neufs.push({ id, v: x.v, app: x.app });
           if (!change) { d.version++; change = true; }
           x.n = d.version; d.el[id] = x;
         }
@@ -615,6 +641,8 @@ function partage(versions, envoi, appareil) {
     for (const id of Object.keys(d.el)) if (d.el[id].n > depuis) el[id] = d.el[id];
     out[nom] = { version: d.version, tout: depuis === 0, el };
   }
+  // après le verrou et une fois les messages rangés : un relais en panne n'empêche jamais un message de partir
+  if (neufs.length) { try { notifierMessages(neufs, appareil, fichierPartage); } catch (x) { console.error('notifications : ' + (x && x.name || 'erreur')); } }
   return { ok: true, version: VERSION, changements: out, appareil: appareil ? appareil.id : '' };
 }
 /** Déclencheur : oublie les marques de plus de 60 jours, les messages et lectures de plus de 90 jours, et vide leurs photos et vocaux.
@@ -710,6 +738,131 @@ function audioLire(id) {
   id = String(id || ''); if (!ID_PHOTO.test(id)) return { ok: false };
   const d = lireMedia('audio-' + id); if (!d) return { ok: false, erreur: 'vocal introuvable' };
   return d.audio ? { ok: true, audio: d.audio, mime: d.mime, duree: d.duree } : d.efface ? { ok: false, erreur: 'vocal effacé' } : { ok: false };
+}
+
+// ---------------------------------------------------------------- notifications (version 14)
+
+/** { el: { appareil: { personne, endpoint, p256dh, auth, texte, t } } } : un abonnement par téléphone. */
+function lireAbonnements() { const d = lireJson(FICHIER_NOTIF, null); return d && d.el ? d : { el: {} }; }
+/** Retire les abonnements choisis par `test`. À appeler sous le verrou. */
+function retirerAbonnements(test) {
+  const d = lireAbonnements(); let n = 0;
+  for (const k of Object.keys(d.el)) if (test(d.el[k], k)) { delete d.el[k]; n++; }
+  if (n) ecrireJson(FICHIER_NOTIF, d);
+  return n;
+}
+function avecNotif(appareils) {
+  let el = {}; try { el = lireAbonnements().el; } catch (x) { }
+  return appareils.map(a => ({ ...a, notif: !!el[a.id] && !a.coupe }));
+}
+/** Les deux réglages du gérant, ou ce qui manque. L'adresse peut avoir été collée avec « / » ou « /envoyer » à la fin. */
+function reglageNotif() {
+  const p = props(), m = /^https:\/\/([a-z0-9-]+\.)+[a-z]{2,}(?=\/|$)/i.exec(String(p.getProperty('NOTIF_URL') || '').trim()), cle = String(p.getProperty('NOTIF_CLE') || '').trim();
+  if (!m) return { manque: 'url' };
+  if (!cle) return { manque: 'cle' };
+  if (cle.length < NOTIF_CLE_MIN) return { manque: 'courte' };
+  return { url: m[0], cle };
+}
+/** Un appel au relais. Il répond en 5 secondes environ au plus (délai fixé dans le Worker). Jamais de secret ni d'adresse dans le journal. */
+function appelRelais(R, corps) {
+  try {
+    const r = UrlFetchApp.fetch(R.url + '/envoyer', { method: 'post', contentType: 'application/json', headers: { 'X-Pilot-Cle': encodeURIComponent(R.cle) }, payload: JSON.stringify(corps), muteHttpExceptions: true, followRedirects: false });
+    let j = null; try { j = JSON.parse(r.getContentText()); } catch (x) { }
+    return { code: r.getResponseCode(), j: j || {} };
+  } catch (x) { return { code: 0, j: {}, autorisation: /permission|autoris|script\.external_request/i.test(String(x && x.message)) }; }
+}
+const raisonRelais = r => r.autorisation ? 'autorisation' : r.code === 403 ? 'cle-differente' : r.code === 503 ? 'cle-relais' : 'relais';
+function oublierExpires(expires) {
+  const S = new Set(Array.isArray(expires) ? expires : []); if (!S.size) return;
+  const verrou = LockService.getScriptLock(); if (!verrou.tryLock(3000)) return; // retenté au prochain envoi
+  try { retirerAbonnements(x => S.has(x.endpoint)); } finally { verrou.releaseLock(); }
+}
+const versRelais = (x, plus) => ({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth }, ...plus });
+
+/** Réglages de l'appli : est-ce prêt, sinon ce qui manque ; la clé publique pour s'abonner ; ce téléphone est-il abonné. */
+function notifEtat(appareil) {
+  const x = appareil ? lireAbonnements().el[appareil.id] : null, out = { ok: true, version: VERSION, configure: false, abonne: !!x, texte: x ? x.texte !== false : true };
+  const R = reglageNotif(); if (R.manque) return { ...out, raison: R.manque };
+  const r = appelRelais(R, { abonnements: [] }); if (r.code !== 200 || !r.j.ok) return { ...out, raison: raisonRelais(r) };
+  let cle = '';
+  try { cle = String(JSON.parse(UrlFetchApp.fetch(R.url + '/cle-publique', { muteHttpExceptions: true, followRedirects: false }).getContentText()).cle || ''); } catch (x2) { }
+  if (!/^[A-Za-z0-9_-]{87}$/.test(cle)) return { ...out, raison: 'relais' };
+  props().deleteProperty('NOTIF_PAUSE');
+  return { ...out, configure: true, cle };
+}
+/** Abonner ce téléphone (ou mettre à jour la personne qui l'utilise, ou le choix « montrer le texte »). */
+function notifAbonner(appareil, abo, personne, texte) {
+  if (!appareil) return { ok: false, erreur: 'téléphone inconnu' };
+  const k = (abo && abo.keys) || {}, sans = t => String(t || '').replace(/=+$/, '');
+  const x = { personne: String(personne || ''), endpoint: String((abo && abo.endpoint) || ''), p256dh: sans(k.p256dh), auth: sans(k.auth), texte: texte !== false };
+  if (!SERVICES_PUSH.test(x.endpoint) || !/^[A-Za-z0-9_-]{87}$/.test(x.p256dh) || !/^[A-Za-z0-9_-]{22}$/.test(x.auth) || !ID_PERSONNE.test(x.personne)) return { ok: false, erreur: 'abonnement refusé' };
+  const verrou = LockService.getScriptLock(); verrou.waitLock(20000);
+  try {
+    const d = lireAbonnements(), avant = d.el[appareil.id];
+    if (avant && ['personne', 'endpoint', 'p256dh', 'auth', 'texte'].every(c => avant[c] === x[c])) return { ok: true };
+    for (const i of Object.keys(d.el)) if (i !== appareil.id && d.el[i].endpoint === x.endpoint) delete d.el[i]; // le même téléphone, relié à nouveau : il ne sonne qu'une fois
+    d.el[appareil.id] = { ...x, t: new Date().toISOString() };
+    const ids = Object.keys(d.el).sort((a, b) => String(d.el[a].t).localeCompare(String(d.el[b].t)));
+    for (const i of ids.slice(0, Math.max(0, ids.length - NOTIF_MAX))) delete d.el[i];
+    ecrireJson(FICHIER_NOTIF, d);
+    return { ok: true };
+  } finally { verrou.releaseLock(); }
+}
+function notifDesabonner(appareil) {
+  if (!appareil) return { ok: false, erreur: 'téléphone inconnu' };
+  const verrou = LockService.getScriptLock(); verrou.waitLock(20000);
+  try { retirerAbonnements((x, k) => k === appareil.id); return { ok: true }; } finally { verrou.releaseLock(); }
+}
+/** « Envoyer une notification de test » : à ce téléphone seulement. */
+function notifTester(appareil) {
+  const x = appareil ? lireAbonnements().el[appareil.id] : null; if (!x) return { ok: false, raison: 'pas-abonne' };
+  const R = reglageNotif(); if (R.manque) return { ok: false, raison: R.manque };
+  const r = appelRelais(R, { abonnements: [versRelais(x, {})], titre: 'PILOT', texte: 'Les notifications marchent sur ce téléphone.', url: '#message=magasin', tag: 'test' });
+  if (r.code !== 200 || !r.j.ok) return { ok: false, raison: raisonRelais(r) };
+  oublierExpires(r.j.expires);
+  return r.j.envoyes ? { ok: true } : { ok: false, raison: (r.j.expires || []).length ? 'expire' : 'service' };
+}
+
+/** Ce que dit la notification : le début du message, ou ce qu'il contient. */
+function texteNotif(v) {
+  const L = Array.from(String(v.texte || '').replace(/\s+/g, ' ').trim()), s = Math.max(0, Math.round(Number(v.duree) || 0));
+  const t = L.length ? L.slice(0, NOTIF_TEXTE).join('') + (L.length > NOTIF_TEXTE ? '…' : '')
+    : v.audio ? '🎤 Message vocal (' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ')' : v.photo ? '📷 Photo' : v.lib ? Array.from(String(v.lib)).slice(0, NOTIF_TEXTE).join('') : 'Nouveau message';
+  return v.tache ? 'Nouvelle tâche : ' + t : t;
+}
+/** Les messages qui viennent d'arriver font sonner leurs destinataires : fil Magasin = tous les autres téléphones ; message à une personne =
+ *  ses téléphones. Jamais le téléphone qui envoie, ni un autre téléphone de la même personne. Une notification par conversation. */
+function notifierMessages(neufs, appareil, fichierPartage) {
+  const R = reglageNotif(); if (R.manque) return;
+  const m = Date.now(), p = props(); if (m < Number(p.getProperty('NOTIF_PAUSE') || 0)) return;
+  const groupes = {};
+  for (const x of neufs) {
+    const v = x.v, t = Date.parse(v.t);
+    if (!(t > m - NOTIF_AGE_MAX_MS) || !ID_PERSONNE.test(String(v.de || '')) || !ID_PERSONNE.test(String(v.a || ''))) continue;
+    const cle = v.a + '|' + v.de, g = groupes[cle] || (groupes[cle] = { a: String(v.a), de: String(v.de), app: x.app, n: 0, t: 0, v: null });
+    g.n++; if (t >= g.t) { g.t = t; g.v = v; }
+  }
+  if (!Object.keys(groupes).length) return;
+  const el = lireAbonnements().el, A = lireProp('APPAREILS', {}); if (!Object.keys(el).length) return;
+  const recent = lireProp('NOTIF_RECENT', {}), expires = [];
+  for (const k of Object.keys(recent)) if (!(m - recent[k].t < NOTIF_GROUPE_MS)) delete recent[k];
+  const M = fichierPartage('messages').el, lus = fichierPartage('lus').el;
+  /** Pastille de l'icône : les messages que cette personne n'a pas lus. */
+  const nonLus = q => Object.keys(M).filter(id => { const v = M[id].v, l = lus[id + '|' + q]; return v && !v.efface && v.de !== q && (v.a === 'magasin' || v.a === q) && !elementVieux('messages', M[id], m) && !(l && !l.sup); }).length;
+  for (const cle of Object.keys(groupes)) {
+    const g = groupes[cle], cibles = Object.keys(el).filter(id => id !== g.app && !(appareil && id === appareil.id) && !(A[id] && A[id].coupe) && el[id].personne !== g.de && (g.a === 'magasin' || el[id].personne === g.a));
+    if (!cibles.length) continue;
+    const avant = recent[cle], n = g.n + (avant ? avant.n : 0), t = texteNotif(g.v), conv = g.a === 'magasin' ? 'magasin' : g.de;
+    recent[cle] = { t: m, n };
+    const r = appelRelais(R, { abonnements: cibles.map(id => versRelais(el[id], { badge: nonLus(el[id].personne), ...(el[id].texte === false ? { texte: n > 1 ? n + ' nouveaux messages' : 'Nouveau message' } : {}) })),
+      titre: String(g.v.deNom || 'PILOT').slice(0, 40), texte: cibles.some(id => el[id].texte !== false) ? (n > 1 ? n + ' messages : ' + t : t) : '', url: '#message=' + conv, tag: 'msg-' + conv, silencieux: !!avant });
+    if (r.code !== 200) { // relais en panne ou mal réglé : le message est déjà rangé, on n'insiste pas pendant une minute
+      console.error('notifications : relais, réponse ' + r.code); p.setProperty('NOTIF_PAUSE', String(m + NOTIF_PAUSE_MS)); break;
+    }
+    expires.push(...(r.j.expires || []));
+  }
+  ecrireProp('NOTIF_RECENT', recent);
+  oublierExpires(expires);
 }
 
 // ---------------------------------------------------------------- mode invité (aucune écriture dans le Drive : tout est dans les propriétés du script)

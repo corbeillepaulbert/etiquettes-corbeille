@@ -3,7 +3,7 @@
 // le bouton à toucher entouré en orange. Résultat : v2/aide/captures/<fiche>-<n>.jpg (600 px de large).
 // Usage : python3 outils/tests/aide-donnees.py && node outils/tests/lancer.mjs captures-aide.mjs
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-import { monDrive, violations } from './gas-mock.mjs';
+import { monDrive, violations, relais } from './gas-mock.mjs';
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 
 const CLE = 'une-phrase-secrete-tres-longue-pour-le-test';
@@ -15,6 +15,9 @@ const POIS = ean(1), HUILE = ean(4), SUCRE = ean(12), LAIT = ean(13), EAU = ean(
 
 const { ctx, props } = monDrive({ produits: '/home/claude/data/aide/produits.xlsx', ventes: '/home/claude/data/aide/ventes.xlsx' });
 props.CLE_APPLI = CLE; ctx.installer();
+props.NOTIF_URL = 'https://pilot-notif.exemple.workers.dev'; props.NOTIF_CLE = relais.cle = 'phrase de test pour les notifications'; // faux relais (gas-mock.mjs)
+/** Abonnement aux notifications simulé : Chrome sans écran ne peut pas s'abonner pour de vrai. */
+const PUSH = () => { if (!window.PushManager) return; let a = null; const p = PushManager.prototype; p.getSubscription = async () => a; p.subscribe = async () => (a = { endpoint: 'https://web.push.apple.com/exemple', options: {}, toJSON: () => ({ endpoint: 'https://web.push.apple.com/exemple', keys: { p256dh: 'B' + 'k'.repeat(86), auth: 'a'.repeat(22) } }), unsubscribe: async () => { a = null; return true; } }); Notification.requestPermission = async () => 'granted'; Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--lang=fr-FR'] });
 const erreurs = [];
 
@@ -46,7 +49,7 @@ const CAMERA = () => {
 async function telephone(w = 414, h = 896, horloge = true) { // horloge : heure figée (pas pour l'inventaire, dont le code et le jeton suivent l'heure du script)
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   if (horloge) await c.clock.setFixedTime(new Date('2026-12-08T10:15:00'));
-  await c.addInitScript(CAMERA);
+  await c.addInitScript(CAMERA); await c.addInitScript(PUSH);
   await c.route('https://script.google.com/**', async r => { const res = ctx.doPost({ postData: { contents: r.request().postData() } }); await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: res.texte }); });
   await c.route('https://world.openfoodfacts.org/**', r => r.fulfill({ status: 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"status":0}' }));
   const p = await c.newPage(); p.on('pageerror', e => { if (!/lecteur de codes-barres pas encore installé/.test(e.message)) erreurs.push(e.message); }); // ZXing vient d'un CDN que ce bac à sable ne joint pas
@@ -214,6 +217,16 @@ await p.click('.msg [data-action="msg-fait"]'); await pause(p, 600); await sansT
 await p.locator('.msg--moi', { hasText: '2 paquets' }).click({ button: 'right' }); await p.waitForSelector('.msg-menu'); await pause(p, 300);
 await capture(p, 'messages-8', ['[data-action="msg-repondre"]', '[data-action="msg-effacer-moi"]', '[data-action="msg-effacer-tous"]'], { defiler: false });
 await p.click('.msg-menu .btn--discret');
+
+// activer les notifications
+await act(p, 'accueil'); await p.waitForSelector('.acc-qui'); await pause(p, 500); await sansToast(p);
+await capture(p, 'notifications-1', '#app .scr__corps [data-action="reglages"]');
+await act(p, 'reglages', { vers: 'bloc-notif' }); await p.waitForSelector('[data-action="notif-activer"]'); await pause(p, 600); await sansToast(p);
+await capture(p, 'notifications-2', '[data-action="notif-activer"]');
+await p.click('[data-action="notif-activer"]'); await p.waitForSelector('[data-action="notif-tester"]'); await pause(p, 300); await sansToast(p);
+await capture(p, 'notifications-3', '[data-action="notif-tester"]');
+await p.click('label:has([data-notif-texte])'); await p.waitForFunction(() => document.querySelector('.toast')); await sansToast(p);
+await capture(p, 'notifications-4', 'label:has([data-notif-texte])');
 
 // à qui demander
 await act(p, 'accueil'); await p.waitForSelector('.aide-rond');

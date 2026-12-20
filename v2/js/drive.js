@@ -37,8 +37,9 @@ let quandInviteFini = null;
 export function siInviteFini(fn) { quandInviteFini = fn; }
 const ACTIONS_AT = new Set(['aTraiter', 'rafraichir', 'traiter', 'facture', 'cacheLire', 'cacheEcrire', 'ping']);
 export const VERSION_SCRIPT_MIN = 4;
-export const VERSION_PARTAGE = 12; // synchronisation des téléphones et messages // version de Code.gs attendue par cette appli
-const RELECTURE = new Set(['ping', 'aTraiter', 'exports', 'fichier', 'facture', 'factures', 'cacheLire', 'lire', 'invEtat', 'invLire', 'invProduits', 'invEnvoyer', 'ventes', 'ventesJours', 'ventesSemaines', 'heures', 'statsMois', 'indexProduits', 'ramadanJours', 'heuresProduits', 'partage', 'photoLire', 'appareils']);
+export const VERSION_PARTAGE = 12; // synchronisation des téléphones et messages
+// version de Code.gs attendue par cette appli
+const RELECTURE = new Set(['ping', 'aTraiter', 'exports', 'fichier', 'facture', 'factures', 'cacheLire', 'lire', 'invEtat', 'invLire', 'invProduits', 'invEnvoyer', 'ventes', 'ventesJours', 'ventesSemaines', 'heures', 'statsMois', 'indexProduits', 'ramadanJours', 'heuresProduits', 'partage', 'photoLire', 'appareils', 'notifEtat', 'notifAbonner', 'notifDesabonner']);
 /** Appel au script ; une lecture qui échoue (réseau, délai) est retentée une fois avant d'abandonner. */
 export async function appel(action, donnees = {}, cfg = config) {
   try { return await appel1(action, donnees, cfg); }
@@ -119,8 +120,9 @@ export async function testerScript() {
     const r = await appel('ping');
     if (!r || !r.ok) return { ok: false, message: 'Le script ne répond pas ou ne connaît pas l\'action ping. Recopie Code.gs et redéploie (Nouvelle version).' };
     const v = Number(r.version) || 0;
-    if (v === 12) return { ok: true, version: v, message: 'Le script répond (version 12). La version 13 ajoute les messages vocaux et vide les photos et vocaux des messages supprimés : recopie Code.gs et redéploie (Nouvelle version).' };
-    if (v >= 9 && v < 12) return { ok: true, version: v, message: `Le script répond (version ${v}). La version 13 synchronise les téléphones du magasin (prix, planche, liste, messages, vocaux) : recopie Code.gs et redéploie (Nouvelle version).` };
+    if (v === 13) return { ok: true, version: v, message: 'Le script répond (version 13). La version 14 ajoute les notifications : recopie Code.gs, exécute installer() une fois pour accepter la nouvelle autorisation, puis redéploie (Nouvelle version).' };
+    if (v === 12) return { ok: true, version: v, message: 'Le script répond (version 12). La version 14 ajoute les messages vocaux et les notifications : recopie Code.gs, exécute installer() une fois pour accepter la nouvelle autorisation, puis redéploie (Nouvelle version).' };
+    if (v >= 9 && v < 12) return { ok: true, version: v, message: `Le script répond (version ${v}). La version 14 synchronise les téléphones du magasin (prix, planche, liste, messages, vocaux, notifications) : recopie Code.gs, exécute installer() une fois pour accepter la nouvelle autorisation, puis redéploie (Nouvelle version).` };
     if (v === 9) return { ok: true, version: v, message: 'Le script répond (version 9). La version 10 ajoute la meilleure tranche horaire sur la fiche produit : recopie Code.gs et redéploie (Nouvelle version).' };
     if (v >= VERSION_SCRIPT_MIN && v < 9) return { ok: true, version: v, message: `Le script répond (version ${v}). La version 9 lit tout l'historique des tickets de caisse (avant novembre 2023 compris), l'affluence par heure, les ventes par semaine et les décisions de l'inventaire : recopie Code.gs et redéploie (Nouvelle version).` };
     if (v < VERSION_SCRIPT_MIN) return { ok: false, version: v, message: `Le script répond mais il est ancien (version ${v}, il faut la ${VERSION_SCRIPT_MIN}). Recopie Code.gs et redéploie (Nouvelle version).` };

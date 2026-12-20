@@ -3,8 +3,8 @@
 // citée, « à faire » avec « Fait ». Lu / écouté par personne. Messages, photos et vocaux gardés 90 jours.
 // Appui long sur une bulle : répondre, copier, WhatsApp, supprimer pour moi (ce téléphone) ou pour tout le monde (marque datée `efface`
 // à la place du contenu, partagée comme le reste ; le script vide ensuite la photo ou le vocal).
-// Pas de notification quand l'appli est fermée : Apps Script ne sait pas envoyer de Web Push. À la place : pastille sur la tuile,
-// bandeau à l'ouverture, et « Envoyer aussi sur WhatsApp ».
+// Appli fermée : le téléphone sonne si les notifications sont activées (notifications.js, script version 14). Sinon : pastille sur la
+// tuile, bandeau à l'ouverture, et « Envoyer aussi sur WhatsApp ».
 import { lire, ecrire, ecrireSansSuivi, etat, trouver } from './donnees.js';
 import { barreMode, joli } from './ecrans.js';
 import { icone } from './icones.js';
@@ -129,6 +129,8 @@ function bulle(x, suite) {
 
 // ---------- le fil : seules les bulles qui changent sont refaites (rien ne saute, un vocal en cours continue) ----------
 const ecranOuvert = () => document.querySelector('#app .msg-ecran');
+/** La conversation affichée en ce moment ('' si l'écran Messages est fermé) : elle n'a pas besoin de sonner. */
+export const filOuvert = () => (ecranOuvert() ? fil : '');
 const corps = () => document.querySelector('.msg-ecran .scr__corps');
 const enBas = () => { const c = corps(); if (c) c.scrollTop = c.scrollHeight; };
 function morceaux() {
@@ -205,7 +207,8 @@ export async function ecranMessages(nav, message = '') {
   <div class="scr__corps">
     ${!utilisateur() ? `<button class="bandeau bandeau--alerte" data-action="qui" style="width:100%;border:0;font:inherit;text-align:left">${icone('personne', 'cb-ico cb-ico--24')}<span>Choisis qui tu es : tes messages porteront ton prénom.</span></button>` : ''}
     <details class="note msg-ferme"><summary>Et quand l'appli est fermée ?</summary>
-      <div>Le téléphone ne sonne pas : le Drive du magasin ne sait pas envoyer de notifications. Les nouveaux messages apparaissent dès qu'on ouvre l'appli. Pour un message urgent, appuie longtemps dessus, puis touche « Envoyer aussi sur WhatsApp ». Les messages, les photos et les vocaux sont gardés 90 jours.</div></details>
+      <div>Le téléphone sonne si les notifications sont activées dessus, dans Réglages › Notifications. Sinon, les nouveaux messages apparaissent dès qu'on ouvre l'appli. Pour un message très urgent, appuie longtemps dessus, puis touche « Envoyer aussi sur WhatsApp ». Les messages, les photos et les vocaux sont gardés 90 jours.</div>
+      <button class="btn btn--secondaire" data-action="reglages" data-vers="bloc-notif" style="width:100%;margin-top:8px">${icone('cloche', 'cb-ico cb-ico--24')}Régler les notifications</button></details>
     <div class="msg-liste" role="log" aria-live="polite"></div>
   </div>
   <div class="msg-bas"><button class="msg-descendre" data-action="msg-descendre" aria-label="Aller au dernier message" hidden>${icone('bas')}</button><div class="msg-joint" data-msg-joint></div>
@@ -498,6 +501,11 @@ surSynchro(() => { oublierEffaces(); majFil(); });
 // on quitte l'écran : la lecture s'arrête ; un enregistrement en cours est gardé, prêt à envoyer au retour
 new MutationObserver(() => { if (ecranOuvert()) return; if (V.L.id) V.arreterLecture(); if (R.etat === 'enregistre') { const b = B(); R.rec.arreter().then(v => { if (v.duree >= V.DUREE_MIN) b.vocal = v; }); } if (R.etat !== 'ouvre') R = { etat: 'repos', rec: null, niveaux: [], s: 0, doigt: false, gauche: false }; else R.etat = 'repos'; }).observe(document.getElementById('app'), { childList: true });
 
+/** Une notification touchée : sa conversation s'ouvre (le fil Magasin si la personne n'existe plus). Un vocal en cours n'est pas coupé. */
+export async function ouvrirFil(f, nav) {
+  if (!estAdmin() || R.etat !== 'repos') return;
+  fil = f === MAGASIN || personne(f) ? f : MAGASIN; plus = false; await ecranMessages(nav); synchroniser().catch(() => { });
+}
 export async function actionMessages(a, b, nav) {
   if (a !== 'messages' && !a.startsWith('msg-')) return false;
   NAV = nav; const id = b.dataset.id;

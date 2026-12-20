@@ -3,6 +3,8 @@ import vm from 'node:vm'; import fs from 'node:fs'; import crypto from 'node:cry
 export const mails = [];
 const AUTORISES = new Set(['getParents','getId','getName','getFolders','getFiles','searchFiles','getFoldersByName','getFilesByName','getDateCreated','getLastUpdated','getMimeType','getSize','getBlob']);
 export const violations = [];
+/** Faux relais de notifications : ce que le script lui envoie, et ce qu'il répond (panne, expirés, refus…). */
+export const relais = { envois: [], cle: '', publique: 'B' + 'A'.repeat(86), code: 0, expires: [], exception: '' };
 let n = 0; const id = () => 'id' + String(++n).padStart(14, '0');
 const iter = a => { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
 function garde(obj, lectureSeule, quoi) {
@@ -62,6 +64,15 @@ export function monDrive({ nf525 = null, produits = '/home/claude/data/produits.
     Utilities: { base64Encode: b => Buffer.from(b.map(x => x & 255)).toString('base64'), getUuid: () => crypto.randomUUID(),
       computeDigest: (a, t) => [...crypto.createHash('sha256').update(String(t)).digest()], DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       base64EncodeWebSafe: b => Buffer.from(b.map(x => x & 255)).toString('base64url'), formatDate: (d, tz, f) => /yyyy/.test(f || '') ? new Date(d).toISOString().slice(0, 10) : '14:12' },
+    UrlFetchApp: { fetch: (url, o = {}) => {
+      if (relais.exception) throw new Error(relais.exception);
+      const rep = (code, j) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(j) });
+      if (/\/cle-publique$/.test(url)) return rep(200, { cle: relais.publique });
+      const corps = JSON.parse(o.payload), code = relais.code || (!relais.cle ? 503 : o.headers['X-Pilot-Cle'] !== encodeURIComponent(relais.cle) ? 403 : 200);
+      if (corps.abonnements.length) relais.envois.push({ url, code, ...corps });
+      const ex = corps.abonnements.map(a => a.endpoint).filter(e => relais.expires.includes(e));
+      return rep(code, code === 200 ? { ok: true, envoyes: corps.abonnements.length - ex.length, expires: ex, echecs: 0 } : { ok: false });
+    } },
     MailApp: { sendEmail: (a, sujet, corps) => mails.push({ a, sujet, corps }) },
     Session: { getEffectiveUser: () => ({ getEmail: () => 'magasin@gmail.com' }) },
     ScriptApp: { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create: () => { } }) }) }) }

@@ -46,6 +46,9 @@ import { demarrer as demarrerSynchro, synchroniser, pastille, surSynchro, reinit
 import { enTeteMarque } from './marque.js';
 import { chargerQui, utilisateur, nomAppareil as nomApp, nommerAppareil, appareilId, quiNom } from './qui.js';
 import { chargerMessages, tuileMessages, bandeauMessages, actionMessages, envoyerMediasEnAttente } from './messages.js';
+import { installerNotifications, blocNotifications, remplirNotifications, actionNotifications, arreterNotifications, reinitialiserNotifications, filDuLien } from './notifications.js';
+import { ouvrirFil } from './messages.js';
+import { fermerAide } from './aide.js';
 import { chargerRuptures, boutonRupture, actionRuptures, ruptures } from './ruptures.js';
 import { blocAppareils, remplirAppareils, blocPersonnes, blocVerrou, brancherVerrou, actionAppareils, actionProtegee, ecranVerrou, gestionCachee } from './appareils.js';
 import { caissiersEnPersonnes } from './caisse.js';
@@ -106,6 +109,8 @@ function resumeDonnees() {
 // ---------- écrans ----------
 let urlInvitation = ''; // adresse /exec venue d'un lien d'invitation, en attente du code
 let urlInventaire = ''; // adresse /exec venue d'un lien d'inventaire, en attente du code du jour
+let filVenu = '';       // conversation demandée par une notification touchée (#message=…), ouverte dès que PILOT est prêt
+let pilotPret = false;
 let zoneVenue = '';     // sous-zone venue d'un QR de feuille (#zone=…), appliquée dès que le téléphone est dans l'inventaire
 let demandeInvite = null; // { demande, minutes, nom }
 async function accueil() {
@@ -329,12 +334,13 @@ function reglages() {
         <button class="btn btn--principal" data-action="relier">Tester et relier</button><div data-msg-drive></div>`}
     </div>
     ${blocAppareils()}
+    ${estAdmin() ? blocNotifications() : ''}
     ${estAdmin() ? blocPersonnes() + blocVerrou() : ''}
     ${blocCaisse()}
     <div class="note">Version : lot 1 + liaison Drive. Données : ${resumeDonnees()}</div>
   </div>
   <div class="scr__bas"><button class="btn btn--principal" data-action="fin-reglages">Terminé</button></div></div>`, 'reglages');
-  brancherVerrou(nav); remplirAppareils();
+  brancherVerrou(nav); remplirAppareils(); if (estAdmin()) remplirNotifications(nav);
 }
 
 const nomVu = x => `${nomFournisseur(x, fournisseursCaisse())} · ${new Date((x.date || String(x.cree).slice(0, 10)) + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
@@ -411,6 +417,7 @@ app.addEventListener('click', async e => {
   if (estInvite() && INTERDIT_INVITE.test(a)) { console.warn('[V2/Invité] action refusée :', a); return accueil(); }
   if (await actionMessages(a, b, nav)) return;
   if (await actionAppareils(a, b, nav)) return;
+  if (await actionNotifications(a, b, nav)) return;
   if (await actionRuptures(a, b, nav, () => { if (ecranCourant === 'fiche' && courant) fiche(courant.produit); else if (ecranCourant === 'ruptures') ecranRuptures(); else if (ecranCourant === 'rapport' || ecranCourant === 'conseil') b.closest('.ligne')?.remove(); else accueil(); })) return;
   if (a === 'rup-liste') return ecranRuptures();
   if (a === 'prix-changer') {
@@ -512,7 +519,7 @@ app.addEventListener('click', async e => {
   if (a === 'scanner-achat') return scanner('achat');
   if (a === 'donnees') return donnees();
   if (a === 'liste') { liste(); return syncFond(true); }
-  if (a === 'reglages') return reglages();
+  if (a === 'reglages') { reglages(); if (b.dataset.vers) document.getElementById(b.dataset.vers)?.scrollIntoView({ block: 'start' }); return; }
   if (a === 'a-traiter') { aTraiter(); chargerEnFond(); return; }
   if (a === 'rafraichir') {
     b.disabled = true; b.innerHTML = 'Je regarde le Drive…';
@@ -539,7 +546,7 @@ app.addEventListener('click', async e => {
     catch (x) { zone.innerHTML = `<div class="bandeau bandeau--erreur">${icone('alerte', 'cb-ico cb-ico--24')}<span>${esc(x.message)}</span></div>`; }
     return;
   }
-  if (a === 'delier') { await delier(); cacheAT = { derniere: null, elements: [] }; await ecrire('aTraiter', cacheAT); return reglages(); }
+  if (a === 'delier') { await arreterNotifications(); await delier(); cacheAT = { derniere: null, elements: [] }; await ecrire('aTraiter', cacheAT); return reglages(); }
   if (a === 'fin-reglages') { const n = (app.querySelector('#nom-app')?.value || '').trim().slice(0, 30); if (n !== nomApp()) { await nommerAppareil(n); fixerAppareil({ id: appareilId(), nom: n }); synchroniser().catch(() => { }); } nomAppareil = n; return accueil(); }
   if (a === 'exports-drive') {
     b.disabled = true; b.innerHTML = 'Lecture des exports du Drive…';
@@ -622,7 +629,7 @@ let coupe = false;
 siCoupe(async () => {
   if (coupe) return; coupe = true;
   console.log('[V2/Appareils] appareil coupé : effacement des données');
-  oublierSynchro(); await toutEffacer(); await chargerConfig(); await chargerQui(); await chargerMessages(); await chargerRuptures(); await chargerFacture(); await chargerEtiquettes();
+  await arreterNotifications(false); reinitialiserNotifications(); oublierSynchro(); await toutEffacer(); await chargerConfig(); await chargerQui(); await chargerMessages(); await chargerRuptures(); await chargerFacture(); await chargerEtiquettes();
   afficher(`<div class="scr cb"><div class="scr__corps" style="justify-content:center"><h1 class="titre-1">Appareil coupé</h1><div class="carte"><div class="titre-2">Ce téléphone a été coupé par le responsable.</div><div class="note" style="margin-top:8px">Ses données ont été effacées. Le travail du magasin est gardé dans le Drive. Pour le reprendre, le responsable le rétablit dans Réglages › Appareils connectés, puis saisit la clé ici.</div></div></div><div class="scr__bas"><button class="btn btn--principal" data-action="reglages">Réglages</button></div></div>`, 'coupe');
   coupe = false;
 });
@@ -670,11 +677,21 @@ async function syncFond(force = false) {
 window.addEventListener('online', () => syncFond(true));
 // une feuille de sous-zone scannée avec l'appareil photo pendant que l'appli est ouverte (même onglet)
 window.addEventListener('hashchange', () => {
+  const f = filDuLien(location.hash); if (f) { history.replaceState(null, '', location.pathname + location.search); ouvrirConversation(f); return; }
   const z = zoneDuQr(location.hash); if (!z) return;
   history.replaceState(null, '', location.pathname + location.search);
   if (estInventoriste() || (estAdmin() && inventaireCourant() && !inventaireCourant().ferme)) allerZone(z, nav); else zoneVenue = z;
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncFond(); });
+
+/** Une notification touchée : sa conversation, par-dessus ce qui était ouvert. En mode caisse, l'écran Caisse reste (les messages y sont cachés). */
+async function ouvrirConversation(f) {
+  if (!pilotPret) { filVenu = f; return; }
+  if (!estAdmin() || modeCaisse()) return;
+  fermerAide(); document.getElementById('visionneuse')?.remove(); 
+  const scan = document.querySelector('.scan-plein .mode__fermer'); if (scan) { scan.click(); await new Promise(r => setTimeout(r, 300)); } // la caméra s'éteint, l'écran d'avant se redessine
+  await ouvrirFil(f, nav);
+}
 
 // ---------- démarrage ----------
 (async () => {
@@ -686,7 +703,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   else if (!estRelie()) { const u = await lire('inviteUrl', ''); if (urlValide(u)) urlInvitation = u; }
   if (venueInv && !estAdmin() && !estInventoriste()) { urlInventaire = venueInv; urlInvitation = ''; await ecrire('inventaireUrl', venueInv); }
   else if (!estRelie() && !estInventoriste()) { const u = await lire('inventaireUrl', ''); if (urlValide(u)) urlInventaire = u; }
-  zoneVenue = zoneDuQr(location.hash);
+  zoneVenue = zoneDuQr(location.hash); filVenu = filDuLien(location.hash);
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   if (estInvite() && finInvite() <= Date.now()) { await terminerInvite(); return; }
   if (estInvite()) surveillerInvite();
@@ -720,7 +737,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   });
   brancherVentes(app, nav);
   await accueil();
+  await installerNotifications({ ouvrir: ouvrirConversation });
   demarrerSynchro();
+  pilotPret = true; if (filVenu) { const f = filVenu; filVenu = ''; await ouvrirConversation(f); }
   if (zoneVenue && (estInventoriste() || (estAdmin() && inventaireCourant() && !inventaireCourant().ferme))) { const z = zoneVenue; zoneVenue = ''; allerZone(z, nav); }
   syncFond(true);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { });
