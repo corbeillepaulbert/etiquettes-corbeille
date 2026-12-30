@@ -29,6 +29,14 @@ export async function noterImpression(liste) {
   await garder();
 }
 
+/** Fiches créées en caisse complétées (nom, prix…) : leur étiquette est à refaire, même si elle a déjà été imprimée. */
+export async function noterCompletees(codes) {
+  const avant = Object.fromEntries(codes.map(e => [e, [CHG[e], IGN[e]]])), date = new Date().toISOString();
+  for (const e of codes) { CHG[e] = { r: 'complete', date }; delete IGN[e]; }
+  await garder();
+  return async () => { for (const [e, [c, i]] of Object.entries(avant)) { if (c) CHG[e] = c; else delete CHG[e]; if (i) IGN[e] = i; } await garder(); };
+}
+
 const top = (o, jours) => (o.q || 0) * 365 / (jours || 365) >= (etat.reglages.seuilTop || 365);
 siImport(async ({ type, avant, apres, premier, jours }) => {
   if (premier) return; // premier import : rien à comparer
@@ -64,8 +72,8 @@ export function aRefaire() {
   for (const [e, c] of Object.entries(CHG)) {
     if (out.has(e)) continue;
     const o = P[e]; if (!etiquetable(o)) continue;
-    if (IMP[e]) continue; // déjà comparé à l'étiquette imprimée ci-dessus
-    const why = c.r === 'nouveau' ? 'Nouvelle fiche en caisse'
+    if (IMP[e] && c.r !== 'complete') continue; // déjà comparé à l'étiquette imprimée ci-dessus
+    const why = c.r === 'complete' ? 'Fiche créée en caisse, complétée' : c.r === 'nouveau' ? 'Nouvelle fiche en caisse'
       : c.r === 'prix' ? `Prix changé en caisse : ${euros(c.avant)} → ${euros(o.prix)}`
         : c.r === 'top' ? 'Passe en Top vente' : "N'est plus Top vente";
     if (c.r === 'prix' && !memePrix(o.prix, c.apres)) continue; // le prix a encore bougé : il apparaîtra au prochain import

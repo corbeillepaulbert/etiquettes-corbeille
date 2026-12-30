@@ -1,6 +1,7 @@
 // Données de la V2, rangées sur l'appareil (IndexedDB « corbeille-v2 »).
 // Ce lot est en lecture seule vis-à-vis de StorePOS et de la V1 : rien n'est écrit ailleurs que dans cette base.
 import { readXlsx, readCsv, norm, findCol, eanStr, num } from './moteur/xlsx.js';
+import { dateListe } from './crees-calcul.js';
 
 const BASE = 'corbeille-v2', MAGASIN = 'kv';
 let dbp = null;
@@ -44,13 +45,16 @@ export async function ecrire(cle, valeur) {
 export async function toutEffacer() {
   const d = await db();
   await new Promise((r, j) => { const t = d.transaction(MAGASIN, 'readwrite'); t.objectStore(MAGASIN).clear(); t.oncomplete = () => r(); t.onerror = () => j(t.error); });
-  etat.produits = {}; etat.meta = {}; etat.liste = []; etat.listeSupprimes = {};
+  etat.produits = {}; etat.sansNom = {}; etat.meta = {}; etat.liste = []; etat.listeSupprimes = {};
 }
 
-export const etat = { produits: {}, meta: {}, reglages: { semaines: 1, seuilTop: 365 }, liste: [], listeSupprimes: {} };
+// sansNom : fiches de l'export dont le nom est vide (création de caisse sans rien taper). Elles restent à part : seul l'écran
+// « Créés en caisse » les montre, le scan et les étiquettes les ignorent comme avant.
+export const etat = { produits: {}, sansNom: {}, meta: {}, reglages: { semaines: 1, seuilTop: 365 }, liste: [], listeSupprimes: {} };
 
 export async function charger() {
   etat.produits = await lire('produits', {});
+  etat.sansNom = await lire('produitsSansNom', {});
   etat.meta = await lire('meta', {});
   etat.reglages = { ...etat.reglages, ...(await lire('reglages', {})) };
   etat.liste = await lire('liste', []);
@@ -101,6 +105,12 @@ export async function periodeCouvrant(du, au, tol = 2) {
 const SURIMPORT = [];
 export function siImport(fn) { SURIMPORT.push(fn); }
 
+// Chaque liste de produits lue, même ancienne : ses codes servent à repérer les fiches nouvelles (crees.js).
+const SURLISTE = [];
+export function siListe(fn) { SURLISTE.push(fn); }
+/** Date de la liste de produits chargée sur ce téléphone ('' si aucune). */
+export const dateBase = () => { const b = etat.meta.base; return b ? b.dateListe || dateListe(b.nom, b.driveMaj || b.date) : ''; };
+
 export function joursVentes() { return etat.meta.ventes?.jours || 365; }
 
 // Exports nommés sans dates (« RAMADAN 2024 ») : le module qui connaît ces noms donne la période (ramadan.js).
@@ -118,7 +128,8 @@ export function periodeDepuisNom(nom) {
   return { jours: d >= 1 && d < 2000 ? Math.round(d) : 365, du, au }; // un export de 1 à 6 jours (fin d'inventaire) garde sa vraie durée
 }
 
-/** Importe un export StorePOS (fichier produits ou fichier de ventes). Le type est reconnu tout seul. */
+/** Importe un export StorePOS (fichier produits ou fichier de ventes). Le type est reconnu tout seul.
+ *  Une liste de produits plus ancienne que celle du téléphone (ou `origine.comparer`) sert seulement à comparer les codes : les fiches ne bougent pas. */
 export async function importerFichier(file, origine = {}) {
   const ab = await file.arrayBuffer();
   let rows;
@@ -150,14 +161,16 @@ export async function importerFichier(file, origine = {}) {
   // un export de Ramadan n'est jamais la référence des ventes, même si c'est le premier reçu
   const principal = type === 'base' || ((!per.du || per.jours >= 300 || !etat.meta.ventes) && !nomRamadan(file.name) && !(etat.meta.ventes && etat.meta.ventes.source === 'NF525'));
   const qm = {}, cam = {}; let caTot = 0, mvTot = 0, mvN = 0;
-  const P = { ...etat.produits };
+  const P = { ...etat.produits }, sansNom = {}, codes = [];
   const vus = new Set();
   let n = 0;
   for (const r of rows.slice(hi + 1)) {
     if (!r) continue;
     const e = eanStr(r[cE]); if (!e) continue;
-    const lib = String(r[cL] ?? '').trim(); if (!lib || lib === 'nan') continue;
-    const o = P[e] ? { ...P[e] } : { e, lib, prix: null };
+    let lib = String(r[cL] ?? '').trim(); if (lib === 'nan') lib = '';
+    if (type === 'base') codes.push(e);
+    if (!lib && type !== 'base') continue;
+    const o = P[e] && lib ? { ...P[e] } : { e, lib, prix: null };
     if (type === 'base') {
       o.lib = lib; o.base = 1;
       if (cP >= 0) o.prix = num(r[cP]);
@@ -182,6 +195,7 @@ export async function importerFichier(file, origine = {}) {
       if (!o.dep && cD >= 0) o.dep = String(r[cD] ?? '').trim();
       if (!o.base) o.lib = lib;
     }
+    if (!lib) { sansNom[e] = o; continue; }
     P[e] = o; n++;
   }
   if (per && per.du) await rangerPeriode({ ...per, nom: file.name, q: qm, ...(cCA >= 0 ? { ca: cam, caTot: Math.round(caTot * 100) / 100 } : {}), ...(mvN ? { margeTot: Math.round(mvTot * 100) / 100 } : {}) });
@@ -190,10 +204,16 @@ export async function importerFichier(file, origine = {}) {
     // les produits absents du nouveau fichier n'ont pas vendu sur la période
     for (const e of Object.keys(P)) if (!vus.has(e)) P[e] = { ...P[e], q: 0 };
   }
+  const { comparer, ...prov } = origine, jourListe = type === 'base' ? dateListe(file.name, origine.driveMaj || file.lastModified) : '';
+  if (type === 'base') {
+    for (const f of SURLISTE) { try { await f({ nom: file.name, d: jourListe, id: origine.driveId ? `${origine.driveId}|${origine.driveMaj}` : '', codes }); } catch (x) { console.error('[V2/Import] liste :', x.message); } }
+    if (comparer || jourListe < dateBase()) return { type: 'ancienne', lignes: codes.length, date: jourListe };
+  }
   for (const f of SURIMPORT) { try { await f({ type, avant: etat.produits, apres: P, premier: !etat.meta[type], jours: type === 'ventes' ? per.jours : undefined }); } catch (x) { console.error('[V2/Import] suite :', x.message); } }
-  const meta = { ...etat.meta, [type]: { nom: file.name, lignes: n, v: 3, date: new Date().toISOString(), ...origine, ...(type === 'ventes' ? per : {}) } };
+  const meta = { ...etat.meta, [type]: { nom: file.name, lignes: n, v: 3, date: new Date().toISOString(), ...prov, ...(type === 'ventes' ? per : { dateListe: jourListe }) } };
   await ecrire('produits', P); await ecrire('meta', meta);
   etat.produits = P; etat.meta = meta;
+  if (type === 'base') { etat.sansNom = sansNom; await ecrire('produitsSansNom', sansNom); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
   return { type, lignes: n };
 }

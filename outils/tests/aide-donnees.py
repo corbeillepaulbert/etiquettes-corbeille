@@ -51,5 +51,9 @@ for i, (lib, dep, prix, pa, q, stock, four) in enumerate(PRODUITS, start=1):
     ligne = [1, e, None, lib, 1, 5.5, dep, None, None, None, None, ray, None, None, None, None, four, None, None, 1, 1, pa, '', '', pa, prix, round(prix / pa, 2), round(ht - pa, 2), round((ht - pa) / ht * 100, 2), None, None, '', stock, round(stock * pa, 2), '', '', '', '', '']
     sp.append(ligne)
     sv.append([e, None, lib, ht, prix, q, '', round(q * prix, 2), round(q * ht, 2), 5.5, round((ht - pa) / ht * 100, 2), 0, round(q * (ht - pa), 2), stock, pa, '5.5', dep, None, None, four, '', ''])
-wp.save(DOSSIER + '/produits.xlsx'); wv.save(DOSSIER + '/ventes.xlsx')
+wp.save(DOSSIER + '/produits.xlsx')
+# seconde liste, plus récente : trois fiches fictives créées en caisse (fiche d'aide « crees »)
+for n, lib, prix in [(31, 'BISCUIT CHOCO', 1.90), (32, 'T', 2.50), (33, 'RIZ ROND', 2.20)]:
+    r = [None] * 39; r[0] = 1; r[1] = ean(n); r[3] = lib; r[4] = 1; r[5] = 5.5; r[6] = 'EPICERIE TAUX REDUIT'; r[7] = 'CREATION CAISSE'; r[25] = prix; sp.append(r)
+wp.save(DOSSIER + '/produits-2.xlsx'); wv.save(DOSSIER + '/ventes.xlsx')
 print(len(PRODUITS), 'produits fictifs ->', DOSSIER, '| premier code :', ean(1), '| code inconnu pour les captures :', ean(99))

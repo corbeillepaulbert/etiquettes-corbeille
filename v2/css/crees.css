@@ -1,0 +1,27 @@
+/* « Créés en caisse » (30/12/2026) : liste et écran de traitement. Variables de tokens.css seulement. */
+.cre-resume{border:0;font:inherit;text-align:left;width:100%;flex:none}
+.cre-onglets{grid-template-columns:1fr 1fr;flex:none}
+.cre-puces{flex-shrink:0;overflow:visible;flex-wrap:wrap}
+.cre-puce--actif{background:var(--corbeille-clair);border-color:var(--corbeille);color:var(--corbeille)}
+.cre-carte,.cre-prets,.cre-lecture,.cre-champs,.cre-tete{display:grid;gap:var(--espace-2);flex:none}
+.cre-carte--fort{box-shadow:inset 0 0 0 3px var(--alerte-vif),var(--ombre-carte)}
+.cre-prets{box-shadow:inset 0 0 0 2px var(--corbeille)}
+.cre-l1{display:flex;justify-content:space-between;align-items:baseline;gap:var(--espace-3)}
+.cre-nom{overflow-wrap:anywhere;min-width:0}
+.cre-prix{font:800 22px/26px var(--font-titre);white-space:nowrap}
+.cre-attention{color:var(--alerte);font-weight:600}
+.cre-comment summary{min-height:var(--cible-min);display:flex;align-items:center;font:600 18px/24px var(--font-texte);cursor:pointer}
+.cre-comment{flex:none}
+.cre-pret{display:flex;justify-content:space-between;align-items:center;gap:var(--espace-2);padding:var(--espace-2) 0;border-top:1px solid var(--trait);font:400 18px/24px var(--font-texte)}
+.cre-pret>div{min-width:0;overflow-wrap:anywhere}
+.cre-saisie{font-size:20px}
+#cre-nom{text-transform:uppercase}
+.cre-champs .champ+.note:empty,.cre-props .note:empty{display:none}
+.cre-champs .champ+.note+label{margin-top:var(--espace-2)}
+.cre-props{display:grid;gap:var(--espace-2)}
+.cre-img{width:120px;height:120px;object-fit:contain;border-radius:var(--rayon-s);background:var(--carte)}
+.cre-prop{display:grid;gap:var(--espace-1);text-align:left;border:0;box-shadow:inset 0 0 0 2px var(--trait-controle);border-radius:var(--rayon-m);background:var(--carte);color:var(--encre);padding:var(--espace-3);min-height:var(--cible-min);font:600 18px/24px var(--font-texte);cursor:pointer;overflow-wrap:anywhere}
+.cre-prop:active{background:var(--corbeille-clair)}
+.fac-mod{flex:none} /* fichier d'import : une fiche complétée tient sur plusieurs lignes */
+.cre-lire{flex:none;padding:var(--espace-2) var(--espace-4)}
+.bandeau .cre-comment{font-weight:400}

@@ -14,7 +14,8 @@ import { barreMode, joli } from './ecrans.js';
 import * as F from './moteur/facture.js';
 import { texteDeFichier } from './moteur/lecture.js';
 import { corrigerPrix, choisirPrix } from './prix-unitaire.js';
-import { noterAchats } from './achats-lus.js';
+import { noterAchats, retenirCodes } from './achats-lus.js';
+import { lignesModifs, ficheApres } from './crees-import.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const eur = n => n == null ? '–' : F.fmt(n) + ' €';
@@ -66,9 +67,13 @@ export function statsDeTexte(texte) {
   preparerMoteur();
   const r = F.parseInvoice(texte, null);
   if (!r.lines.length) return null;
+  const lus = r.lines.length;
   const montant = r.lines.reduce((t, x) => t + (typeof x.mt === 'number' && isFinite(x.mt) ? x.mt : 0), 0);
-  return { fournisseur: r.sup || '', montant: Math.round(montant * 100) / 100, nb: r.lines.length };
+  retenir(texte, r);
+  return { fournisseur: r.sup || '', montant: Math.round(montant * 100) / 100, nb: lus };
 }
+/** Codes-barres lus sur la facture, avec leur désignation et leur prix : ils servent à compléter les fiches créées en caisse. */
+function retenir(texte, r) { try { corrigerPrix(texte, r, etat.produits); retenirCodes(r); } catch (x) { console.error('[V2/Facture] codes :', x.message); } }
 
 export async function chargerFacture() { ENCOURS = await lire('facturesEnCours', {}); FAC = await lire('factureEnCours', null); MOD = await lire('modifs', {}); ENT = await lire('entrees', []); FAITS = await lire('importsFaits', []); }
 const garder = async () => { await ecrire('factureEnCours', FAC); if (FAC && FAC.driveId && ENCOURS[FAC.driveId]) await ecrire('fac:' + FAC.driveId, FAC); };
@@ -83,6 +88,19 @@ export async function proposerPrix(e, pv, src) {
   await garderTout();
   return async () => { if (avant) MOD[e] = avant; else delete MOD[e]; await garderTout(); };
 }
+
+/** 30/12/2026 : une fiche créée en caisse, complétée (nom, département, fournisseur, prix) : elle part dans le même fichier que les prix. */
+export async function completerFicheCaisse(e, champs) {
+  const avant = MOD[e] ? { ...MOD[e] } : undefined, m = { ...(MOD[e] || {}), cree: 1, date: aujourdhui() };
+  for (const [k, v] of Object.entries(champs)) if (v == null || v === '') delete m[k]; else m[k] = v;
+  MOD[e] = m; await garderTout();
+  return async () => { if (avant) MOD[e] = avant; else delete MOD[e]; await garderTout(); };
+}
+export const lignesEnAttente = () => lignesModifs(MOD, fiches(), cartesCodes());
+export const codesStorePOS = () => cartesCodes();
+/** Quand des fiches complétées partent dans un fichier d'import : fn({ e: { m, avant } }) renvoie de quoi annuler. */
+let surCompletees = null; export function siCompletees(fn) { surCompletees = fn; }
+const fiches = () => ({ ...etat.sansNom, ...etat.produits });
 
 // ---------- stock : règles de la routine mensuelle ----------
 /** Quantité reçue = montant ÷ prix unitaire quand c'est un entier (même contrôle que la V1 pour lire une ligne). Sinon on ne devine pas. */
@@ -253,18 +271,18 @@ function ecranValidee(r) {
 
 const cartesCodes = () => IMP.codes(lireV1('cpb_map', {}));
 function ecranFichiers(message = '', pret = null) {
-  const { rows, blk } = IMP.importRows(MOD, etat.produits, cartesCodes());
+  const { rows, blk } = lignesEnAttente(), FI = fiches();
   const parFact = {};
   for (const y of ENT) (parFact[y.fact] = parFact[y.fact] || { sup: y.sup, date: y.date, l: [] }).l.push(y);
-  const lignePrix = r => { const e = r[0], o = etat.produits[e], m = MOD[e] || {}, qui = auteur('modifs', e);
-    return `<div class="ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(r[3]))}</div><div class="ligne__detail">${m.prix != null ? `Vente ${eur(o?.prix)} → <b>${eur(m.prix)}</b> ` : ''}${m.pa != null ? `Achat ${eur(o?.pa0)} → <b>${eur(m.pa)}</b>` : ''}${qui && qui.par ? ` · ${esc(qui.par)}` : ''}</div></div><button class="btn btn--discret" data-action="fac-retirer-mod" data-e="${esc(e)}">Retirer</button></div>`; };
+  const lignePrix = r => { const e = r[0], o = FI[e], m = MOD[e] || {}, qui = auteur('modifs', e);
+    return `<div class="ligne fac-mod"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(r[3]))}</div><div class="ligne__detail">${m.cree ? `Créé en caisse${m.nomCaisse && m.nomCaisse !== o?.lib ? `, «\u00a0${esc(o?.lib || 'sans nom')}\u00a0» avant` : ''}${m.dep && m.dep !== o?.dep ? ` · ${esc(m.dep)}` : ''}${m.four ? ` · ${esc(m.four)}` : ''} ` : ''}${m.prix != null ? `Vente ${eur(o?.prix)} → <b>${eur(m.prix)}</b> ` : ''}${m.pa != null ? `Achat ${eur(o?.pa0)} → <b>${eur(m.pa)}</b>` : ''}${qui && qui.par ? ` · ${esc(qui.par)}` : ''}</div></div><button class="btn btn--discret" data-action="fac-retirer-mod" data-e="${esc(e)}">Retirer</button></div>`; };
   return `<div class="scr cb">${barre('Fichiers')}<div class="scr__corps"><h1 class="titre-1">À injecter dans StorePOS</h1>
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${esc(message)}</span></div>` : ''}
     ${pret ? `<div class="carte" style="display:grid;gap:8px"><div class="titre-2">Fichier prêt</div><div>${esc(pret.nom)} · ${pret.n} ligne(s)</div><div class="note">${esc(pret.consigne)}</div><button class="btn btn--principal btn--achat" data-action="fac-partager">Partager ou enregistrer</button></div>` : ''}
     ${resumeAuteurs()}
-    <h2 class="titre-3">Prix (${rows.length})</h2>
+    <h2 class="titre-3">Prix${rows.some(r => MOD[r[0]]?.cree) || blk.some(b => b.cree) ? ' et fiches' : ''} (${rows.length})</h2>
     ${rows.map(lignePrix).join('') || '<div class="note">Aucune modification de prix en attente.</div>'}
-    ${blk.length ? `<div class="bandeau bandeau--alerte">${icone('alerte', 'cb-ico cb-ico--24')}<span>${blk.length} ligne(s) bloquée(s), jamais devinées. Les codes famille, rayon et groupe se règlent dans l'appli actuelle (Réglages → Codes StorePOS).</span></div>` + blk.map(b => `<div class="carte" style="display:grid;gap:8px"><div class="titre-2">${esc(joli(b.lib))}</div><div>${esc(b.why.join(' ; '))}</div>${b.needPa ? `<div class="fac-qte"><label class="fac-l" for="bp${esc(b.e)}">Prix d'achat HT</label><input id="bp${esc(b.e)}" class="champ fac-champ" data-pa-bloque="${esc(b.e)}" inputmode="decimal" placeholder="en €"></div>` : ''}<button class="btn btn--discret" data-action="fac-retirer-mod" data-e="${esc(b.e)}">Retirer</button></div>`).join('') : ''}
+    ${blk.length ? `<div class="bandeau bandeau--alerte">${icone('alerte', 'cb-ico cb-ico--24')}<span>${blk.length} ligne(s) bloquée(s), jamais devinées.${blk.some(b => b.why.some(w => /^code /.test(w))) ? ' Les codes famille, rayon et groupe se règlent dans l\'appli actuelle (Réglages → Codes StorePOS).' : ''}</span></div>` + blk.map(b => `<div class="carte" style="display:grid;gap:8px"><div class="titre-2">${esc(joli(b.lib))}</div><div>${esc(b.why.join(' ; '))}</div>${b.needPa ? `<div class="fac-qte"><label class="fac-l" for="bp${esc(b.e)}">Prix d'achat HT</label><input id="bp${esc(b.e)}" class="champ fac-champ" data-pa-bloque="${esc(b.e)}" inputmode="decimal" placeholder="en €"></div>` : ''}<button class="btn btn--discret" data-action="fac-retirer-mod" data-e="${esc(b.e)}">Retirer</button></div>`).join('') : ''}
     <button class="btn btn--principal btn--achat" data-action="fac-creer-import" ${rows.length ? '' : 'disabled'}>Créer le fichier d'import</button>
     <h2 class="titre-3">Entrées de stock (${ENT.length})</h2>
     <div class="note">Le stock n'est pas fiable avant l'inventaire : ces entrées s'ajoutent, elles ne remplacent rien.</div>
@@ -382,19 +400,21 @@ export async function actionFacture(a, b, nav) {
     return true;
   }
   if (a === 'fac-creer-import') {
-    const { rows } = IMP.importRows(MOD, etat.produits, cartesCodes());
+    const { rows } = lignesEnAttente(), FI = fiches(), completees = {};
     if (!rows.length) { nav.afficher(ecranFichiers('Rien à importer.'), 'facture-fichiers'); return true; }
-    const avantMod = JSON.stringify(MOD), avantProd = rows.map(r => [r[0], etat.produits[r[0]] && { prix: etat.produits[r[0]].prix, pa0: etat.produits[r[0]].pa0 }]);
+    const avantMod = JSON.stringify(MOD), avantProd = rows.map(r => [r[0], etat.produits[r[0]] ? { ...etat.produits[r[0]] } : null, etat.sansNom[r[0]] || null]);
     const { st } = stampFichier(), nom = `IMPORT-APPLI-${st}.xlsx`, blob = IMP.xlsx('IMPORT APPLI', [IMP.HEAD, ...rows]);
     DERNIER = { nom, blob };
     // comme la V1 : une fois le fichier créé, les prix sont considérés comme envoyés
-    for (const r of rows) { const e = r[0], o = etat.produits[e], m = MOD[e]; if (o && m) { etat.produits[e] = { ...o, ...(m.prix != null ? { prix: m.prix } : {}), ...(m.pa != null ? { pa0: m.pa } : {}) }; } delete MOD[e]; }
+    for (const r of rows) { const e = r[0], o = FI[e], m = MOD[e]; if (o && m) { etat.produits[e] = ficheApres(o, m); delete etat.sansNom[e]; if (m.cree) completees[e] = { m, avant: o }; } delete MOD[e]; }
     FAITS.push({ nom, n: rows.length, date: new Date().toISOString(), type: 'import' });
-    await ecrire('produits', etat.produits); await garderTout();
+    await ecrire('produits', etat.produits); await ecrire('produitsSansNom', etat.sansNom); await garderTout();
+    const defaireCompletees = surCompletees && Object.keys(completees).length ? await surCompletees(completees) : null;
     nav.afficher(ecranFichiers('', { nom, n: rows.length, consigne: "Back Office → Gestion → Produits → Importer des produits, avec ce fichier. Teste d'abord sur 1 ligne, puis TPV → Transfert des modifications." }), 'facture-fichiers');
     nav.toast('Fichier d\'import créé', async () => {
-      MOD = JSON.parse(avantMod); for (const [e, p] of avantProd) if (p) etat.produits[e] = { ...etat.produits[e], ...p };
-      FAITS.pop(); DERNIER = null; await ecrire('produits', etat.produits); await garderTout(); nav.afficher(ecranFichiers(), 'facture-fichiers');
+      MOD = JSON.parse(avantMod); for (const [e, p, s] of avantProd) { if (p) etat.produits[e] = p; else delete etat.produits[e]; if (s) etat.sansNom[e] = s; }
+      if (defaireCompletees) await defaireCompletees();
+      FAITS.pop(); DERNIER = null; await ecrire('produits', etat.produits); await ecrire('produitsSansNom', etat.sansNom); await garderTout(); nav.afficher(ecranFichiers(), 'facture-fichiers');
     });
     return true;
   }
@@ -433,6 +453,7 @@ async function lireEtMontrer(file, nav, source, driveId = '', dateFacture = '') 
   if (!r.lines.length) throw new Error('aucune ligne reconnue (essaie le PDF, ou une photo plus nette)');
   corrigerPrix(texte, r, etat.produits);
   FAC = { sup: r.sup, date: r.date, nom: file.name, source, driveId, lignes: r.lines, lue: new Date().toISOString() };
+  retenirCodes(r);
   FAC.lignes.forEach(defauts);
   filtre = 'toutes';
   let remise = '';

@@ -32,7 +32,7 @@ console.log('1. écran inconnu :', (await A.textContent('.scr__corps')).replace(
 await A.click('[data-action="accueil"]'); await A.click('[data-action="etiquettes"]'); await A.click('[data-action="etiq-scanner"]'); await A.waitForSelector('.scan-continu'); await taper(A, INCONNU2); await A.waitForTimeout(400); await A.click('[data-t="fini"]');
 await A.click('[data-action="accueil"]'); await A.waitForTimeout(400);
 console.log('2. lien accueil :', await A.$$eval('.lien', e => e.map(x => x.textContent)));
-await A.click('[data-action="inconnus"]'); await A.waitForSelector('.inc-carte'); await A.waitForTimeout(800);
+await A.click('.lien[data-action="crees"]'); await A.click('.cre-onglets [data-action="inconnus"]'); await A.waitForSelector('.inc-carte'); await A.waitForTimeout(800);
 console.log('3. file :', await A.$$eval('.inc-carte .note', e => e.filter((_, i) => i % 2 === 0).map(x => x.textContent.trim().slice(0, 50))));
 await A.click(`[data-action="inc-off"][data-c="${INCONNU}"]`); await A.waitForSelector('.toast');
 console.log('4. OpenFoodFacts :', (await A.textContent('.toast')).trim(), '|', (await A.textContent('.inc-carte .titre-3')).trim());
@@ -49,7 +49,7 @@ console.log('6. le code est-il maintenant connu ?', await A.evaluate(c => import
 console.log('6. file restante :', await A.$$eval('.inc-carte', e => e.length));
 // appareil B : la file arrive par le Drive
 const B = await appareil('iPad caisse');
-await B.click('[data-action="inconnus"]'); await B.waitForTimeout(2500);
+await B.click('.lien[data-action="crees"]'); await B.click('.cre-onglets [data-action="inconnus"]'); await B.waitForTimeout(2500);
 console.log('7. iPad voit :', await B.$$eval('.inc-carte .note', e => e.filter((_, i) => i % 2 === 0).map(x => x.textContent.trim().slice(0, 40))));
 // mode caisse sur B
 await B.click('[data-action="accueil"]'); await B.click('[data-action="reglages"]');

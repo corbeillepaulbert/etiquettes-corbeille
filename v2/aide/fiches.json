@@ -13,6 +13,8 @@
       "captures": ["refaire-1.jpg", "refaire-2.jpg", "refaire-3.jpg", "refaire-4.jpg"] },
     { "id": "inconnu", "ecrans": ["caisse", "inconnus", "magasin"], "public": ["caisse"],
       "captures": ["inconnu-1.jpg", "inconnu-2.jpg", "inconnu-3.jpg", "inconnu-4.jpg"] },
+    { "id": "crees", "ecrans": ["crees", "cree-fiche", "inconnus", "rapport"], "public": [],
+      "captures": ["crees-1.jpg", "crees-2.jpg", "crees-3.jpg", "crees-4.jpg"] },
     { "id": "rayon-vide", "ecrans": ["fiche", "ruptures"], "public": [],
       "captures": ["rayon-vide-1.jpg", "rayon-vide-2.jpg", "rayon-vide-3.jpg", "rayon-vide-4.jpg"] },
     { "id": "messages", "ecrans": ["messages"], "public": [],

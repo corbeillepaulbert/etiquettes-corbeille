@@ -1,6 +1,7 @@
 // Liaison avec le Drive du magasin, via l'application Web Apps Script (apps-script/Code.gs).
 // L'adresse et la clé se saisissent dans Réglages et restent sur l'appareil (IndexedDB) : jamais dans le dépôt.
 import { lire, ecrire, etat, importerFichier } from './donnees.js';
+import { dateListe } from './crees-calcul.js';
 
 let config = null;
 export async function chargerConfig() { config = await lire('drive', null); return config; }
@@ -186,13 +187,22 @@ export async function appelInv(action, donnees = {}) {
 export async function arreterInvites() { const r = await appel('inviteArreter'); if (!r.ok) throw new Error('refusé'); return r.arretees || 0; }
 
 // ---------- exports StorePOS ----------
+let EXPORTS = [];
+/** Les listes de produits posées dans EXPORTS STOREPOS au dernier passage, avec leur date. */
+export const listesDuDrive = () => EXPORTS;
+export async function lireExportDrive(f, origine = {}) {
+  const c = await appel('fichier', { id: f.id }); if (!c.ok) throw new Error('fichier refusé : ' + f.nom);
+  const octets = Uint8Array.from(atob(c.base64), ch => ch.charCodeAt(0));
+  return importerFichier(new File([octets], c.nom), { driveId: f.id, driveMaj: f.maj, ...origine });
+}
 const typeProbable = nom => /vente|plu|ramadan/i.test(nom) ? 'ventes' : 'base';
 /** Prend dans EXPORTS STOREPOS le dernier fichier produits et le dernier fichier ventes, s'ils sont plus récents que ceux déjà chargés. */
 export async function prendreExports({ forcer = false } = {}) {
   const r = await appel('exports'); if (!r.ok) throw new Error('refusé');
   const faits = [];
-  // fichier produits : le plus récent
-  const base = r.fichiers.find(f => typeProbable(f.nom) === 'base');
+  // fichier produits : le plus récent d'après la date écrite dans son nom (sinon celle du fichier) ; les plus anciens servent à comparer (crees.js)
+  EXPORTS = r.fichiers.filter(f => typeProbable(f.nom) === 'base').map(f => ({ ...f, d: dateListe(f.nom, f.maj) })).sort((a, b) => b.d.localeCompare(a.d) || b.maj.localeCompare(a.maj));
+  const base = EXPORTS[0];
   // fichiers de ventes : tous ceux qui portent leurs dates (un an = référence ; 4 semaines, Ramadan… = périodes), du plus ancien au plus récent
   const ventes = r.fichiers.filter(f => typeProbable(f.nom) === 'ventes').reverse();
   const vus = await lire('exportsVus', {});
@@ -202,10 +212,8 @@ export async function prendreExports({ forcer = false } = {}) {
     const t = typeProbable(f.nom), deja = etat.meta[t];
     if (!forcer && !(reparer && t === 'ventes') && vus[f.id] === f.maj) continue;
     if (!forcer && t === 'base' && deja && deja.driveId === f.id && deja.driveMaj === f.maj && deja.v === 3) { vus[f.id] = f.maj; continue; }
-    const c = await appel('fichier', { id: f.id }); if (!c.ok) throw new Error('fichier refusé : ' + f.nom);
-    const octets = Uint8Array.from(atob(c.base64), ch => ch.charCodeAt(0));
-    try { const res = await importerFichier(new File([octets], c.nom), { driveId: f.id, driveMaj: f.maj }); faits.push(res); }
-    catch (x) { console.error(`[V2/Drive] ${f.nom} ignoré : ${x.message}`); }
+    try { faits.push(await lireExportDrive(f)); }
+    catch (x) { if (/^fichier refusé|réseau|délai|trop de temps|ne répond pas/.test(x.message)) throw x; console.error(`[V2/Drive] ${f.nom} ignoré : ${x.message}`); }
     vus[f.id] = f.maj;
   }
   await ecrire('exportsVus', vus);
