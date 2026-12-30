@@ -12,6 +12,7 @@ import * as C from './rapport-calcul.js';
 import { garderIndex, lignesSuivi } from './suivi.js';
 import { trierParClasse, pastilleABC, classeDe, ligneABC } from './abc.js';
 import { lignesPilotage } from './pilotage.js';
+import { ligneCrees } from './crees-ecran.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const date = d => new Date(C.versIso(d) + 'T12:00');
@@ -112,6 +113,7 @@ export function ecranRapport(nav) {
   if (!R || !R.magasin) {
     nav.afficher(`<div class="scr cb" data-ecran="rapport">${barreMode('magasin', 'Rapport', true)}<div class="scr__corps">
       <h1 class="titre-1">Rapport du matin</h1>
+      ${ligneCrees()}
       ${blocRuptures('Rayons vides signalés par l\'équipe')}
       <div class="carte"><div class="titre-2">Pas encore de rapport.</div><div class="note" style="margin-top:8px">Il se calcule tout seul quand les ventes des tickets de caisse arrivent (appareil du gérant, avec le réseau).</div></div>
     </div><div class="scr__bas">${navigator.onLine && estAdmin() ? '<button class="btn btn--principal" data-action="rap-recalculer">Calculer maintenant</button>' : ''}<button class="btn btn--secondaire" data-action="accueil">Retour à l'accueil</button></div></div>`, 'rapport');
@@ -122,6 +124,7 @@ export function ecranRapport(nav) {
   <div class="scr__corps">
     <h1 class="titre-1">Rapport du matin</h1>
     <div class="note" style="margin-top:-12px">Ventes à jour au ${esc(jourLong(R.au))}</div>
+    ${ligneCrees()}
     ${blocRuptures('Rayons vides signalés par l\'équipe')}
     ${A.length ? `<div class="rap-alertes">${A.map(a => `<div class="rap-alerte rap-alerte--${a.ton}">${icone(a.ton === 'succes' ? 'courbe' : 'alerte', 'cb-ico cb-ico--24')}<span>${esc(a.texte)}</span></div>`).join('')}</div>` : ''}
     ${section('Le magasin', '', carteJour(R.magasin) + carteSemaine(R.magasin))}

@@ -37,3 +37,5 @@ export function creationRows(NEWF,MAP){const rows=[],blk=[];
    rows.push([e,3,f.reff||'',f.lib,d[0],fam||'','',f.cont??'',f.cont!=null&&f.ct?+f.ct:'',f.pa??'',f.prix,d[1],'',fc||'','',ra||'','','','','','','',0,(f.four&&!fc)?('Fournisseur a affecter : '+f.four):'','']);continue}}
  return {rows,blk}}
 export const DEPARTEMENTS = () => Object.entries(DEPT).filter(([, v]) => v[1] != null).map(([k]) => k);
+/** Taux de TVA d'un département (5,5, 20 ou 10), null s'il n'est pas dans la table : la TVA suit toujours le département. */
+export const TVA_DE = dep => { const d = Object.entries(DEPT).find(([l]) => key(l) === key(dep)); return d ? ({ 1: 5.5, 2: 20, 5: 10 })[d[1][1]] ?? null : null; };

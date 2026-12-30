@@ -85,12 +85,23 @@
       "titre": "Unknown product at the till",
       "etapes": [
         "You scan and the screen says « Code inconnu » (unknown code): this product has no record in the till yet.",
-        "The code is noted automatically in [[Produits inconnus|Unknown products]]: the manager will create the record.",
+        "The code is noted automatically: tap [[Créés en caisse|Created at the till]] on the home screen, then the tab [[Pas encore en caisse|Not in the till yet]]. The manager will create the record.",
         "For the customer: read the price on the shelf label, or ask the manager in [[Messages|Messages]] with [[Joindre un produit|Attach a product]]. Never make up a price.",
         "Phone in till mode: the screen says « Pas en caisse » (not in the till). Type your PIN code and tap [[Signaler au responsable|Report to the manager]]."
       ],
-      "reussi": "Till mode: « Merci … : le responsable a reçu le code » (thank you, the manager got the code). Otherwise, the product shows in « Produits inconnus » on the home screen.",
-      "astuce": "If the product was just created in the till, the manager updates the products and the code becomes known."
+      "reussi": "Till mode: « Merci … : le responsable a reçu le code » (thank you, the manager got the code). Otherwise, the code shows in « Pas encore en caisse » (not in the till yet).",
+      "astuce": "If the product was just created in the till, it shows the next day in « Créés en caisse » (created at the till): the manager completes its record."
+    },
+    "crees": {
+      "titre": "Complete the products created at the till",
+      "etapes": [
+        "In the morning, the home screen and the report say how many products were created at the till. Tap that line, or [[Créés en caisse|Created at the till]].",
+        "Each product keeps the name typed at the till, its date and what is missing. Tap [[Traiter|Process]]. An unreadable name or a possible duplicate is flagged.",
+        "Write a real name (or tap a suggestion), check the department, the supplier and the price. Then [[Enregistrer et passer au suivant|Save and go to the next one]].",
+        "At the end, tap [[Créer le fichier d'import|Create the import file]] and load this file into StorePOS. The labels go to « À refaire » (to redo)."
+      ],
+      "reussi": "The product moves to « Traités » (done). A new product list never puts it back in the list.",
+      "astuce": "PILOT compares the product lists and the first sales: a record created by hand in the office looks like a till creation. In that case, tap [[Ce n'est pas une création de caisse|This was not created at the till]]. The purchase price only comes from an invoice that was read."
     },
     "rayon-vide": {
       "titre": "Report an empty shelf",

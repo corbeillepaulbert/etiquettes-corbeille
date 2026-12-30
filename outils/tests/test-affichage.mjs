@@ -4,7 +4,7 @@
 // NF525=/home/claude/nf525-test ajoute les tickets réels : sans eux, le Rapport du matin et Mon objectif sont vides, donc pas vérifiés. ECRANS=rapport,objectif : ces écrans seulement.
 // Usage : node outils/tests/lancer.mjs test-affichage.mjs
 import { TELEPHONES, navigateur, iphone, act } from './iphone.mjs';
-const ECRANS = process.env.ECRANS ? process.env.ECRANS.split(',') : ['accueil', 'mode-magasin', 'mode-achat', 'conseil', 'liste', 'ventes', 'rapport', 'etiquettes', 'a-traiter', 'messages', 'objectif', 'abc', 'panier', 'dormants', 'nouveaux', 'noms', 'prix', 'hebdo', 'inconnus', 'ramadan', 'affiches', 'mode-inventaire', 'reglages'];
+const ECRANS = process.env.ECRANS ? process.env.ECRANS.split(',') : ['accueil', 'mode-magasin', 'mode-achat', 'conseil', 'liste', 'ventes', 'rapport', 'etiquettes', 'a-traiter', 'messages', 'objectif', 'abc', 'panier', 'dormants', 'nouveaux', 'noms', 'prix', 'hebdo', 'crees', 'inconnus', 'ramadan', 'affiches', 'mode-inventaire', 'reglages'];
 const b = await navigateur(), erreurs = [], defauts = [];
 for (const qui of Object.keys(TELEPHONES)) {
   const p = await iphone(b, qui, { erreurs, echelle: 1, nf525: process.env.NF525 || '' });

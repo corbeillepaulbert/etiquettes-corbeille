@@ -85,12 +85,23 @@
       "titre": "Produit inconnu en caisse",
       "etapes": [
         "Tu scannes et l'écran dit « Code inconnu » : ce produit n'a pas encore de fiche dans la caisse.",
-        "Le code est noté tout seul dans [[Produits inconnus]] : le responsable va créer la fiche.",
+        "Le code est noté tout seul : touche [[Créés en caisse]] sur l'accueil, puis l'onglet [[Pas encore en caisse]]. Le responsable va créer la fiche.",
         "Pour le client : lis le prix sur l'étiquette du rayon, ou demande-le au responsable dans [[Messages]] avec [[Joindre un produit]]. N'invente jamais un prix.",
         "Téléphone en mode caisse : l'écran dit « Pas en caisse ». Tape ton code PIN et touche [[Signaler au responsable]]."
       ],
-      "reussi": "Mode caisse : « Merci … : le responsable a reçu le code ». Sinon, le produit apparaît dans « Produits inconnus » sur l'accueil.",
-      "astuce": "Si le produit vient d'être créé dans la caisse, le responsable met à jour les produits et le code devient connu."
+      "reussi": "Mode caisse : « Merci … : le responsable a reçu le code ». Sinon, le code apparaît dans « Pas encore en caisse ».",
+      "astuce": "Si le produit vient d'être créé dans la caisse, il arrive le lendemain dans « Créés en caisse » : le responsable complète sa fiche."
+    },
+    "crees": {
+      "titre": "Compléter les produits créés en caisse",
+      "etapes": [
+        "Le matin, l'accueil et le rapport disent combien de produits ont été créés en caisse. Touche cette ligne, ou [[Créés en caisse]].",
+        "Chaque produit garde le nom tapé en caisse, sa date et ce qui lui manque. Touche [[Traiter]]. Un nom illisible ou un doublon possible est signalé.",
+        "Écris un vrai nom (ou touche une proposition), vérifie le département, le fournisseur et le prix. Puis [[Enregistrer et passer au suivant]].",
+        "À la fin, touche [[Créer le fichier d'import]] et passe ce fichier dans StorePOS. Les étiquettes arrivent dans « À refaire »."
+      ],
+      "reussi": "Le produit passe dans « Traités ». Une nouvelle liste de produits ne le remet jamais à traiter.",
+      "astuce": "PILOT compare les listes de produits et les premières ventes : une fiche créée à la main au bureau ressemble à une création de caisse. Dans ce cas, touche [[Ce n'est pas une création de caisse]]. Le prix d'achat vient seulement d'une facture lue."
     },
     "rayon-vide": {
       "titre": "Signaler un rayon vide",

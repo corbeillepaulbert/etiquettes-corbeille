@@ -186,7 +186,7 @@ async function envoyerErreur(b) {
 }
 
 // ---------- « Découvrir PILOT en 1 minute » ----------
-async function marquerDecouverteVue() { VUE = true; await ecrire('decouverteVue', true); }
+async function marquerDecouverteVue() { VUE = true; document.querySelectorAll('[data-aide-carte]').forEach(x => x.remove()); await ecrire('decouverteVue', true); } // l'accueil a pu se redessiner derrière l'Aide
 /** Proposée à la première ouverture d'un téléphone où personne n'a choisi son prénom ; « Plus tard » ne la remontre plus (rejouable depuis l'Aide). */
 export function carteDecouverte() {
   return `<div class="carte aide-carte" data-aide-carte><div class="aide-carte__haut">${icone('cible', 'cb-ico cb-ico--24')}<div><div class="titre-3">Nouveau sur PILOT ?</div><div class="note">Scanner, étiquettes, prix : 3 écrans pour commencer.</div></div></div>

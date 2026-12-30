@@ -32,7 +32,7 @@ export function corrigerPrix(texte, r, P) {
   for (const x of r.lines) {
     if (r.sup === 'AGRIFRESH' || x.fl) continue; // Agrifresh a ses propres règles (V1)
     const s = source(x);
-    if (carton.has(s)) { if (/^\d{14}$/.test(x.ref || '')) x.ref = ''; const e = carton.get(s); if (P[e]) { x.e = e; x.how = 'ean'; x.act = x.act || {}; x.act.lab = true; } x.des = x.des.replace(/^\d{14}\s+/, '').replace(/^\d{5,8}\s+/, ''); }
+    if (carton.has(s)) { x.code = carton.get(s); if (/^\d{14}$/.test(x.ref || '')) x.ref = ''; const e = carton.get(s); if (P[e]) { x.e = e; x.how = 'ean'; x.act = x.act || {}; x.act.lab = true; } x.des = x.des.replace(/^\d{14}\s+/, '').replace(/^\d{5,8}\s+/, ''); }
     if (x.pu == null) continue;
     const pk = kg.get(s), n = tailleLot(s) || tailleLot(x.des);
     x.cands = [{ pu: x.pu, note: '' }];

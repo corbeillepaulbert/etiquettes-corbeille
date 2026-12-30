@@ -10,6 +10,9 @@ import * as IMP from './moteur/import.js';
 import { chk } from './moteur/etiquettes.js';
 import { ajouterEtiquettes } from './etiquettes.js';
 import { telecharger } from './livrer.js';
+import { noterCreesParPilot, listeCrees } from './crees.js';
+import { ongletsCrees } from './crees-ecran.js';
+import { cleCode } from './crees-calcul.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DOC = 'produits-inconnus';
@@ -18,7 +21,8 @@ const MAX_EVTS = 40;
 let I = {}, SUPP = {}, NEWF = {}, DERNIER = null, appareil = '';
 export async function chargerInconnus() { I = await lire('inconnus', {}); SUPP = await lire('inconnusSupp', {}); NEWF = await lire('fichesACreer', {}); appareil = await lire('nomAppareil', ''); }
 const garder = () => Promise.all([ecrire('inconnus', I), ecrire('inconnusSupp', SUPP), ecrire('fichesACreer', NEWF), ecrire('inconnusAEnvoyer', true)]);
-export const aIdentifier = () => Object.entries(I).filter(([c, x]) => !x.ignore && !NEWF[c] && !etat.produits[c]);
+/** Codes scannés absents de la caisse. Un code déjà repéré comme créé en caisse n'est plus ici : sa fiche existe, elle est dans l'autre onglet. */
+export const aIdentifier = () => { const crees = new Set(listeCrees().tous.map(x => x.k)); return Object.entries(I).filter(([c, x]) => !x.ignore && !NEWF[c] && !etat.produits[c] && !crees.has(cleCode(c))); };
 const codeValide = c => /^\d{8,14}$/.test(c);
 const interne = c => /^2[0-9]{12}$/.test(c) && /^200000000/.test(c); // pesée ou code interne F&L : autre procédure
 
@@ -74,7 +78,7 @@ export async function chercherOFF(code) {
 }
 
 /** Désignation proposée, au format des fiches de caisse : majuscules, marque puis quantité. */
-function designation(off) {
+export function designation(off) {
   if (!off || !off.trouve) return '';
   return [off.nom, off.marque && !String(off.nom).toUpperCase().includes(off.marque.toUpperCase()) ? off.marque : '', off.qte]
     .filter(Boolean).join(' ').toUpperCase().normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -95,16 +99,17 @@ export function ecranInconnus(nav, message = '') {
       <div class="duo"><button class="btn btn--principal" data-action="inc-fiche" data-c="${esc(c)}">Créer la fiche</button><a class="btn btn--secondaire" href="https://go-upc.com/search?q=${esc(c)}" target="_blank" rel="noopener">go-upc</a></div>
       <button class="at-lien at-lien--gris" data-action="inc-ignorer" data-c="${esc(c)}">Ignorer ce code</button></div>`;
   };
-  nav.afficher(`<div class="scr cb">${barreMode('magasin', 'Produits inconnus', true)}
+  nav.afficher(`<div class="scr cb">${barreMode('magasin', 'Caisse', true)}
   <div class="scr__corps">
-    <h1 class="titre-1">Produits inconnus</h1>
-    <div class="note">Les codes scannés qui ne sont pas en caisse, sur tous les appareils. Les plus fréquents en haut.</div>
+    <h1 class="titre-1">Pas encore en caisse</h1>
+    ${ongletsCrees('inconnus')}
+    <div class="note">Les codes scannés dans PILOT qui ne sont pas en caisse, sur tous les appareils. Les plus fréquents en haut.</div>
     ${message ? `<div class="bandeau bandeau--alerte">${icone('info', 'cb-ico cb-ico--24')}<span>${message}</span></div>` : ''}
     ${prets.length ? `<div class="carte" style="display:grid;gap:10px;box-shadow:inset 0 0 0 2px var(--corbeille)"><div class="titre-2">${prets.length} fiche${prets.length > 1 ? 's' : ''} prête${prets.length > 1 ? 's' : ''} à créer</div>
       ${prets.map(([e, f]) => `<div class="ligne" style="box-shadow:none;padding:0;min-height:56px"><div class="ligne__txt"><div class="ligne__titre">${esc(f.lib)}</div><div class="ligne__detail">${euros(f.prix)} · ${esc(f.dep)}${f.pa ? ` · achat ${euros(f.pa)}` : ' · achat inconnu'}</div></div><button class="btn btn--discret" data-action="inc-retirer" data-c="${esc(e)}">Retirer</button></div>`).join('')}
       <button class="btn btn--principal" data-action="inc-import">Créer le fichier d'import StorePOS</button></div>` : ''}
     ${DERNIER ? `<div class="carte" style="display:grid;gap:10px"><div class="titre-3">${esc(DERNIER.nom)}</div><div class="note">${DERNIER.n} fiche(s). Back Office → Produits → Importer des produits. Teste d'abord sur 1 ligne, puis TPV → Transfert des modifications. Les étiquettes sont sur la planche.</div><button class="btn btn--secondaire" data-action="inc-enregistrer">Enregistrer le fichier</button></div>` : ''}
-    ${L.length ? L.map(carte).join('') : `<div class="carte"><div class="titre-2">Aucun produit inconnu.</div><div class="note" style="margin-top:8px">Quand un code scanné n'est pas en caisse, il arrive ici tout seul.</div></div>`}
+    ${L.length ? L.map(carte).join('') : `<div class="carte"><div class="titre-2">Aucun code en attente.</div><div class="note" style="margin-top:8px">Quand un code scanné n'est pas en caisse, il arrive ici tout seul.</div></div>`}
   </div>
   <div class="scr__bas"><button class="btn btn--secondaire" data-action="inc-sync">${icone('import')}Rafraîchir</button></div></div>`, 'inconnus');
 }
@@ -173,10 +178,10 @@ export async function actionInconnus(a, b, nav) {
     // comme la V1 : la fiche existe sur l'appareil dès le fichier créé (scan, étiquettes) ; elle sera remplacée par l'export StorePOS suivant
     for (const [e, f] of Object.entries(NEWF)) etat.produits[e] = { e, lib: f.lib, prix: f.prix, dep: f.dep, fam: f.fam, four: f.four, pa0: f.pa, q: null, neuf: 1 };
     await ecrire('produits', etat.produits);
-    const etq = await ajouterEtiquettes(crees);
+    const etq = await ajouterEtiquettes(crees), defairePilot = await noterCreesParPilot(crees); // ces fiches ne sont pas des créations de caisse
     NEWF = {}; await garder(); telecharger(new File([DERNIER.blob], nom, { type: DERNIER.blob.type }));
     ecranInconnus(nav);
-    nav.toast(`Fichier créé · ${etq.length} étiquette(s) sur la planche`, async () => { NEWF = avant.NEWF; for (const e of crees) delete etat.produits[e]; await ecrire('produits', etat.produits); DERNIER = null; await garder(); ecranInconnus(nav); });
+    nav.toast(`Fichier créé · ${etq.length} étiquette(s) sur la planche`, async () => { await defairePilot(); NEWF = avant.NEWF; for (const e of crees) delete etat.produits[e]; await ecrire('produits', etat.produits); DERNIER = null; await garder(); ecranInconnus(nav); });
     return true;
   }
   if (a === 'inc-enregistrer') { if (DERNIER) telecharger(new File([DERNIER.blob], DERNIER.nom, { type: DERNIER.blob.type })); return true; }

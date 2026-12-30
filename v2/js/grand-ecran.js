@@ -37,7 +37,7 @@ const ITEMS = [
   ['mode', 'inventaire', 'Inventaire', ['inv-gerant', 'inventaire', 'inv-preparer'], { mode: 'inventaire' }],
   ['affiches', 'fruit', 'Fruits et légumes', ['affiches']],
   ['hebdo', 'semaine', 'Point de la semaine', ['hebdo']],
-  ['inconnus', 'alerte', 'Produits inconnus', ['inconnus'], null, 'inconnus'],
+  ['crees', 'nouveau', 'Créés en caisse', ['crees', 'cree-fiche', 'inconnus'], null, 'crees'],
   ['aide', 'aide', 'Aide', []],
   ['reglages', 'reglages', 'Réglages', ['reglages']]
 ];

@@ -17,6 +17,9 @@ import { chargerInconnus, actionInconnus, noterInconnu, synchroniserInconnus, aI
 import { chargerCaisse, actionCaisse, modeCaisse, ecranCaisse, blocCaisse, interditEnCaisse } from './caisse.js';
 import { chargerFacture, actionFacture, brancherFacture, estEnCours, reprendreEnCours, retirerEnCours, restaurerEnCours } from './facture.js';
 import { ecranATraiter, choisirOnglet, nomFournisseur } from './atraiter.js';
+import { chargerCrees, majCrees, synchroniserStatuts, nbCrees } from './crees.js';
+import { actionCrees, ligneCrees, rafraichirCrees } from './crees-ecran.js';
+import { chargerCodesLus } from './achats-lus.js';
 import { chargerLectures, chargerCache, lirePremieres } from './lectures.js';
 import { chargerConfig, estRelie, relier, delier, aTraiterEnCache, majATraiter, rafraichirMaintenant, marquerTraite, prendreExports, synchroniserListe, fichierFacture, testerScript, envoyerMarques, estInvite, finInvite, nomInvite, estAdmin, urlDuLien, urlValide, demanderCode, validerCode, arreterInvites, lienInvitation, siInviteFini } from './drive.js';
 import { ecranAccueilInvite, ecranDemandeInvite, ecranInviteFini, blocInviter, resteInvite } from './invite.js';
@@ -84,7 +87,7 @@ const nouveaux = () => vueAT().gardes.filter(x => x.etat === 'nouveau').length;
 
 const meta = () => ({ jours: joursVentes() });
 const jj = d => d ? d.split('-').reverse().join('/') : '';
-const nomImport = r => r.type === 'periode' ? `Ventes du ${jj(r.du)} au ${jj(r.au)}` : r.type === 'ventes' ? 'Ventes' : 'Produits';
+const nomImport = r => r.type === 'ancienne' ? `Liste de produits du ${jj(r.date)}, plus ancienne, gardée pour comparer` : r.type === 'periode' ? `Ventes du ${jj(r.du)} au ${jj(r.au)}` : r.type === 'ventes' ? 'Ventes' : 'Produits';
 const dateDuJour = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
 
 function afficher(html, nom = '') { ecranCourant = nom; document.querySelector('.toast-zone')?.remove(); app.innerHTML = html; app.scrollTop = 0; habillerAide(nom); apresAffichage(nom); }
@@ -133,7 +136,7 @@ async function accueil() {
   }
   const cache = gestionCachee(), nbVides = ruptures().length, u = utilisateur();
   const enTete = `<div class="acc-qui">${estAdmin() ? `<button class="lien" data-action="qui">${icone('personne', 'cb-ico cb-ico--24')}${u ? esc(u.prenom) : 'Qui es-tu ?'}</button>` : ''}${pastille()}</div>`
-    + bandeauMessages()
+    + bandeauMessages() + (estAdmin() ? ligneCrees() : '')
     + (nbVides ? `<button class="ligne" data-action="rup-liste" style="border:0;font:inherit;text-align:left;width:100%"><div class="ligne__ico rap-ico--alerte">${icone('alerte')}</div><div class="ligne__txt"><div class="ligne__titre">${nbVides} rayon${nbVides > 1 ? 's' : ''} vide${nbVides > 1 ? 's' : ''}</div><div class="ligne__detail">Signalé${nbVides > 1 ? 's' : ''} par l'équipe</div></div>${icone('chevron', 'cb-ico cb-ico--24')}</button>` : '');
   const ram = await tuileRamadan(), refaire = aRefaire().length, lundi = new Date().getDay() === 1, invRapport = estAdmin() && await rapportPret().catch(() => false);
   if (grandAvecNav()) {
@@ -151,11 +154,11 @@ async function accueil() {
       + `<button class="tuile tuile--semaine" data-action="hebdo">${icone('semaine')}<div><b>Point de la semaine</b><span class="desc">${lundi ? "C'est lundi : dépose l'export des 7 derniers jours" : 'Ventes, achats et à faire des 7 derniers jours'}</span></div></button>`,
     bonjour: 'Bonjour', appareil: nomApp(), date: dateDuJour(), aTraiter: nouveaux(), donnees: resumeDonnees(), haut: enTete + (estAdmin() && !cache ? carteVentes() + ligneRapport() : ''),
     petites: [['etiquettes', 'imprimer', `Étiquettes${refaire ? ` (${refaire} à refaire)` : ''}`], ['factures', 'facture', 'Travailler une facture'], ['liste', 'achat', `Ma liste d'achat${etat.liste.length ? ` (${etat.liste.length})` : ''}`]],
-    liens: [...(nbPrixAttente() ? [['fac-fichiers', `Fichier d'import (${nbPrixAttente()})`]] : []), ['inconnus', `Produits inconnus${aIdentifier().length ? ` (${aIdentifier().length})` : ''}`], ['donnees', ventesNF() ? 'Mettre à jour les produits' : 'Mettre à jour les ventes'], ['reglages', 'Réglages']]
+    liens: [...(nbPrixAttente() ? [['fac-fichiers', `Fichier d'import (${nbPrixAttente()})`]] : []), ['crees', `Créés en caisse${nbCrees() ? ` (${nbCrees()})` : ''}`], ['donnees', ventesNF() ? 'Mettre à jour les produits' : 'Mettre à jour les ventes'], ['reglages', 'Réglages']]
   }), 'accueil');
 }
 
-const nbPrixAttente = () => Object.values(modifsEnAttente()).filter(m => m.prix != null).length;
+const nbPrixAttente = () => Object.values(modifsEnAttente()).filter(m => m.prix != null || m.cree).length;
 /** Ouvrir Magasin ou Achat : une recherche par nom, la dernière fiche et le bouton Scanner. La caméra ne s'allume jamais d'office. */
 async function ouvrirMode(m) {
   mode = m; courant = null;
@@ -250,8 +253,8 @@ function inconnu(code) {
     <h1 class="titre-1">Code inconnu</h1>
     <div class="carte" style="display:grid;gap:12px"><div class="titre-2">${esc(code)}</div>
       <div>Ce code n'est pas dans les produits chargés.</div>
-      <div class="note">Il est ajouté aux produits inconnus : la fiche se crée de là (OpenFoodFacts, fichier d'import StorePOS). S'il vient d'être créé en caisse, mets à jour les produits.</div>
-      ${estInvite() ? '' : '<button class="btn btn--secondaire" data-action="inconnus">Voir les produits inconnus</button>'}</div>
+      <div class="note">Il est noté dans « Pas encore en caisse »\u00a0: la fiche se crée de là (OpenFoodFacts, fichier d'import StorePOS). S'il vient d'être créé en caisse, il arrivera demain dans « Créés en caisse ».</div>
+      ${estInvite() ? '' : '<button class="btn btn--secondaire" data-action="inconnus">Voir ces codes</button>'}</div>
   </div>
   <div class="scr__bas"><button class="btn btn--principal" data-action="scanner">${icone('scan')}Scanner un autre produit</button>
   <button class="btn btn--secondaire" data-action="accueil">Retour à l'accueil</button></div></div>`);
@@ -394,7 +397,7 @@ function toast(texte, annuler) {
 }
 
 // ---------- actions ----------
-const donneesHebdo = () => ({ elements: vueAT().gardes, aFaire: [['a-traiter', 'Factures à traiter', nouveaux()], ['inconnus', 'Produits inconnus', aIdentifier().length], ['etiq-refaire-voir', 'Étiquettes à refaire', aRefaire().length], ['prix', 'Prix à revoir', nbPrixARevoir()], ['noms', "Noms d'étiquette à revoir", nbNomsARevoir()]] });
+const donneesHebdo = () => ({ elements: vueAT().gardes, aFaire: [['a-traiter', 'Factures à traiter', nouveaux()], ['crees', 'Produits créés en caisse', nbCrees()], ['inconnus', 'Codes pas encore en caisse', aIdentifier().length], ['etiq-refaire-voir', 'Étiquettes à refaire', aRefaire().length], ['prix', 'Prix à revoir', nbPrixARevoir()], ['noms', "Noms d'étiquette à revoir", nbNomsARevoir()]] });
 const nav = { afficher: (h, n) => afficher(h, n), toast: (t, f) => toast(t, f), donnees: m => donnees(m), sync: () => syncFond(true), reglages: () => reglages(), accueil: () => accueil(), factures: () => cacheAT.elements || [] };
 app.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
@@ -409,6 +412,8 @@ app.addEventListener('click', async e => {
   if (await actionCaisse(a, b, nav)) return;
   if (await actionComptage(a, b, nav)) return;
   if (await actionInventaire(a, b, nav, { urlLien: urlInventaire, factures: nav.factures, entre: async () => { urlInventaire = ''; await accueil(); if (zoneVenue) { const z = zoneVenue; zoneVenue = ''; allerZone(z, nav); } } })) return;
+  if (estInvite() && /^(crees|cre-.*)$/.test(a)) return accueil();
+  if (await actionCrees(a, b, nav)) return;
   if (await actionInconnus(a, b, nav)) return;
   if (await actionRamadan(a, b, nav)) return;
   if (await actionConseil(a, b, nav)) return;
@@ -593,7 +598,7 @@ ecouterDouchette(code => { if (!document.querySelector('.scan-plein')) resultat(
 
 // ---------- mode invité : fin de session ----------
 // L'invité ne fait que des étiquettes : tout le reste est refusé (et le serveur ne lui donne que les produits).
-const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|etiq-lettre|etiq-rayon|etiq-rayon-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter|messages|msg-.*|rup-.*|qui|qui-.*|app-.*|pers-.*|verrou-.*|prix-changer|ventes|ven-.*)$/;
+const INTERDIT_INVITE = /^(inventaire|inv-.*|invf-.*|invg-.*|noms|nom-.*|prix|prix-.*|hebdo|rapport|rap-.*|dormants|dor-.*|nouveaux|suivi-.*|etiq-refaire-.*|etiq-lettre|etiq-rayon|etiq-rayon-.*|factures|fac-.*|a-traiter|at-.*|rafraichir|traite|reglages|fin-reglages|relier|delier|tester-script|donnees|exports-drive|reprendre-v1|mode|scanner|scanner-achat|liste|ouvrir-fiche|vider|retirer|affiches|af-.*|inconnus|inc-.*|crees|cre-.*|caisse-.*|conseil|cons-.*|besoins-.*|ramadan|ram-.*|affluence|aff-.*|objectif|chiffres|chiffres-.*|panier|ensemble|ens-.*|pertes|per-.*|invite-lien|invite-arreter|messages|msg-.*|rup-.*|qui|qui-.*|app-.*|pers-.*|verrou-.*|prix-changer|ventes|ven-.*)$/;
 let minuteurInvite = null;
 function surveillerInvite() {
   clearInterval(minuteurInvite);
@@ -629,7 +634,7 @@ let coupe = false;
 siCoupe(async () => {
   if (coupe) return; coupe = true;
   console.log('[V2/Appareils] appareil coupé : effacement des données');
-  await arreterNotifications(false); reinitialiserNotifications(); oublierSynchro(); await toutEffacer(); await chargerConfig(); await chargerQui(); await chargerMessages(); await chargerRuptures(); await chargerFacture(); await chargerEtiquettes();
+  await arreterNotifications(false); reinitialiserNotifications(); oublierSynchro(); await toutEffacer(); await chargerConfig(); await chargerCrees(); await chargerQui(); await chargerMessages(); await chargerRuptures(); await chargerFacture(); await chargerEtiquettes();
   afficher(`<div class="scr cb"><div class="scr__corps" style="justify-content:center"><h1 class="titre-1">Appareil coupé</h1><div class="carte"><div class="titre-2">Ce téléphone a été coupé par le responsable.</div><div class="note" style="margin-top:8px">Ses données ont été effacées. Le travail du magasin est gardé dans le Drive. Pour le reprendre, le responsable le rétablit dans Réglages › Appareils connectés, puis saisit la clé ici.</div></div></div><div class="scr__bas"><button class="btn btn--principal" data-action="reglages">Réglages</button></div></div>`, 'coupe');
   coupe = false;
 });
@@ -648,6 +653,7 @@ setInterval(async () => {
   if (++tick % 4) return; // liste d'achat et produits inconnus : une fois par minute (ils ont leur propre document)
   try { if (await synchroniserListe() && ecranCourant === 'liste') liste(); } catch (x) { }
   try { await synchroniserInconnus(); } catch (x) { }
+  try { if (await synchroniserStatuts()) rafraichirCrees(nav); } catch (x) { }
 }, 15000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && estInvite() && Date.now() >= finInvite()) terminerInvite(); });
 
@@ -664,12 +670,13 @@ async function syncFond(force = false) {
       const faits = await prendreExports();
       if (faits.length) toast(`Mis à jour depuis le Drive : ${faits.map(r => nomImport(r).toLowerCase()).join(' et ')}`);
     } catch (x) { }
-    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } try { await majRapport(); } catch (x) { console.warn('[V2/Rapport]', x.message); } try { await majAchatPlus(); } catch (x) { console.warn('[V2/Achat]', x.message); } try { await majABC(); } catch (x) { console.warn('[V2/ABC]', x.message); } }
+    if (estAdmin()) { try { await synchroniserVentes(); } catch (x) { console.warn('[V2/Ventes]', x.message); } try { await majRapport(); } catch (x) { console.warn('[V2/Rapport]', x.message); } try { await majCrees(); } catch (x) { console.warn('[V2/Crees]', x.message); } try { await majAchatPlus(); } catch (x) { console.warn('[V2/Achat]', x.message); } try { await majABC(); } catch (x) { console.warn('[V2/ABC]', x.message); } }
     try { if (await lire('listeAEnvoyer', false) || force || ecranCourant === 'liste') await synchroniserListe(); } catch (x) { }
     if (!estInvite()) { try { if (await lire('inconnusAEnvoyer', false) || force) await synchroniserInconnus(); } catch (x) { } }
   } finally {
     syncEnCours = false;
     if (ecranCourant === 'accueil') accueil();
+    else if (ecranCourant === 'crees') rafraichirCrees(nav);
     else if (ecranCourant === 'liste') liste();
     else if (ecranCourant === 'atraiter') { aTraiter(); chargerEnFond(); }
   }
@@ -711,7 +718,7 @@ async function ouvrirConversation(f) {
   await chargerNoms();
   await chargerComptage();
   await chargerVentes(); await chargerRapport(); await chargerSuivi(); await chargerDecisions(); await chargerFiches(); await chargerABC(); await chargerPilotage(); await chargerPanier(); await chargerPertes(); await chargerModuleVentes();
-  await chargerFacture();
+  await chargerFacture(); await chargerCodesLus(); await chargerCrees();
   await chargerAffiches();
   await chargerConseil(); await chargerAchatPlus();
   await chargerInconnus();
@@ -730,7 +737,7 @@ async function ouvrirConversation(f) {
   });
   installerGrand({
     peutNaviguer, nomAppareil: () => nomApp(),
-    compteurs: () => ({ aTraiter: nouveaux(), messages: nonLus(), liste: etat.liste.length, refaire: aRefaire().length, inconnus: aIdentifier().length, rapport: !!rapportDuMatin() }),
+    compteurs: () => ({ aTraiter: nouveaux(), messages: nonLus(), liste: etat.liste.length, refaire: aRefaire().length, crees: nbCrees(), rapport: !!rapportDuMatin() }),
     ouvrirCode: code => { mode = 'magasin'; resultat(code); },
     chercher: q => { rechercherMD(q); const i = app.querySelector('#md-rech'); if (i) { i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); } else ouvrirMode(MD.mode === 'achat' ? 'achat' : 'magasin'); },
     changement: () => accueil()

@@ -3,7 +3,7 @@
 // le bouton à toucher entouré en orange. Résultat : v2/aide/captures/<fiche>-<n>.jpg (600 px de large).
 // Usage : python3 outils/tests/aide-donnees.py && node outils/tests/lancer.mjs captures-aide.mjs
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
-import { monDrive, violations, relais } from './gas-mock.mjs';
+import { monDrive, violations, relais, fichier } from './gas-mock.mjs';
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 
 const CLE = 'une-phrase-secrete-tres-longue-pour-le-test';
@@ -13,7 +13,7 @@ fs.rmSync(BRUT, { recursive: true, force: true }); fs.mkdirSync(BRUT, { recursiv
 const ean = n => { const b = '300000' + String(n).padStart(6, '0'); const s = [...b].reduce((t, c, i) => t + +c * (i % 2 ? 3 : 1), 0); return b + (10 - s % 10) % 10; };
 const POIS = ean(1), HUILE = ean(4), SUCRE = ean(12), LAIT = ean(13), EAU = ean(16), SODA = ean(18), INCONNU = ean(99);
 
-const { ctx, props } = monDrive({ produits: '/home/claude/data/aide/produits.xlsx', ventes: '/home/claude/data/aide/ventes.xlsx' });
+const { ctx, props, appli } = monDrive({ produits: '/home/claude/data/aide/produits.xlsx', ventes: '/home/claude/data/aide/ventes.xlsx' });
 props.CLE_APPLI = CLE; ctx.installer();
 props.NOTIF_URL = 'https://pilot-notif.exemple.workers.dev'; props.NOTIF_CLE = relais.cle = 'phrase de test pour les notifications'; // faux relais (gas-mock.mjs)
 /** Abonnement aux notifications simulé : Chrome sans écran ne peut pas s'abonner pour de vrai. */
@@ -243,8 +243,9 @@ await p.click('.msg-menu .btn--discret');
 await act(p, 'mode', { mode: 'magasin' }); await p.click('.scr__bas [data-action="scanner"]'); await p.waitForSelector('.scan-plein');
 await taperCode(p, INCONNU); await p.waitForSelector('h1:has-text("Code inconnu")'); await pause(p, 300);
 await capture(p, 'inconnu-1', ['#app h1', '#app .scr__corps .carte']);
-await act(p, 'accueil'); await p.waitForSelector('#app [data-action="inconnus"]');
-await capture(p, 'inconnu-2', '#app .scr__corps [data-action="inconnus"]');
+await act(p, 'accueil'); await p.waitForSelector('#app .lien[data-action="crees"]');
+await act(p, 'inconnus'); await p.waitForSelector('.inc-carte'); await pause(p, 2500);
+await capture(p, 'inconnu-2', '.cre-onglets [data-action="inconnus"]');
 await act(p, 'messages'); await p.click('[data-action="msg-fil"]:has-text("Karim")'); await p.waitForSelector('#msg-texte');
 await p.fill('#msg-texte', 'Produit pas en caisse : quel prix ?'); await p.click('[data-action="msg-plus"]'); await p.click('[data-action="msg-produit"]'); await p.waitForSelector('.scan-plein'); await taperCode(p, INCONNU); await p.waitForSelector('.msg__produit--joint');
 await capture(p, 'inconnu-3', ['.msg__produit--joint', '#msg-texte']);
@@ -301,6 +302,23 @@ await capture(q, 'inventaire-5', '[data-action="inv-finie"]');
 await I.c.setOffline(true); await q.evaluate(() => window.dispatchEvent(new Event('offline')));
 await compter(LAIT, 30);
 await capture(q, 'sans-reseau-4', '#app .bandeau');
+
+// ---------- produits créés en caisse : une seconde liste de produits et l'index des premières ventes (fictifs) ----------
+console.log('Créés en caisse');
+appli._d.find(d => d.getName() === 'EXPORTS STOREPOS')._f.push(fichier('PRODUITS STOREPOS 05_12_26.xlsx', fs.readFileSync('/home/claude/data/aide/produits-2.xlsx'), { ro: true, cree: new Date('2026-12-05T12:00:00') }));
+appli._d.find(d => d.getName() === 'APPLI V2').createFile('index-produits.json', JSON.stringify({ maj: '2026-12-07T05:00:00Z', index: { [ean(31)]: ['20261203', '20261207', 4], [ean(32)]: ['20261204', '20261204', 1], [ean(33)]: ['20261206', '20261206', 1] } }));
+const K = await telephone(), k = K.p;
+await k.goto('http://localhost:8766/v2/'); await k.waitForSelector('[data-action="reglages"]');
+await act(k, 'reglages'); await k.fill('#drv-url', URL_EXEC); await k.fill('#drv-cle', CLE); await k.click('#app [data-action="relier"]'); await k.waitForSelector('[data-action="delier"]'); await k.click('#app [data-action="app-nom"][data-n="Papa"]'); await act(k, 'fin-reglages');
+await k.evaluate(async () => { const d = await import('/v2/js/donnees.js'); await d.ecrire('decouverteVue', true); });
+await k.waitForFunction(() => import('/v2/js/crees.js').then(m => m.nbCrees() === 3), null, { timeout: 120000, polling: 500 });
+await k.reload(); await k.waitForSelector('.cre-resume'); await pause(k, 2500); await sansToast(k);
+await capture(k, 'crees-1', '.cre-resume');
+await k.click('.cre-resume'); await k.waitForSelector('.cre-carte'); await capture(k, 'crees-2', '.cre-carte [data-action="cre-ouvrir"]');
+await act(k, 'cre-ouvrir', { k: ean(32) }); await k.waitForSelector('#cre-nom'); await pause(k, 1200); await k.fill('#cre-nom', 'THE VERT 500G');
+await capture(k, 'crees-3', ['#cre-nom', '[data-action="cre-enregistrer"]']);
+await k.click('[data-action="cre-enregistrer"]'); await pause(k, 400); await sansToast(k); await act(k, 'fac-retirer-mod', { e: POIS }); await pause(k, 300); await sansToast(k); await act(k, 'fac-fichiers'); await k.waitForSelector('[data-action="fac-creer-import"]');
+await capture(k, 'crees-4', '[data-action="fac-creer-import"]');
 
 // ---------- conversion : 600 px de large, JPEG ----------
 const attendues = JSON.parse(fs.readFileSync('/home/claude/etiquettes-corbeille/v2/aide/fiches.json', 'utf8')).fiches.flatMap(f => f.captures).map(x => x.replace(/\.jpg$/, ''));
