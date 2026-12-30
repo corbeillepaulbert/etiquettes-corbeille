@@ -49,7 +49,7 @@ export const tachesPourMoi = () => recents().filter(x => x.tache && !x.fait && (
 export function tuileMessages() {
   if (!estAdmin()) return '';
   const n = nonLus(), t = tachesPourMoi();
-  return `<button class="tuile tuile--messages" data-action="messages">${icone('message')}<div><b>Messages${n ? ` <em class="msg-pastille" aria-label="${n} non lus">${n}</em>` : ''}</b><span>${n ? `${n} nouveau${n > 1 ? 'x' : ''}` : 'Le fil du magasin'}${t ? ` · ${t} à faire` : ''}</span></div></button>`;
+  return `<button class="tuile tuile--messages" data-action="messages">${icone('message')}<div><b>Messages${n ? ` <em class="msg-pastille" aria-label="${n} non lus">${n}</em>` : ''}</b><span${n || t ? '' : ' class="desc"'}>${n ? `${n} nouveau${n > 1 ? 'x' : ''}` : 'Le fil du magasin'}${t ? ` · ${t} à faire` : ''}</span></div></button>`;
 }
 /** Petit bandeau à l'ouverture de l'appli quand des messages attendent. */
 export function bandeauMessages() {

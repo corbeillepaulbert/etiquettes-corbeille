@@ -92,7 +92,7 @@ function carteSemaine(m) {
 const dansListe = e => ajoutes.has(e) || etat.liste.some(l => l.e === e);
 function ligneRupture(x) {
   return `<div class="ligne rap-ligne"><div class="ligne__txt"><div class="ligne__titre">${pastilleABC(x.e)} ${esc(joli(x.lib))}</div>
-    <div class="ligne__detail">${classeDe(x.e) === 'A' ? '<b>Indispensable</b> · ' : ''}Plus vendu depuis ${x.silence} jours d'ouverture (dernière vente le ${court(x.depuis)}) · avant : vendu ${x.part} % des jours, ${qte(x, x.parJour, 'par jour')}${x.caJour ? ` · ≈ ${euros(x.caJour)} par jour` : ''}</div></div>
+    <div class="ligne__detail">${classeDe(x.e) === 'A' ? '<b>Indispensable</b> · ' : ''}Plus vendu depuis ${x.silence} jours d'ouverture (dernière vente le ${court(x.depuis)}) · avant : vendu ${x.part}\u00a0% des jours, ${qte(x, x.parJour, 'par jour')}${x.caJour ? ` · ≈\u00a0${euros(x.caJour)} par jour` : ''}</div></div>
     <div class="cons-qte">${dansListe(x.e) ? `<span class="exp-ok">${icone('check', 'cb-ico cb-ico--24')}</span>` : `<button class="btn btn--achat cons-ajout" data-action="rap-ajouter" data-e="${esc(x.e)}" aria-label="Ajouter à ma liste d'achat">+</button>`}</div></div>`;
 }
 function ligneMouvement(x, haut) {
@@ -104,7 +104,7 @@ function ligneMouvement(x, haut) {
 function ligneNouveau(x) {
   const der = x.silence === 0 ? 'vendu le dernier jour' : `plus vendu depuis ${x.silence} jour${x.silence > 1 ? 's' : ''} d'ouverture`;
   return `<div class="ligne rap-ligne"><div class="ligne__txt"><div class="ligne__titre">${esc(joli(x.lib))}</div>
-    <div class="ligne__detail">Première vente le ${court(x.premiere)} · ${qte(x, x.q)}, vendu ${x.joursVendus} jour${x.joursVendus > 1 ? 's' : ''} sur ${x.joursOuverts} · ≈ ${kg(x, x.parSemaine)} par semaine · ${der}${x.remplace ? ` · sans doute le nouveau code-barres de ${esc(joli(x.remplace))}` : ''}</div></div></div>`;
+    <div class="ligne__detail">Première vente le ${court(x.premiere)} · ${qte(x, x.q)}, vendu ${x.joursVendus} jour${x.joursVendus > 1 ? 's' : ''} sur ${x.joursOuverts} · ≈\u00a0${kg(x, x.parSemaine)} par semaine · ${der}${x.remplace ? ` · sans doute le nouveau code-barres de ${esc(joli(x.remplace))}` : ''}</div></div></div>`;
 }
 const section = (titre, explication, corps) => `<h2 class="titre-3">${titre}</h2>${explication ? `<div class="note" style="margin-top:-8px">${explication}</div>` : ''}${corps}`;
 
