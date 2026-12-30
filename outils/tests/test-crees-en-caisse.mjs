@@ -73,6 +73,7 @@ async function telephone(nom, w, h) {
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   await c.route('https://script.google.com/**', async r => { const res = ctx.doPost({ postData: { contents: r.request().postData() } }); await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: res.texte }); });
   await c.route('https://world.openfoodfacts.org/**', r => { const nig = r.request().url().includes(NIG); return r.fulfill({ status: nig ? 200 : 404, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(nig ? { status: 1, product: { product_name_fr: 'Autre exemple', brands: 'Exemple', quantity: '100 g' } } : { status: 0 }) }); });
+  await c.addInitScript(() => { const f = () => { const s = document.createElement('style'); s.textContent = '@layer safari{button,select,input,textarea{color:#007aff}}'; document.head.prepend(s); }; document.head ? f() : document.addEventListener('DOMContentLoaded', f); }); // Safari écrit les boutons en bleu si rien n'est dit (iphone.mjs)
   const p = await c.newPage(); p.ctx = c; p.on('pageerror', e => errs.push(`${nom} : ${e.message}`)); p.on('console', m => { if (/\[V2\/Crees\]/.test(m.text())) console.log('   ' + nom + ' ' + m.text()); });
   await p.goto('http://localhost:8766/v2/'); await p.waitForSelector('.tuile');
   await p.click('[data-action="reglages"]'); await p.fill('#drv-url', URL_EXEC); await p.fill('#drv-cle', CLE); await p.click('[data-action="relier"]'); await p.waitForSelector('[data-action="delier"]');
@@ -91,9 +92,10 @@ const controleTailles = (p, ecran) => p.evaluate(e => {
   const z = document.querySelector(`[data-ecran="${e}"]`), vis = x => x.offsetParent && getComputedStyle(x).visibility !== 'hidden';
   return { petits: [...z.querySelectorAll('.scr__corps *, .scr__bas *')].filter(x => vis(x) && [...x.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(x).fontSize) < 18).map(x => x.className + ':' + x.textContent.slice(0, 20)),
     cibles: [...z.querySelectorAll('button, select, input:not([type=checkbox]), summary, label.msg-case')].filter(x => vis(x) && x.getBoundingClientRect().height < 47.5).map(x => x.textContent.trim().slice(0, 30) + ' ' + Math.round(x.getBoundingClientRect().height)),
+    bleu: [...z.querySelectorAll('*')].filter(x => vis(x) && getComputedStyle(x).color === 'rgb(0, 122, 255)').map(x => x.className), tasse: [...z.querySelectorAll('.scr__corps *')].filter(x => vis(x) && !x.closest('svg') && getComputedStyle(x).display !== 'inline' && getComputedStyle(x).overflowY === 'visible' && x.scrollHeight > x.clientHeight + 6).map(x => x.className + ':' + x.textContent.slice(0, 20)),
     deborde: [...z.querySelectorAll('.scr__corps *, .scr__bas *')].filter(x => vis(x) && x.getBoundingClientRect().right > innerWidth + 1).map(x => x.className + ':' + x.textContent.slice(0, 20)) };
 }, ecran);
-const tailles = async (p, ecran, n) => { const t = await controleTailles(p, ecran); ok(`${n} : 18 px, 48 px, rien qui déborde`, !t.petits.length && !t.cibles.length && !t.deborde.length, JSON.stringify(t).slice(0, 400)); };
+const tailles = async (p, ecran, n) => { const t = await controleTailles(p, ecran); ok(`${n} : 18 px, 48 px, rien en bleu, de tassé ou qui déborde`, !t.bleu.length && !t.tasse.length && !t.petits.length && !t.cibles.length && !t.deborde.length, JSON.stringify(t).slice(0, 400)); };
 
 const A = await telephone('Moi', 402, 874);
 const e1 = await etatCrees(A);
@@ -245,7 +247,7 @@ ok(`liste plus ancienne choisie à la main : « ${await texte(Q, '.toast')} »`,
 ok('elle ne fait rien disparaître', (await etatCrees(Q)).tous.length === e8.tous.length);
 await act(Q, 'accueil'); await Q.waitForSelector('.cre-resume'); await Q.screenshot({ path: OUT + '/accueil-414.png' });
 await act(Q, 'crees'); await Q.waitForSelector('[data-ecran="crees"]'); await tailles(Q, 'crees', 'liste, 414 points'); await Q.screenshot({ path: OUT + '/liste-414.png' });
-await act(Q, 'cre-ouvrir', { k: exacts[1].k }); await Q.waitForSelector('#cre-nom'); await Q.waitForTimeout(600); await tailles(Q, 'cree-fiche', 'traiter, 414 points'); await Q.screenshot({ path: OUT + '/traiter-414.png' });
+await act(Q, 'cre-ouvrir', { k: exacts.find(x => x.o && x.k !== NIG && !dbls.has(x.k)).k }); await Q.waitForSelector('#cre-nom'); await Q.waitForTimeout(600); await tailles(Q, 'cree-fiche', 'traiter, 414 points'); await Q.screenshot({ path: OUT + '/traiter-414.png' });
 
 ok('aucune écriture interdite dans le Drive', !violations.length, JSON.stringify(violations)); ok('aucune erreur JavaScript', !errs.length, JSON.stringify(errs));
 console.log(echecs ? `${echecs} ÉCHEC(S)` : 'TOUT EST BON'); await b.close();

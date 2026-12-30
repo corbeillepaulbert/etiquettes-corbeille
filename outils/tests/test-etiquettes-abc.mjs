@@ -157,8 +157,8 @@ await p.evaluate(async () => { const d = await import('/v2/js/donnees.js'); d.et
 
 // feuille légende
 await act('etiquettes'); await p.waitForSelector('[data-action="etiq-legende"]');
-await p.click('[data-action="etiq-legende"]'); await p.waitForSelector('[data-action="etiq-enregistrer"]');
-verif('feuille légende prête', (await p.textContent('#app')).includes('Où placer le produit'));
+await p.click('[data-action="etiq-legende"]'); await p.waitForFunction(() => /Où placer le produit » prête/.test(document.querySelector('#app').textContent), null, { timeout: 30000 }).catch(() => {}); // le PDF d'avant peut encore être affiché
+verif('feuille légende prête', (await p.textContent('#app')).includes('Où placer le produit » prête'));
 const [dl2] = await Promise.all([p.waitForEvent('download'), p.click('[data-action="etiq-enregistrer"]')]);
 await dl2.saveAs(`${OUT}/legende.pdf`);
 const leg = await p.evaluate(async () => { const x = await import('/v2/js/etiquettes-abc.js'); const pg = x.pageLegende(); return [pg.c.width, pg.c.height, pg.c.toDataURL('image/png')]; });

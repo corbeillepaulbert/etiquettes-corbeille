@@ -1,10 +1,15 @@
 /* Corbeille V2 — composants. Lit uniquement les variables de tokens.css. */
 .cb{font-family:var(--font-texte);color:var(--encre);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .cb *{box-sizing:border-box}
+/* Safari écrit le texte des boutons en bleu quand aucune couleur n'est donnée (Chrome en noir) : ici, toujours la couleur du bloc. */
+:where(button,input,select,textarea){color:inherit}
+:where(input[type="checkbox"],input[type="radio"]){accent-color:var(--corbeille)}
+/* Un écran plus long que le téléphone défile : ses blocs ne se tassent jamais (sinon leurs textes se chevauchent). */
+:where(.scr__corps)>:where(*){flex-shrink:0}
 .cb-ico{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .cb-ico--24{width:24px;height:24px}
 /* Bouton */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--espace-2);min-height:var(--cible-min);padding:0 var(--espace-5);border-radius:var(--rayon-m);border:0;font:600 19px/24px var(--font-texte);cursor:pointer;transition:transform 80ms,filter 80ms}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--espace-2);min-height:var(--cible-min);padding:var(--espace-2) var(--espace-5);border-radius:var(--rayon-m);border:0;font:600 19px/24px var(--font-texte);cursor:pointer;transition:transform 80ms,filter 80ms}
 .btn:active{transform:scale(.98);filter:brightness(.92)}
 .btn:focus-visible{outline:3px solid var(--achat);outline-offset:2px}
 .btn--principal{min-height:var(--cible-principale);width:100%;background:var(--corbeille);color:#fff}
@@ -96,8 +101,8 @@ html,body{margin:0;background:var(--papier)}
 .grand-prix{text-align:center;padding:var(--espace-3) 0}
 .grand-prix b{display:block;font:700 64px/64px var(--font-titre);letter-spacing:-1px}
 .infos{display:grid;gap:0}
-.info{display:flex;justify-content:space-between;align-items:baseline;padding:var(--espace-3) 0;border-top:1px solid var(--trait)}
-.info b{font:700 22px/26px var(--font-titre)}
+.info{display:flex;justify-content:space-between;align-items:baseline;gap:var(--espace-3);padding:var(--espace-3) 0;border-top:1px solid var(--trait)}
+.info b{font:700 22px/26px var(--font-titre);text-align:right}
 .note{font:400 18px/26px var(--font-texte);color:var(--encre-2)}
 .pastilles{display:flex;gap:var(--espace-2);flex-wrap:wrap}
 /* Ligne d'action quantité */
@@ -429,7 +434,7 @@ html,body{margin:0;background:var(--papier)}
 .per-table td{white-space:nowrap}
 
 /* ---------- Trois téléphones synchronisés, messages, rayons vides (version 12) ---------- */
-.synchro{display:inline-flex;align-items:center;gap:var(--espace-2);min-height:36px;padding:0 var(--espace-3);border-radius:var(--rayon-plein);font:600 18px/22px var(--font-texte);white-space:nowrap}
+.synchro{display:inline-flex;align-self:flex-start;align-items:center;gap:var(--espace-2);min-height:36px;padding:0 var(--espace-3);border-radius:var(--rayon-plein);font:600 18px/22px var(--font-texte);white-space:nowrap}
 .synchro::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
 .synchro--ok{background:var(--succes-fond);color:var(--succes)}
 .synchro--attente{background:var(--alerte-fond);color:var(--alerte)}
@@ -598,3 +603,21 @@ textarea.champ{min-height:96px;resize:vertical;font:18px/26px var(--font-texte);
 .marque-tete__nom{font:800 22px/24px var(--font-titre);letter-spacing:.06em;color:var(--encre)}
 .marque-tete__lieu{font:400 18px/22px var(--font-texte);color:var(--encre-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .marque-tete__app{margin-left:auto;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--espace-1) var(--espace-3);border-radius:var(--rayon-plein);background:var(--marque-nuit);color:var(--marque-sur-nuit);font:600 18px/24px var(--font-texte)}
+/* Affichage sur iPhone (30/12/2026) */
+#haut-ecran{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--papier);z-index:1;pointer-events:none} /* bande pleine sous l'heure et la batterie */
+.acc-qui .synchro{align-self:center}
+.champ::placeholder{font-weight:400;font-size:18px;color:var(--encre-2)}
+#rech-repos:not([hidden]){display:grid;gap:var(--espace-3)}
+/* Accueil : tuiles deux par deux, bouton Scanner dans une barre en bas (il ne cache plus rien) */
+.acc-tuiles{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:var(--espace-3)}
+.acc-tuiles .tuile{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:var(--espace-3);min-height:116px;padding:var(--espace-4)}
+.acc-tuiles .tuile--petite{padding:calc(var(--espace-4) - 2px) var(--espace-4)}
+.acc-tuiles .tuile .cb-ico{width:32px;height:32px}
+.acc-tuiles .tuile b{font:700 20px/24px var(--font-titre)}
+.acc-tuiles .tuile .desc{display:none}
+.acc-tuiles .tuile--ramadan{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--espace-4);min-height:80px}
+.acc-liens{display:flex;flex-wrap:wrap;gap:0 var(--espace-5)}
+.acc-liens .lien{min-height:var(--cible-min);text-decoration:underline;text-underline-offset:4px}
+.marque-tete:has(.aide-rond){gap:var(--espace-2)}
+.marque-tete__mots+.aide-rond{margin-left:auto}
+.marque-tete .aide-rond{width:var(--cible-min);padding:0;justify-content:center;font-size:0}
