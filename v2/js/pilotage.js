@@ -163,8 +163,8 @@ function cartesObjectif(S, imprimer = false) {
     ${p ? `<div class="carte obj-projection">
       <div class="titre-3">Projection pour ${p.annee} (pas une promesse)</div>
       <div class="info"><span>Depuis le 1er janvier</span><b>${ent(p.ytd)}${ecart(Math.round(p.progression))}</b></div>
-      <div class="info"><span>Au rythme actuel</span><b>≈ ${ent(Math.round(p.auRythme / 100) * 100)}</b></div>
-      <div class="info"><span>Si la fin d'année est comme l'an dernier</span><b>≈ ${ent(Math.round(p.commeAnDernier / 100) * 100)}</b></div>
+      <div class="info"><span>Au rythme actuel</span><b>≈\u00a0${ent(Math.round(p.auRythme / 100) * 100)}</b></div>
+      <div class="info"><span>Si la fin d'année est comme l'an dernier</span><b>≈\u00a0${ent(Math.round(p.commeAnDernier / 100) * 100)}</b></div>
       <div class="note">« Au rythme actuel » : la fin de l'année (${ent(p.resteN1)} l'an dernier sur les mêmes jours) évolue comme le début (${signe(Math.round(p.progression))}). ${p.annee - 1} : ${ent(p.anN1)}.</div>
     </div>` : ''}
     ${imprimer ? '' : `<div class="carte"><div class="note">Ton objectif : un fonds de commerce valorisé à ${ent(O.OBJECTIF.valeur)} en moins de ${O.OBJECTIF.mois} mois, en augmentant le chiffre d'affaires. L'appli suit le chiffre d'affaires réel ; elle ne calcule pas de valeur du fonds (aucun coefficient).</div></div>`}`;

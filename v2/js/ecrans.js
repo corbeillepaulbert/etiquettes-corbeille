@@ -26,16 +26,16 @@ export function ecranAccueil({ bonjour = 'Bonjour', date = '', aTraiter = 0, don
     <div class="accueil__haut"><h1 class="titre-1">${esc(bonjour)}</h1>${aTraiter ? `<button class="compteur" data-action="a-traiter">${aTraiter} à traiter</button>` : ''}</div>
     ${date ? `<div class="note" style="margin-top:-12px">${esc(date)}</div>` : ''}
     ${haut}
-    <button class="tuile tuile--magasin" data-action="mode" data-mode="magasin">${icone('magasin')}<div><b>Magasin</b><span>Prix, ventes, étiquettes</span></div></button>
-    <button class="tuile tuile--achat" data-action="mode" data-mode="achat">${icone('achat')}<div><b>Achat</b><span>Combien en prendre, et pourquoi</span></div></button>
-    ${extra}
-    <div class="duo">
+    <div class="acc-tuiles">
+      <button class="tuile tuile--magasin" data-action="mode" data-mode="magasin">${icone('magasin')}<div><b>Magasin</b><span class="desc">Prix, ventes, étiquettes</span></div></button>
+      <button class="tuile tuile--achat" data-action="mode" data-mode="achat">${icone('achat')}<div><b>Achat</b><span class="desc">Combien en prendre, et pourquoi</span></div></button>
+      ${extra}
       ${petites.map(([a, i, t]) => `<button class="tuile tuile--petite" data-action="${a}">${icone(i)}<b>${t}</b></button>`).join('')}
     </div>
     ${donnees ? `<div class="note">${donnees}</div>` : ''}
-    <div style="display:flex;gap:24px">${liens.map(([a, t]) => `<button class="lien" data-action="${a}">${t}</button>`).join('')}</div>
+    <div class="acc-liens">${liens.map(([a, t]) => `<button class="lien" data-action="${a}">${t}</button>`).join('')}</div>
   </div>
-  <button class="btn btn--scan fab" data-action="scanner" aria-label="Scanner">${icone('scan')}</button>
+  <div class="scr__bas"><button class="btn btn--principal" data-action="scanner">${icone('scan')}Scanner un produit</button></div>
 </div>`;
 }
 
