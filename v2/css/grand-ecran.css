@@ -89,7 +89,7 @@ html.grand #app>.tb-ecran>.scr__corps{display:flex;flex-direction:column}
 .tb-panneau__pied{margin-top:auto;display:flex;flex-wrap:wrap;gap:var(--espace-2)}
 .tb-panneau .ventes-carte,.tb-panneau .ligne{box-shadow:none;padding-left:0;padding-right:0}
 .tb-ligne{display:flex;align-items:baseline;gap:var(--espace-3);width:100%;min-height:var(--cible-min);padding:var(--espace-2) var(--espace-1);border:0;border-top:1px solid var(--trait);background:none;color:var(--encre);font:400 18px/24px var(--font-texte);text-align:left;cursor:pointer}
-.tb-ligne b{min-width:2ch;font-weight:700}
+.tb-ligne b{flex:none;min-width:2ch;font-weight:700}
 .tb-liste{display:grid}
 .tb-liste__l{display:flex;align-items:baseline;gap:var(--espace-3);padding:var(--espace-2) 0;border-top:1px solid var(--trait)}
 .tb-liste__l b{min-width:3ch;text-align:right;font:700 22px/26px var(--font-titre);color:var(--achat)}

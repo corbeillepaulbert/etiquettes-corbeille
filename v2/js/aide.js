@@ -209,7 +209,7 @@ export function boutonAide(racine, ecran) {
   const b = document.createElement('button');
   b.dataset.action = 'aide'; b.dataset.ecran = ecran || ''; b.setAttribute('aria-label', 'Aide');
   if (barre) { b.className = 'mode__aide'; b.textContent = '?'; const f = barre.querySelector('.mode__fermer'); barre.insertBefore(b, f || null); return; }
-  const titre = racine.querySelector('.scr .accueil__haut'), qui = racine.querySelector('.scr .acc-qui');
-  const haut = titre && (!titre.querySelector('.compteur') || !qui) ? titre : qui || titre; // à côté de « Bonjour », sauf s'il y a déjà « N à traiter »
+  const titre = racine.querySelector('.scr .accueil__haut'), qui = racine.querySelector('.scr .acc-qui'), marque = racine.querySelector('.scr .marque-tete');
+  const haut = titre && (!titre.querySelector('.compteur') || !qui) ? titre : marque || qui || titre; // à côté de « Bonjour » ; s'il y a déjà « N à traiter », en haut à droite
   if (haut) { b.className = 'aide-rond'; b.innerHTML = '<span aria-hidden="true">?</span>Aide'; haut.appendChild(b); }
 }

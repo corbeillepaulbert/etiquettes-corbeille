@@ -77,8 +77,10 @@ export function carteVentes() {
   return `<button class="carte ventes-carte" data-action="ventes" style="text-align:left;border:0;font:inherit;width:100%">
     <div class="note">Ventes à jour au ${esc(jourLong(c.jour))}</div>
     <div class="ventes-ca">${euros(c.ca)}${c.n1 && c.n1.ecart != null ? ` <span class="ventes-ecart ${c.n1.ecart >= 0 ? 'ventes-ecart--plus' : 'ventes-ecart--moins'}">${signe(c.n1.ecart)}</span>` : ''}</div>
-    <div class="note">${c.n1 ? `Il y a un an, même jour : ${euros(c.n1.ca)} · ` : ''}${c.tickets} client${c.tickets > 1 ? 's' : ''}${c.panier ? ` · panier ${euros(c.panier)}` : ''}${c.especes != null ? ` · espèces ${c.especes} %, carte ${c.carte} %` : ''}</div>
-    <div class="note fort">7 derniers jours : ${euros(Math.round(c.s7))}${c.s7n1 ? ` (${signe(c.s7n1.ecart)} sur un an)` : ''}</div>
+    ${c.n1 ? `<div class="note">Même jour il y a un an : ${euros(c.n1.ca)}</div>` : ''}
+    <div class="note">${c.tickets} client${c.tickets > 1 ? 's' : ''}${c.panier ? ` · panier ${euros(c.panier)}` : ''}</div>
+    ${c.especes != null ? `<div class="note">Espèces ${c.especes}\u00a0%, carte ${c.carte}\u00a0%</div>` : ''}
+    <div class="note fort">7 jours : ${euros(Math.round(c.s7)).replace(',00', '')}${c.s7n1 ? ` (${signe(c.s7n1.ecart)}\u00a0sur un\u00a0an)` : ''}</div>
   </button>`;
 }
 /** Ligne de l'écran Données. */
